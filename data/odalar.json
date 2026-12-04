@@ -1,0 +1,25 @@
+[
+{"no":101, "tip": "Tek Kişilik", "kapasite": 1, "fiyat": 1500},
+{"no":102, "tip": "Tek Kişilik", "kapasite": 1, "fiyat": 1500},
+{"no":103, "tip": "Tek Kişilik", "kapasite": 1, "fiyat": 1500},
+{"no":104, "tip": "Tek Kişilik", "kapasite": 1, "fiyat": 1500},
+{"no":105, "tip": "Tek Kişilik", "kapasite": 1, "fiyat": 1500},
+
+{"no":201, "tip": "Çift Kişilik", "kapasite": 2, "fiyat": 2700},
+{"no":202, "tip": "Çift Kişilik", "kapasite": 2, "fiyat": 2700},
+{"no":203, "tip": "Çift Kişilik", "kapasite": 2, "fiyat": 2700},
+{"no":204, "tip": "Çift Kişilik", "kapasite": 2, "fiyat": 2700},
+{"no":205, "tip": "Çift Kişilik", "kapasite": 2, "fiyat": 2700},
+{"no":206, "tip": "Çift Kişilik", "kapasite": 2, "fiyat": 2700},
+{"no":207, "tip": "Çift Kişilik", "kapasite": 2, "fiyat": 2700},
+
+{"no":301, "tip": "Aile Odası", "kapasite": 4, "fiyat": 5000},
+{"no":302, "tip": "Aile Odası", "kapasite": 4, "fiyat": 5000},
+{"no":303, "tip": "Aile Odası", "kapasite": 4, "fiyat": 5000},
+{"no":304, "tip": "Aile Odası", "kapasite": 4, "fiyat": 5000},
+{"no":305, "tip": "Aile Odası", "kapasite": 4, "fiyat": 5000},
+
+{"no":401, "tip": "Suit", "kapasite": 3, "fiyat": 7000},
+{"no":402, "tip": "Suit", "kapasite": 3, "fiyat": 7000},
+{"no":403, "tip": "Suit", "kapasite": 3, "fiyat": 7000}
+]
