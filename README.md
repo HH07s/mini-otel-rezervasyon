@@ -17,7 +17,7 @@ Aşağıdaki dağılım PROJE_PLANI.md Bölüm 7'deki dağılımın yerine geçe
 
 | Kişi | Rol | Dosyalar | Dal |
 |---|---|---|---|
-| **Selim** | Rezervasyon motoru | `core/otel.py` içindeki algoritma ve rezervasyon metotları, `test/test_algoritma.py` | `kisi1-core` |
+| **Selim** | Rezervasyon motoru | `core/otel.py` içindeki algoritma ve rezervasyon metotları, `test/test_algoritma.py` | `selim-core` |
 | **Barış** | Veri katmanı + oda işlemleri | `config.py`, `main.py`, `models/*`, `core/hatalar.py`, `core/dogrulama.py`, `core/veri_deposu.py`, `core/otel.py` içindeki `__init__`, `_kaydet` ve oda metotları, `data/*.json` | `kisi2-veri` |
 | **Erdem** | Servisler + test + rapor | `core/yetki.py`, `core/istatistik.py`, uçtan uca testler, raporun birleştirilmesi, sunum | `kisi3-servis` |
 
