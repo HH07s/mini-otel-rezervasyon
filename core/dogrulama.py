@@ -1,5 +1,5 @@
 import math
-from datetime import datetime
+from datetime import date, datetime
 
 import config
 from core.hatalar import DogrulamaHatasi
@@ -24,6 +24,34 @@ def tarih_coz(metin):
         raise DogrulamaHatasi(
             f"Geçersiz tarih: '{temiz}'. Lütfen GG.AA.YYYY formatında girin (örn. 10.11.2026)."
         )
+
+
+def _tarih_nesnesine_cevir(deger, alan_adi="Tarih"):
+    """Tarih değerinin geçerli bir date (veya datetime) nesnesi olduğunu doğrular."""
+    # Python'da datetime sınıfı date'in alt sınıfı olduğu için önce datetime kontrol edilir.
+    if isinstance(deger, datetime):
+        return deger.date()
+    if isinstance(deger, date):
+        return deger
+    raise DogrulamaHatasi(f"{alan_adi} geçerli bir tarih (date) nesnesi olmalıdır.")
+
+
+def tarih_araligi_dogrula(giris, cikis, gecmise_izin=False):
+    """Giriş ve çıkış tarihlerinin mantıksal aralığını doğrular ve (giris, cikis) döndürür.
+
+    Çıkış tarihi giriş tarihinden sonra olmalıdır. Varsayılan olarak bugünden
+    önceki giriş tarihlerine izin verilmez (yönetici güncellemesi için
+    gecmise_izin=True verilebilir).
+    """
+    giris = _tarih_nesnesine_cevir(giris, "Giriş tarihi")
+    cikis = _tarih_nesnesine_cevir(cikis, "Çıkış tarihi")
+
+    if cikis <= giris:
+        raise DogrulamaHatasi("Çıkış tarihi giriş tarihinden sonra olmalıdır.")
+    if not gecmise_izin and giris < date.today():
+        raise DogrulamaHatasi("Giriş tarihi bugünden önce olamaz.")
+
+    return giris, cikis
 
 
 def pozitif_tamsayi(metin, alan_adi="Değer"):
