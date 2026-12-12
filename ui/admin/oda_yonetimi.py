@@ -1,218 +1,208 @@
-# Yönetici oda yönetimi ekranı (ekleme, güncelleme, silme ve listeleme).
-# İş kuralları ve kalıcı JSON kaydı doğrudan `self.app.otel` üzerinden yürütülür.
-
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 import config
+from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import ARKA_PLAN, Sayfa, Tablo, form_alani
+from ui.ortak import RENK, Sayfa, Tablo, form_alani
 
 
 class OdaYonetimiSayfasi(Sayfa):
-    """Sol tarafta oda tablosu, sağ tarafta oda ekleme/güncelleme/silme formu sunar."""
+    """Yönetici oda ekleme, güncelleme ve silme (CRUD) sayfası."""
 
     def __init__(self, ebeveyn, app):
-        super().__init__(ebeveyn, app)
+        super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
+        self._build_ui()
 
-        baslik = tk.Label(
-            self,
+    def _build_ui(self):
+        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=14)
+        ust.pack(fill=tk.X)
+        tk.Label(
+            ust,
             text="Oda Yönetimi",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 13, "bold"),
-            anchor="w",
-        )
-        baslik.pack(fill="x", padx=10, pady=(6, 8))
+            bg=RENK["acik_bg"],
+            fg=RENK["metin"],
+            font=("Segoe UI", 15, "bold"),
+        ).pack(side=tk.LEFT)
 
-        # Ana alan: solda tablo, sağda düzenleme formu
-        govde = tk.Frame(self, bg=ARKA_PLAN)
-        govde.pack(fill="both", expand=True, padx=10, pady=(0, 8))
-        govde.grid_columnconfigure(0, weight=3)
-        govde.grid_columnconfigure(1, weight=2)
-        govde.grid_rowconfigure(0, weight=1)
+        govde = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=6)
+        govde.pack(fill=tk.BOTH, expand=True)
 
-        # Sol panel: Oda listesi tablosu
-        sol_cerceve = tk.LabelFrame(
-            govde,
-            text="Mevcut Odalar",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            padx=8,
-            pady=8,
-        )
-        sol_cerceve.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
-
+        # Sol tablo
         self.tablo = Tablo(
-            sol_cerceve,
-            sutunlar=("no", "tip", "kapasite", "fiyat"),
-            basliklar=("Oda No", "Oda Tipi", "Kapasite", "Gecelik Fiyat (TL)"),
-            genislikler=(80, 140, 80, 130),
-            yukseklik=16,
-            secim_komutu=self._oda_secildi,
-        )
-        self.tablo.pack(fill="both", expand=True)
-
-        # Sağ panel: Oda ekle / güncelle / sil formu
-        sag_cerceve = tk.LabelFrame(
             govde,
-            text="Oda Ekle / Güncelle / Sil",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            padx=12,
-            pady=12,
+            sutunlar=[
+                ("no", "Oda No"),
+                ("tip", "Oda Tipi"),
+                ("kapasite", "Kapasite"),
+                ("fiyat", "Gecelik Fiyat"),
+            ],
+            genislikler=[80, 150, 80, 110],
+            yukseklik=16,
         )
-        sag_cerceve.grid(row=0, column=1, sticky="nsew")
-        sag_cerceve.grid_columnconfigure(1, weight=1)
+        self.tablo.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 14))
+        self.tablo.secim_bagla(self._satir_secildi)
 
-        self.no_girdi = form_alani(sag_cerceve, "Oda No:", 0)
+        # Sağ form kartı
+        form_kart = tk.Frame(
+            govde,
+            width=320,
+            bg=RENK["beyaz"],
+            highlightbackground=RENK["kenarlik"],
+            highlightthickness=1,
+            padx=16,
+            pady=16,
+        )
+        form_kart.pack(side=tk.RIGHT, fill=tk.Y)
+        form_kart.pack_propagate(False)
 
         tk.Label(
-            sag_cerceve,
-            text="Oda Tipi:",
-            bg=ARKA_PLAN,
+            form_kart,
+            text="Oda Bilgileri",
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            font=("Segoe UI", 12, "bold"),
             anchor="w",
-        ).grid(row=1, column=0, sticky="w", padx=6, pady=4)
+        ).pack(fill=tk.X, pady=(0, 12))
 
-        self.tip_secim = ttk.Combobox(
-            sag_cerceve,
-            values=config.ODA_TIPLERI,
-            state="readonly",
-            width=23,
+        form = tk.Frame(form_kart, bg=RENK["beyaz"])
+        form.pack(fill=tk.X)
+
+        self.no_entry = form_alani(form, "Oda No:", 0, bg=RENK["beyaz"])
+
+        tk.Label(form, text="Oda Tipi:", bg=RENK["beyaz"], fg=RENK["metin"], font=("Segoe UI", 9), anchor="w").grid(
+            row=1, column=0, sticky="w", padx=(0, 8), pady=4
         )
-        self.tip_secim.set(config.ODA_TIPLERI[0])
-        self.tip_secim.grid(row=1, column=1, sticky="ew", padx=6, pady=4)
+        self.tip_var = tk.StringVar(value=config.ODA_TIPLERI[0])
+        self.tip_combo = ttk.Combobox(
+            form,
+            textvariable=self.tip_var,
+            values=list(config.ODA_TIPLERI),
+            state="readonly",
+        )
+        self.tip_combo.grid(row=1, column=1, sticky="ew", pady=4)
 
-        self.kap_girdi = form_alani(sag_cerceve, "Kapasite (Kişi):", 2)
-        self.fiyat_girdi = form_alani(sag_cerceve, "Gecelik Fiyat (TL):", 3)
+        self.kapasite_entry = form_alani(form, "Kapasite:", 2, bg=RENK["beyaz"])
+        self.fiyat_entry = form_alani(form, "Fiyat (₺):", 3, bg=RENK["beyaz"])
 
-        # İşlem butonları
-        buton_alani = tk.Frame(sag_cerceve, bg=ARKA_PLAN)
-        buton_alani.grid(row=4, column=0, columnspan=2, sticky="ew", padx=6, pady=(14, 4))
+        btn_kutu = tk.Frame(form_kart, bg=RENK["beyaz"])
+        btn_kutu.pack(fill=tk.X, pady=(16, 0))
 
-        ttk.Button(
-            buton_alani,
-            text="Yeni Oda Ekle",
+        tk.Button(
+            btn_kutu,
+            text="+ Yeni Oda Ekle",
             command=self._oda_ekle,
-        ).pack(fill="x", pady=3)
+            bg="#0F766E",
+            fg="white",
+            relief=tk.FLAT,
+            pady=8,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(fill=tk.X, pady=3)
 
-        ttk.Button(
-            buton_alani,
-            text="Seçili Odayı Güncelle",
+        tk.Button(
+            btn_kutu,
+            text="✎ Seçili Odayı Güncelle",
             command=self._oda_guncelle,
-        ).pack(fill="x", pady=3)
+            bg=RENK["mavi"],
+            fg="white",
+            relief=tk.FLAT,
+            pady=8,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(fill=tk.X, pady=3)
 
-        ttk.Button(
-            buton_alani,
-            text="Seçili Odayı Sil",
+        tk.Button(
+            btn_kutu,
+            text="🗑 Seçili Odayı Sil",
             command=self._oda_sil,
-        ).pack(fill="x", pady=3)
+            bg=RENK["dolu"],
+            fg="white",
+            relief=tk.FLAT,
+            pady=8,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(fill=tk.X, pady=3)
 
-        ttk.Button(
-            buton_alani,
+        tk.Button(
+            btn_kutu,
             text="Formu Temizle",
-            command=self._formu_temizle,
-        ).pack(fill="x", pady=(8, 3))
+            command=self._form_temizle,
+            bg="#E2E8F0",
+            fg=RENK["metin"],
+            relief=tk.FLAT,
+            pady=6,
+            font=("Segoe UI", 9),
+            cursor="hand2",
+        ).pack(fill=tk.X, pady=(8, 0))
 
-    def _oda_secildi(self):
-        """Tablodan bir oda seçildiğinde sağdaki formu seçili odanın bilgileriyle doldurur."""
-        iid = self.tablo.secili_iid()
-        if iid is None:
+    def _satir_secildi(self):
+        secim = self.tablo.secili_id()
+        if not secim:
             return
         try:
-            oda = self.app.otel.oda_bul(int(iid))
-        except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+            oda = self.app.otel.oda_bul(secim)
+        except OtelHatasi:
             return
 
-        self.no_girdi.delete(0, "end")
-        self.no_girdi.insert(0, str(oda.no))
+        self.no_entry.delete(0, tk.END)
+        self.no_entry.insert(0, str(oda.no))
+        self.tip_var.set(oda.tip)
+        self.kapasite_entry.delete(0, tk.END)
+        self.kapasite_entry.insert(0, str(oda.kapasite))
+        self.fiyat_entry.delete(0, tk.END)
+        self.fiyat_entry.insert(0, str(oda.fiyat))
 
-        if oda.tip in config.ODA_TIPLERI:
-            self.tip_secim.set(oda.tip)
+    def _form_temizle(self):
+        self.no_entry.delete(0, tk.END)
+        self.kapasite_entry.delete(0, tk.END)
+        self.fiyat_entry.delete(0, tk.END)
+        self.tip_var.set(config.ODA_TIPLERI[0])
 
-        self.kap_girdi.delete(0, "end")
-        self.kap_girdi.insert(0, str(oda.kapasite))
-
-        self.fiyat_girdi.delete(0, "end")
-        self.fiyat_girdi.insert(0, str(oda.fiyat))
+    def _form_degerleri(self):
+        no = dogrulama.pozitif_tamsayi(self.no_entry.get(), "Oda numarası")
+        tip = self.tip_var.get()
+        kapasite = dogrulama.pozitif_tamsayi(self.kapasite_entry.get(), "Kapasite")
+        fiyat = dogrulama.pozitif_sayi(self.fiyat_entry.get(), "Fiyat")
+        return no, tip, kapasite, fiyat
 
     def _oda_ekle(self):
-        """Formdaki verilerle yeni oda ekler; doğrulama ve çakışma hatalarını gösterir."""
         try:
-            yeni_oda = self.app.otel.oda_ekle(
-                self.no_girdi.get(),
-                self.tip_secim.get(),
-                self.kap_girdi.get(),
-                self.fiyat_girdi.get(),
-            )
+            no, tip, kap, fiyat = self._form_degerleri()
+            oda = self.app.otel.oda_ekle(no, tip, kap, fiyat)
         except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+            messagebox.showerror("Oda Eklenemedi", str(e))
             return
-
+        messagebox.showinfo("Başarılı", f"Oda {oda.no} ({oda.tip}) eklendi.")
         self.yenile()
-        self._formu_temizle()
-        messagebox.showinfo("Başarılı", f"{yeni_oda.no} numaralı oda eklendi.")
 
     def _oda_guncelle(self):
-        """Girilen oda numarasına ait odanın tip, kapasite ve fiyatını günceller."""
         try:
-            oda = self.app.otel.oda_guncelle(
-                self.no_girdi.get(),
-                self.tip_secim.get(),
-                self.kap_girdi.get(),
-                self.fiyat_girdi.get(),
-            )
+            no, tip, kap, fiyat = self._form_degerleri()
+            oda = self.app.otel.oda_guncelle(no, tip, kap, fiyat)
         except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+            messagebox.showerror("Güncellenemedi", str(e))
             return
-
+        messagebox.showinfo("Başarılı", f"Oda {oda.no} güncellendi.")
         self.yenile()
-        messagebox.showinfo("Başarılı", f"{oda.no} numaralı oda güncellendi.")
 
     def _oda_sil(self):
-        """Onay aldıktan sonra odayı siler; aktif rezervasyon varsa OdaSilinemezHatasi gösterir."""
+        no_metin = self.no_entry.get().strip() or self.tablo.secili_id()
+        if not no_metin:
+            messagebox.showwarning("Seçim Yok", "Lütfen silmek için bir oda seçin.")
+            return
+        if not messagebox.askyesno("Silme Onayı", f"Oda {no_metin} silinsin mi?"):
+            return
         try:
-            oda = self.app.otel.oda_bul(self.no_girdi.get())
+            oda = self.app.otel.oda_sil(no_metin)
         except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+            messagebox.showerror("Silinemedi", str(e))
             return
-
-        onay = messagebox.askyesno(
-            "Silme Onayı",
-            f"{oda.no} numaralı odayı silmek istediğinize emin misiniz?",
-        )
-        if not onay:
-            return
-
-        try:
-            self.app.otel.oda_sil(oda.no)
-        except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
-            return
-
-        self._formu_temizle()
+        messagebox.showinfo("Silindi", f"Oda {oda.no} silindi.")
+        self._form_temizle()
         self.yenile()
-        messagebox.showinfo("Başarılı", f"{oda.no} numaralı oda silindi.")
-
-    def _formu_temizle(self):
-        """Sağdaki form alanlarını ve tablo satır seçimini sıfırlar."""
-        self.no_girdi.delete(0, "end")
-        self.tip_secim.set(config.ODA_TIPLERI[0])
-        self.kap_girdi.delete(0, "end")
-        self.fiyat_girdi.delete(0, "end")
-        secim = self.tablo.agac.selection()
-        if secim:
-            self.tablo.agac.selection_remove(secim)
 
     def yenile(self):
-        """Oteldeki tüm odaları yeniden yükleyip tabloyu doldurur."""
-        odalar = sorted(self.app.otel.odalari_getir(), key=lambda oda: oda.no)
-        satirlar = [
-            (oda.no, oda.tip, oda.kapasite, f"{oda.fiyat} TL")
-            for oda in odalar
-        ]
-        iidler = [str(oda.no) for oda in odalar]
-        self.tablo.doldur(satirlar, iidler=iidler)
+        odalar = sorted(self.app.otel.odalari_getir(), key=lambda o: o.no)
+        satirlar = [(o.no, (o.no, o.tip, o.kapasite, f"{o.fiyat:,} ₺")) for o in odalar]
+        self.tablo.doldur(satirlar)
