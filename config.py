@@ -10,6 +10,17 @@ ADMIN_DOSYASI = os.path.join(VERI_KLASORU, "admin.json")
 # Oda Tipleri
 ODA_TIPLERI = ["Tek Kişilik", "Çift Kişilik", "Aile Odası", "Suit"]
 
+# Oda Görselleri (assets/odalar/<önek>_1.png ... <önek>_4.png)
+# Aynı tipteki odalar aynı görselleri paylaşır.
+GORSEL_KLASORU = os.path.join(PROJE_KLASORU, "assets", "odalar")
+ODA_GORSEL_ONEKLERI = {
+    "Tek Kişilik": "tek",
+    "Çift Kişilik": "cift",
+    "Aile Odası": "aile",
+    "Suit": "suit",
+}
+TIP_BASINA_GORSEL = 4
+
 # Rezervasyon Durumları
 DURUM_AKTIF = "Aktif"
 DURUM_IPTAL = "İptal"

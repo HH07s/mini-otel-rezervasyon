@@ -10,6 +10,12 @@ python main.py
 
 Harici bir kütüphane gerekmez (Matplotlib yalnızca isteğe bağlı grafikler için).
 
+## Oda görselleri
+
+Müşteri panelindeki oda görselleri `assets/odalar/` klasöründedir (oda tipi başına 4 adet, 400×250 PNG).
+Görseller Google Gemini (Nano Banana) ile yapay zekâ kullanılarak üretilmiştir.
+Tkinter PNG dosyalarını kendisi açabildiği için Pillow gibi ek bir kütüphane gerekmez.
+
 ## Ekip ve görev dağılımı
 
 Arayüz (`ui/` klasörü) yapay zekâ desteğiyle hazırlanacağı için aşağıdaki dağılıma dahil değildir.

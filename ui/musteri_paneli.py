@@ -10,7 +10,7 @@ import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
 from models.musteri import Musteri
-from ui.ortak import ARKA_PLAN, Sayfa, Tablo, form_alani, tarih_formatla
+from ui.ortak import ARKA_PLAN, OdaGaleri, Sayfa, Tablo, form_alani, tarih_formatla
 
 
 class MusteriPaneli(Sayfa):
@@ -98,14 +98,45 @@ class MusteriPaneli(Sayfa):
         )
         listele_buton.pack(side="left")
 
+        # Solda oda tablosu, sağda seçilen odanın görsel galerisi ve bilgileri
+        govde = tk.Frame(self.sekme_odalar, bg=ARKA_PLAN)
+        govde.pack(fill="both", expand=True)
+
+        # Galeri önce yerleştirilir: pencere küçülünce sabit boyutlu galeri değil, tablo daralır
+        detay_cerceve = tk.LabelFrame(
+            govde,
+            text="Oda Görselleri",
+            font=("Sans", 10, "bold"),
+            bg=ARKA_PLAN,
+            fg="#000000",
+            padx=10,
+            pady=8,
+        )
+        detay_cerceve.pack(side="right", fill="y")
+
+        self.oda_galeri = OdaGaleri(detay_cerceve)
+        self.oda_galeri.pack()
+
+        self.oda_bilgi_etiketi = tk.Label(
+            detay_cerceve,
+            text="",
+            font=("Sans", 11, "bold"),
+            bg=ARKA_PLAN,
+            fg="#000000",
+            justify="left",
+            anchor="w",
+        )
+        self.oda_bilgi_etiketi.pack(fill="x", pady=(10, 0))
+
         self.odalar_tablo = Tablo(
-            self.sekme_odalar,
+            govde,
             sutunlar=("no", "tip", "kapasite", "fiyat"),
             basliklar=("Oda No", "Oda Tipi", "Kapasite (Kişi)", "Gecelik Fiyat (TL)"),
-            genislikler=(120, 240, 160, 180),
+            genislikler=(70, 120, 100, 120),
             yukseklik=14,
+            secim_komutu=self._oda_secildi,
         )
-        self.odalar_tablo.pack(fill="both", expand=True)
+        self.odalar_tablo.pack(side="left", fill="both", expand=True, padx=(0, 12))
 
     def _rezervasyon_sekmesini_kur(self):
         """Sekme 2: Tarih/kişi arama, uygun oda tablosu ve rezervasyon formunu kurar."""
@@ -351,7 +382,41 @@ class MusteriPaneli(Sayfa):
             for oda in odalar
         ]
         iidler = [str(oda.no) for oda in odalar]
+
+        # Liste yenilenince seçim kaybolmasın: önceki oda hâlâ listedeyse onu,
+        # değilse ilk odayı seçeriz (galeri boş kalmasın diye).
+        onceki_secim = self.odalar_tablo.secili_iid()
         self.odalar_tablo.doldur(satirlar, iidler=iidler)
+
+        if not iidler:
+            self.oda_galeri.temizle("Bu filtreye uygun oda bulunamadı.")
+            self.oda_bilgi_etiketi.config(text="")
+            return
+        secilecek = onceki_secim if onceki_secim in iidler else iidler[0]
+        self.odalar_tablo.agac.selection_set(secilecek)
+        self.odalar_tablo.agac.see(secilecek)
+        self._oda_secildi()
+
+    def _oda_secildi(self):
+        """Odalar tablosunda seçilen odanın görsellerini ve bilgilerini gösterir."""
+        secili_no = self.odalar_tablo.secili_iid()
+        if secili_no is None:
+            return
+        try:
+            oda = self.app.otel.oda_bul(secili_no)
+        except OtelHatasi:
+            self.oda_galeri.temizle()
+            self.oda_bilgi_etiketi.config(text="")
+            return
+
+        self.oda_galeri.goster(oda.tip)
+        self.oda_bilgi_etiketi.config(
+            text=(
+                f"Oda {oda.no} - {oda.tip}\n"
+                f"Kapasite: {oda.kapasite} kişi\n"
+                f"Gecelik Fiyat: {oda.fiyat} TL"
+            )
+        )
 
     def _uygun_oda_secildi(self):
         """Uygun odalar tablosundan bir satır seçilince oda numarasını forma yazar."""
