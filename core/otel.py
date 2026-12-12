@@ -1,14 +1,133 @@
+import math
 from datetime import date, datetime
 
 import config
 from core.hatalar import (BulunamadiHatasi, CakismaHatasi, DogrulamaHatasi,
-                          KapasiteHatasi)
+                          KapasiteHatasi, OdaSilinemezHatasi)
+from models.oda import Oda
 from models.rezervasyon import Rezervasyon
 
 
 class Otel:
-    # Barış: __init__ (self.odalar ve self.rezervasyonlar listelerini yükler),
-    # _kaydet ve oda metotları (oda_bul, oda_ekle, ...) buraya gelecek.
+    def __init__(self, depo):
+        self.depo = depo
+        self.odalar = depo.odalari_yukle()
+        self.rezervasyonlar = depo.rezervasyonlari_yukle()
+
+    def _kaydet(self):
+        self.depo.odalari_kaydet(self.odalar)
+        self.depo.rezervasyonlari_kaydet(self.rezervasyonlar)
+
+    # ----- Oda doğrulama yardımcıları -----
+
+    @staticmethod
+    def _oda_no_coz(no):
+        if isinstance(no, (bool, float)) or no is None:
+            raise DogrulamaHatasi("Oda numarası geçerli bir tam sayı olmalıdır.")
+        metin = str(no).strip() if isinstance(no, str) else no
+        if isinstance(metin, str) and not metin:
+            raise DogrulamaHatasi("Oda numarası boş bırakılamaz.")
+        try:
+            return int(metin)
+        except (ValueError, TypeError):
+            raise DogrulamaHatasi(f"Geçersiz oda numarası: '{no}'. Tam sayı girilmelidir.")
+
+    @staticmethod
+    def _oda_alanlarini_dogrula(tip, kapasite, fiyat):
+        if not isinstance(tip, str) or tip.strip() not in config.ODA_TIPLERI:
+            gecerli = ", ".join(config.ODA_TIPLERI)
+            raise DogrulamaHatasi(f"Geçersiz oda tipi: '{tip}'. Geçerli tipler: {gecerli}.")
+        temiz_tip = tip.strip()
+
+        if isinstance(kapasite, (bool, float)) or kapasite is None:
+            raise DogrulamaHatasi("Kapasite 0'dan büyük bir tam sayı olmalıdır.")
+        try:
+            kap = int(str(kapasite).strip()) if isinstance(kapasite, str) else int(kapasite)
+        except (ValueError, TypeError):
+            raise DogrulamaHatasi("Kapasite geçerli bir tam sayı olmalıdır.")
+        if kap <= 0:
+            raise DogrulamaHatasi("Kapasite 0'dan büyük olmalıdır.")
+
+        if isinstance(fiyat, bool) or fiyat is None:
+            raise DogrulamaHatasi("Fiyat 0'dan büyük bir sayı olmalıdır.")
+        try:
+            fiy = (
+                float(str(fiyat).strip().replace(",", "."))
+                if isinstance(fiyat, str)
+                else float(fiyat)
+            )
+        except (ValueError, TypeError):
+            raise DogrulamaHatasi("Fiyat geçerli bir sayı olmalıdır.")
+        if not math.isfinite(fiy) or fiy <= 0:
+            raise DogrulamaHatasi("Fiyat 0'dan büyük olmalıdır.")
+        if fiy.is_integer():
+            fiy = int(fiy)
+
+        return temiz_tip, kap, fiy
+
+    # ----- Oda işlemleri -----
+
+    def oda_bul(self, no):
+        oda_no = Otel._oda_no_coz(no)
+        for oda in self.odalar:
+            if oda.no == oda_no:
+                return oda
+        raise BulunamadiHatasi(f"{oda_no} numaralı oda bulunamadı.")
+
+    def odalari_getir(self, tip=None):
+        if tip is None:
+            return list(self.odalar)
+        aranan_tip = str(tip).strip()
+        if not aranan_tip or aranan_tip == "Tümü":
+            return list(self.odalar)
+        return [oda for oda in self.odalar if oda.tip == aranan_tip]
+
+    def oda_ekle(self, no, tip, kapasite, fiyat):
+        oda_no = Otel._oda_no_coz(no)
+        if oda_no <= 0:
+            raise DogrulamaHatasi("Oda numarası 0'dan büyük bir tam sayı olmalıdır.")
+        for mevcut in self.odalar:
+            if mevcut.no == oda_no:
+                raise DogrulamaHatasi(f"{oda_no} numaralı oda zaten mevcut.")
+
+        temiz_tip, kap, fiy = Otel._oda_alanlarini_dogrula(tip, kapasite, fiyat)
+        yeni_oda = Oda(oda_no, temiz_tip, kap, fiy)
+        self.odalar.append(yeni_oda)
+        self._kaydet()
+        return yeni_oda
+
+    def oda_guncelle(self, no, tip, kapasite, fiyat):
+        oda = self.oda_bul(no)
+        temiz_tip, kap, fiy = Otel._oda_alanlarini_dogrula(tip, kapasite, fiyat)
+
+        # Gelecekteki veya devam eden aktif bir rezervasyonun kişi sayısının altına düşülemez.
+        bugun = date.today()
+        for rez in self.rezervasyonlar:
+            if rez.oda_no == oda.no and rez.aktif_mi() and rez.cikis > bugun:
+                if kap < rez.kisi:
+                    raise KapasiteHatasi(
+                        f"Oda {oda.no} için {rez.no} numaralı aktif rezervasyonda "
+                        f"{rez.kisi} kişi kayıtlı; kapasite {kap} kişiye düşürülemez."
+                    )
+
+        oda.tip = temiz_tip
+        oda.kapasite = kap
+        oda.fiyat = fiy
+        self._kaydet()
+        return oda
+
+    def oda_sil(self, no):
+        oda = self.oda_bul(no)
+        bugun = date.today()
+        for rez in self.rezervasyonlar:
+            if rez.oda_no == oda.no and rez.aktif_mi() and rez.cikis > bugun:
+                raise OdaSilinemezHatasi(
+                    f"Oda {oda.no} silinemez: {rez.no} numaralı aktif rezervasyon bulunuyor."
+                )
+
+        self.odalar.remove(oda)
+        self._kaydet()
+        return oda
 
     # ---------- Selim: Rezervasyon motoru ----------
 
