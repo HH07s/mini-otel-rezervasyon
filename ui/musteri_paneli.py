@@ -1,598 +1,805 @@
-# Müşteri Paneli ekranı (Proje Planı Bölüm 6.4).
-# Odaları listeleme, uygun oda arayıp rezervasyon oluşturma ve
-# rezervasyon sorgulama / iptal etme işlemlerini 3 sekmede sunar.
-
-from datetime import date, timedelta
 import tkinter as tk
+from datetime import date, timedelta
 from tkinter import messagebox, ttk
 
 import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
 from models.musteri import Musteri
-from ui.ortak import ARKA_PLAN, OdaGaleri, Sayfa, Tablo, form_alani, tarih_formatla
+from ui.galeri import GaleriCarousel, HeroBanner
+from ui.ortak import RENK, Sayfa, Tablo
+from ui.sahne3d import HotelViewport3D
 
 
 class MusteriPaneli(Sayfa):
-    """Müşterilerin oda inceleme, rezervasyon yapma ve iptal işlemlerini yönettiği sayfa."""
+    """Web sitesi tarzında kaydırılabilir Müşteri Portalı:
+    1) Tam genişlik yumuşak animasyonlu Hero arka planı
+    2) 3'lü Coverflow fotoğraf galerisi (ortadaki büyük, yanlar küçük)
+    3) Aşağı kaydırınca rezervasyon merkezi + butonun altında açılan Kat Planı 3D paneli
+    """
 
     def __init__(self, ebeveyn, app):
-        """Üst başlık çubuğunu ve 3 sekmeli müşteri arayüzünü oluşturur."""
-        super().__init__(ebeveyn, app)
+        super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
 
-        self.aktif_sorgu_rez_no = None
+        self.secili_oda = None
+        self.aktif_giris = None
+        self.aktif_cikis = None
+        self.aktif_kisi = 2
+        self.aktif_sekme = "rez"
+        self.sorgulanan_rez = None
+        self._scroll_anim_id = None
+        self._cekmece_acik = False
 
-        # Üst başlık çubuğu: solda başlık, sağda ana sayfaya dönüş butonu
-        ust_bar = tk.Frame(self, bg=ARKA_PLAN)
-        ust_bar.pack(side="top", fill="x", padx=16, pady=(12, 8))
+        self._build_ui()
+        self.bind("<Destroy>", self._on_destroy)
 
-        baslik = tk.Label(
+    def _build_ui(self):
+        # Ana kaydırılabilir web tuvali + dikey scrollbar
+        self.page_canvas = tk.Canvas(self, bg=RENK["acik_bg"], highlightthickness=0)
+        self.vbar = ttk.Scrollbar(self, orient=tk.VERTICAL, command=self.page_canvas.yview)
+        self.page_canvas.configure(yscrollcommand=self.vbar.set)
+
+        self.vbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.page_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        self.icerik = tk.Frame(self.page_canvas, bg=RENK["acik_bg"])
+        self.icerik_win = self.page_canvas.create_window((0, 0), window=self.icerik, anchor="nw")
+
+        self.icerik.bind("<Configure>", self._on_icerik_configure)
+        self.page_canvas.bind("<Configure>", self._on_canvas_configure)
+
+        # 1. Üst Kapak (Hero Banner — arka planda dönen otel fotoğrafları)
+        self.hero = HeroBanner(
+            self.icerik,
+            on_scroll_rez=self.kaydir_rezervasyon,
+            on_scroll_galeri=self.kaydir_galeri,
+        )
+        self.hero.pack(fill=tk.X)
+
+        # 2. 3'lü Coverflow Fotoğraf Vitrini
+        self.galeri = GaleriCarousel(self.icerik)
+        self.galeri.pack(fill=tk.X)
+
+        # İnce ayırıcı şerit
+        tk.Frame(self.icerik, bg=RENK["kenarlik"], height=1).pack(fill=tk.X, padx=60, pady=(4, 24))
+
+        # 3. Rezervasyon & İşlemler Merkezi (Ortalanmış Ferah Beyaz Kart)
+        self.rez_bolumu = tk.Frame(self.icerik, bg=RENK["acik_bg"], padx=24, pady=6)
+        self.rez_bolumu.pack(fill=tk.X)
+
+        merkez_kart = tk.Frame(
+            self.rez_bolumu,
+            bg=RENK["beyaz"],
+            highlightbackground=RENK["kenarlik"],
+            highlightthickness=1,
+        )
+        merkez_kart.pack(fill=tk.X, padx=40, pady=(0, 24))
+
+        # Kart Başlığı & Sekme Butonları
+        ust_bar = tk.Frame(merkez_kart, bg=RENK["panel_bg"], padx=20, pady=14)
+        ust_bar.pack(fill=tk.X)
+
+        tk.Label(
             ust_bar,
-            text="Müşteri Paneli",
-            font=("Sans", 15, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-        )
-        baslik.pack(side="left")
+            text="Online Rezervasyon & Oda Seçimi",
+            bg=RENK["panel_bg"],
+            fg=RENK["beyaz"],
+            font=("Segoe UI", 14, "bold"),
+        ).pack(side=tk.LEFT)
 
-        ana_don_buton = tk.Button(
-            ust_bar,
-            text="← Ana Sayfaya Dön",
-            font=("Sans", 10),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=10,
-            pady=4,
-            cursor="hand2",
-            command=lambda: self.app.goster("ana"),
-        )
-        ana_don_buton.pack(side="right")
+        sekme_kutu = tk.Frame(ust_bar, bg=RENK["panel_bg"])
+        sekme_kutu.pack(side=tk.RIGHT)
 
-        # 3 sekmeli ana notebook alanı
-        self.sekmeler = ttk.Notebook(self)
-        self.sekmeler.pack(fill="both", expand=True, padx=16, pady=(0, 16))
-        self.sekmeler.bind("<<NotebookTabChanged>>", self._sekme_degisti)
+        self.sekme_btnleri = {}
+        for key, etiket in (
+            ("rez", "🛎️ Rezervasyon Yap"),
+            ("sorgu", "🔍 Sorgula / İptal"),
+            ("odalar", "🛏️ Tüm Odalar"),
+        ):
+            btn = tk.Button(
+                sekme_kutu,
+                text=etiket,
+                command=lambda k=key: self._sekme_degistir(k),
+                relief=tk.FLAT,
+                padx=14,
+                pady=6,
+                font=("Segoe UI", 9, "bold"),
+                cursor="hand2",
+            )
+            btn.pack(side=tk.LEFT, padx=4)
+            self.sekme_btnleri[key] = btn
 
-        self._odalar_sekmesini_kur()
-        self._rezervasyon_sekmesini_kur()
-        self._sorgu_sekmesini_kur()
+        self.sekme_icerik = tk.Frame(merkez_kart, bg=RENK["beyaz"], padx=24, pady=20)
+        self.sekme_icerik.pack(fill=tk.BOTH, expand=True)
 
-    # ----- Sekme kurulumları -----
+        self.sekme_frameleri = {
+            "rez": self._build_rez_sekmesi(self.sekme_icerik),
+            "sorgu": self._build_sorgu_sekmesi(self.sekme_icerik),
+            "odalar": self._build_odalar_sekmesi(self.sekme_icerik),
+        }
+        self._sekme_degistir("rez")
 
-    def _odalar_sekmesini_kur(self):
-        """Sekme 1: Oda listesi ve oda tipine göre filtreleme bileşenlerini kurar."""
-        self.sekme_odalar = tk.Frame(self.sekmeler, bg=ARKA_PLAN, padx=12, pady=12)
-        self.sekmeler.add(self.sekme_odalar, text="Odalar")
-
-        filtre_bar = tk.Frame(self.sekme_odalar, bg=ARKA_PLAN)
-        filtre_bar.pack(fill="x", pady=(0, 10))
-
+        # 4. Sakin Footer
+        footer = tk.Frame(self.icerik, bg=RENK["koyu_bg"], pady=18)
+        footer.pack(fill=tk.X, pady=(10, 0))
         tk.Label(
-            filtre_bar,
-            text="Oda Tipi Filtresi:",
-            font=("Sans", 10),
-            bg=ARKA_PLAN,
-            fg="#000000",
-        ).pack(side="left", padx=(0, 8))
+            footer,
+            text="✦ GRAND HORIZON RESORT & SPA  •  Güvenli Rezervasyon & 7/24 Resepsiyon",
+            bg=RENK["koyu_bg"],
+            fg="#94A3B8",
+            font=("Segoe UI", 9),
+        ).pack()
 
-        self.oda_tipi_secici = ttk.Combobox(
-            filtre_bar,
-            values=["Tümü"] + config.ODA_TIPLERI,
-            state="readonly",
-            width=18,
-        )
-        self.oda_tipi_secici.set("Tümü")
-        self.oda_tipi_secici.pack(side="left", padx=(0, 8))
-        self.oda_tipi_secici.bind("<<ComboboxSelected>>", lambda _olay: self._odalari_listele())
+        # Akıllı MouseWheel bağlaması
+        self.page_canvas.bind_all("<MouseWheel>", self._on_global_mousewheel)
 
-        listele_buton = tk.Button(
-            filtre_bar,
-            text="Listele",
-            font=("Sans", 10),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=12,
-            pady=3,
-            cursor="hand2",
-            command=self._odalari_listele,
-        )
-        listele_buton.pack(side="left")
+    # ------------------------------------------------------------------
+    # Sekme 1: Rezervasyon Yap + Butonun Altında Açılan Kat Planı Paneli
+    # ------------------------------------------------------------------
+    def _build_rez_sekmesi(self, ebeveyn):
+        frame = tk.Frame(ebeveyn, bg=RENK["beyaz"])
 
-        # Solda oda tablosu, sağda seçilen odanın görsel galerisi ve bilgileri
-        govde = tk.Frame(self.sekme_odalar, bg=ARKA_PLAN)
-        govde.pack(fill="both", expand=True)
+        yarin = date.today() + timedelta(days=1)
+        uc_gun = yarin + timedelta(days=2)
 
-        # Galeri önce yerleştirilir: pencere küçülünce sabit boyutlu galeri değil, tablo daralır
-        detay_cerceve = tk.LabelFrame(
-            govde,
-            text="Oda Görselleri",
-            font=("Sans", 10, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=10,
-            pady=8,
-        )
-        detay_cerceve.pack(side="right", fill="y")
-
-        self.oda_galeri = OdaGaleri(detay_cerceve)
-        self.oda_galeri.pack()
-
-        self.oda_bilgi_etiketi = tk.Label(
-            detay_cerceve,
-            text="",
-            font=("Sans", 11, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            justify="left",
-            anchor="w",
-        )
-        self.oda_bilgi_etiketi.pack(fill="x", pady=(10, 0))
-
-        self.odalar_tablo = Tablo(
-            govde,
-            sutunlar=("no", "tip", "kapasite", "fiyat"),
-            basliklar=("Oda No", "Oda Tipi", "Kapasite (Kişi)", "Gecelik Fiyat (TL)"),
-            genislikler=(70, 120, 100, 120),
-            yukseklik=14,
-            secim_komutu=self._oda_secildi,
-        )
-        self.odalar_tablo.pack(side="left", fill="both", expand=True, padx=(0, 12))
-
-    def _rezervasyon_sekmesini_kur(self):
-        """Sekme 2: Tarih/kişi arama, uygun oda tablosu ve rezervasyon formunu kurar."""
-        self.sekme_rezervasyon = tk.Frame(self.sekmeler, bg=ARKA_PLAN, padx=12, pady=10)
-        self.sekmeler.add(self.sekme_rezervasyon, text="Uygun Oda Ara & Rezervasyon Oluştur")
-
-        # 1. Bölüm: Tarih ve kişi arama kutusu
-        arama_cerceve = tk.LabelFrame(
-            self.sekme_rezervasyon,
-            text="1. Tarih ve Kişi Bilgileri",
-            font=("Sans", 10, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=10,
-            pady=8,
-        )
-        arama_cerceve.pack(fill="x", pady=(0, 8))
-
-        giris_varsayilan = tarih_formatla(date.today() + timedelta(days=1))
-        cikis_varsayilan = tarih_formatla(date.today() + timedelta(days=3))
-
-        satir_cerceve = tk.Frame(arama_cerceve, bg=ARKA_PLAN)
-        satir_cerceve.pack(fill="x")
-
-        tk.Label(
-            satir_cerceve,
-            text="Giriş Tarihi (GG.AA.YYYY):",
-            bg=ARKA_PLAN,
-            fg="#000000",
-        ).grid(row=0, column=0, sticky="w", padx=(0, 6), pady=4)
-        self.ara_giris = tk.Entry(satir_cerceve, width=14, bg=ARKA_PLAN)
-        self.ara_giris.grid(row=0, column=1, sticky="w", padx=(0, 14), pady=4)
-        self.ara_giris.insert(0, giris_varsayilan)
-
-        tk.Label(
-            satir_cerceve,
-            text="Çıkış Tarihi (GG.AA.YYYY):",
-            bg=ARKA_PLAN,
-            fg="#000000",
-        ).grid(row=0, column=2, sticky="w", padx=(0, 6), pady=4)
-        self.ara_cikis = tk.Entry(satir_cerceve, width=14, bg=ARKA_PLAN)
-        self.ara_cikis.grid(row=0, column=3, sticky="w", padx=(0, 14), pady=4)
-        self.ara_cikis.insert(0, cikis_varsayilan)
-
-        # Hatalı girdi testlerinin (abc, 0, -2) yapılabilmesi için serbest metin Entry kullanılır
-        tk.Label(
-            satir_cerceve,
-            text="Kişi Sayısı:",
-            bg=ARKA_PLAN,
-            fg="#000000",
-        ).grid(row=0, column=4, sticky="w", padx=(0, 6), pady=4)
-        self.ara_kisi = tk.Entry(satir_cerceve, width=8, bg=ARKA_PLAN)
-        self.ara_kisi.grid(row=0, column=5, sticky="w", padx=(0, 14), pady=4)
-        self.ara_kisi.insert(0, "1")
-
-        ara_buton = tk.Button(
-            satir_cerceve,
-            text="Uygun Odaları Ara",
-            font=("Sans", 10, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=12,
-            pady=4,
-            cursor="hand2",
-            command=self._uygun_odalari_ara,
-        )
-        ara_buton.grid(row=0, column=6, sticky="w", pady=4)
-
-        self.uygun_bilgi_etiketi = tk.Label(
-            arama_cerceve,
-            text="Tarih aralığı ve kişi sayısı girerek uygun odaları arayabilirsiniz.",
-            font=("Sans", 9),
-            bg=ARKA_PLAN,
-            fg="#333333",
-            anchor="w",
-        )
-        self.uygun_bilgi_etiketi.pack(fill="x", pady=(4, 0))
-
-        # Orta bölüm: Uygun odalar tablosu
-        self.uygun_tablo = Tablo(
-            self.sekme_rezervasyon,
-            sutunlar=("no", "tip", "kapasite", "fiyat"),
-            basliklar=("Oda No", "Oda Tipi", "Kapasite (Kişi)", "Gecelik Fiyat (TL)"),
-            genislikler=(120, 240, 160, 180),
-            yukseklik=7,
-            secim_komutu=self._uygun_oda_secildi,
-        )
-        self.uygun_tablo.pack(fill="both", expand=True, pady=(0, 8))
-
-        # 2. Bölüm: Müşteri bilgileri ve rezervasyon onay formu
-        form_cerceve = tk.LabelFrame(
-            self.sekme_rezervasyon,
-            text="2. Müşteri Bilgileri ve Rezervasyon Onayı",
-            font=("Sans", 10, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=10,
-            pady=8,
-        )
-        form_cerceve.pack(fill="x")
-
-        alanlar_izgara = tk.Frame(form_cerceve, bg=ARKA_PLAN)
-        alanlar_izgara.pack(fill="x")
-
-        sol_form = tk.Frame(alanlar_izgara, bg=ARKA_PLAN)
-        sol_form.pack(side="left", fill="x", expand=True, padx=(0, 16))
-        sol_form.grid_columnconfigure(1, weight=1)
-
-        sag_form = tk.Frame(alanlar_izgara, bg=ARKA_PLAN)
-        sag_form.pack(side="left", fill="x", expand=True)
-        sag_form.grid_columnconfigure(1, weight=1)
-
-        # Oda numarası tablodan seçilince otomatik dolar, ancak doğrulama testleri için elle de yazılabilir
-        self.rez_oda_no = form_alani(sol_form, "Oda No:", 0)
-        self.rez_tel = form_alani(sol_form, "Telefon (10-11 hane):", 1)
-        self.rez_ad = form_alani(sag_form, "Ad:", 0)
-        self.rez_soyad = form_alani(sag_form, "Soyad:", 1)
-
-        onay_buton_cerceve = tk.Frame(form_cerceve, bg=ARKA_PLAN)
-        onay_buton_cerceve.pack(fill="x", pady=(8, 0))
-
-        onizle_buton = tk.Button(
-            onay_buton_cerceve,
-            text="Önizle ve Rezervasyon Oluştur",
-            font=("Sans", 10, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=16,
-            pady=6,
-            cursor="hand2",
-            command=self._rezervasyon_yap,
-        )
-        onizle_buton.pack(side="right")
-
-    def _sorgu_sekmesini_kur(self):
-        """Sekme 3: Rezervasyon numarası ile sorgulama ve iptal bileşenlerini kurar."""
-        self.sekme_sorgu = tk.Frame(self.sekmeler, bg=ARKA_PLAN, padx=12, pady=12)
-        self.sekmeler.add(self.sekme_sorgu, text="Rezervasyon Sorgula / İptal Et")
-
-        arama_bar = tk.Frame(self.sekme_sorgu, bg=ARKA_PLAN)
-        arama_bar.pack(fill="x", pady=(0, 12))
-
-        tk.Label(
-            arama_bar,
-            text="Rezervasyon Numarası (örn. RZ-0001):",
-            font=("Sans", 10),
-            bg=ARKA_PLAN,
-            fg="#000000",
-        ).pack(side="left", padx=(0, 8))
-
-        self.sorgu_no_girdi = tk.Entry(arama_bar, width=22, bg=ARKA_PLAN)
-        self.sorgu_no_girdi.pack(side="left", padx=(0, 8))
-        self.sorgu_no_girdi.bind("<Return>", lambda _olay: self._rezervasyon_sorgula())
-
-        sorgula_buton = tk.Button(
-            arama_bar,
-            text="Sorgula",
-            font=("Sans", 10, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
+        # Yatay 4 sütunlu ferah tarih & kişi satırı
+        kriter_kutu = tk.LabelFrame(
+            frame,
+            text=" 1. Konaklama Tarihleri ve Kişi Sayısı ",
+            bg="#FAF8F5",
+            fg=RENK["metin"],
+            font=("Segoe UI", 9, "bold"),
             padx=14,
-            pady=3,
-            cursor="hand2",
-            command=self._rezervasyon_sorgula,
-        )
-        sorgula_buton.pack(side="left")
-
-        detay_cerceve = tk.LabelFrame(
-            self.sekme_sorgu,
-            text="Rezervasyon Detayları",
-            font=("Sans", 10, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=16,
             pady=12,
+            bd=1,
+            relief=tk.SOLID,
         )
-        detay_cerceve.pack(fill="x", pady=(0, 14))
-        detay_cerceve.grid_columnconfigure(1, weight=1)
+        kriter_kutu.pack(fill=tk.X, pady=(0, 12))
 
-        alan_basliklari = [
-            ("rez_no", "Rezervasyon No:"),
-            ("musteri", "Müşteri Adı Soyadı:"),
-            ("telefon", "Telefon:"),
-            ("oda", "Oda Bilgisi:"),
-            ("giris", "Giriş Tarihi:"),
-            ("cikis", "Çıkış Tarihi:"),
-            ("gece", "Toplam Gece Sayısı:"),
-            ("kisi", "Kişi Sayısı:"),
-            ("toplam", "Toplam Ücret:"),
-            ("durum", "Rezervasyon Durumu:"),
-        ]
+        for c in range(4):
+            kriter_kutu.grid_columnconfigure(c, weight=1)
 
-        self.detay_etiketleri = {}
-        for satir, (anahtar, baslik_metni) in enumerate(alan_basliklari):
-            tk.Label(
-                detay_cerceve,
-                text=baslik_metni,
-                font=("Sans", 10, "bold"),
-                bg=ARKA_PLAN,
-                fg="#000000",
-                anchor="w",
-            ).grid(row=satir, column=0, sticky="w", padx=(0, 18), pady=4)
+        tk.Label(kriter_kutu, text="Giriş Tarihi (GG.AA.YYYY)", bg="#FAF8F5", fg=RENK["ikincil"], font=("Segoe UI", 8, "bold")).grid(
+            row=0, column=0, sticky="w", padx=6
+        )
+        tk.Label(kriter_kutu, text="Çıkış Tarihi (GG.AA.YYYY)", bg="#FAF8F5", fg=RENK["ikincil"], font=("Segoe UI", 8, "bold")).grid(
+            row=0, column=1, sticky="w", padx=6
+        )
+        tk.Label(kriter_kutu, text="Kalınacak Gün", bg="#FAF8F5", fg=RENK["ikincil"], font=("Segoe UI", 8, "bold")).grid(
+            row=0, column=2, sticky="w", padx=6
+        )
+        tk.Label(kriter_kutu, text="Kalacak Kişi Sayısı", bg="#FAF8F5", fg=RENK["ikincil"], font=("Segoe UI", 8, "bold")).grid(
+            row=0, column=3, sticky="w", padx=6
+        )
 
-            deger_etiketi = tk.Label(
-                detay_cerceve,
-                text="-",
-                font=("Sans", 10),
-                bg=ARKA_PLAN,
-                fg="#000000",
-                anchor="w",
-            )
-            deger_etiketi.grid(row=satir, column=1, sticky="w", pady=4)
-            self.detay_etiketleri[anahtar] = deger_etiketi
+        self.giris_var = tk.StringVar(value=yarin.strftime(config.EKRAN_TARIH_FORMATI))
+        self.giris_entry = tk.Entry(kriter_kutu, textvariable=self.giris_var, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        self.giris_entry.grid(row=1, column=0, sticky="ew", padx=6, pady=(4, 0), ipady=4)
 
-        iptal_buton = tk.Button(
-            self.sekme_sorgu,
-            text="Seçili Rezervasyonu İptal Et",
-            font=("Sans", 10, "bold"),
-            bg=ARKA_PLAN,
-            fg="#B00020",
-            padx=14,
-            pady=6,
+        self.cikis_var = tk.StringVar(value=uc_gun.strftime(config.EKRAN_TARIH_FORMATI))
+        self.cikis_entry = tk.Entry(kriter_kutu, textvariable=self.cikis_var, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        self.cikis_entry.grid(row=1, column=1, sticky="ew", padx=6, pady=(4, 0), ipady=4)
+
+        self.gece_lbl = tk.Label(
+            kriter_kutu,
+            text="2 Gece",
+            bg="#E2E8F0",
+            fg=RENK["metin"],
+            font=("Segoe UI", 10, "bold"),
+            relief=tk.SOLID,
+            bd=1,
+            anchor="w",
+            padx=8,
+            pady=4,
+        )
+        self.gece_lbl.grid(row=1, column=2, sticky="ew", padx=6, pady=(4, 0))
+
+        self.kisi_var = tk.StringVar(value="2")
+        self.kisi_spin = tk.Spinbox(
+            kriter_kutu,
+            from_=1,
+            to=6,
+            textvariable=self.kisi_var,
+            font=("Segoe UI", 10),
+            relief=tk.SOLID,
+            bd=1,
+        )
+        self.kisi_spin.grid(row=1, column=3, sticky="ew", padx=6, pady=(4, 0), ipady=4)
+
+        self.giris_entry.bind("<KeyRelease>", lambda _e: self._gun_sayisini_guncelle())
+        self.giris_entry.bind("<FocusOut>", lambda _e: self._gun_sayisini_guncelle())
+        self.cikis_entry.bind("<KeyRelease>", lambda _e: self._gun_sayisini_guncelle())
+        self.cikis_entry.bind("<FocusOut>", lambda _e: self._gun_sayisini_guncelle())
+
+        # Oda Seçimi Butonu
+        self.btn_oda_sec = tk.Button(
+            frame,
+            text="🗺️ Kalınacak Oda Seçimi (Kat Planını Aç)",
+            command=self.oda_secimini_ac,
+            bg=RENK["altin"],
+            fg="#0F172A",
+            activebackground=RENK["altin_parlak"],
+            relief=tk.FLAT,
+            pady=11,
+            font=("Segoe UI", 10, "bold"),
             cursor="hand2",
-            command=self._rezervasyon_iptal_et,
         )
-        iptal_buton.pack(anchor="w")
+        self.btn_oda_sec.pack(fill=tk.X, pady=(0, 8))
 
-    # ----- Olay ve işlem metotları -----
+        # Butonun HEMEN ALTINDA Açılan Kat Planı Paneli (Başlangıçta gizli!)
+        self.kat_plani_cekmece = tk.Frame(
+            frame,
+            bg="#0F172A",
+            highlightbackground=RENK["altin"],
+            highlightthickness=2,
+        )
+        cekmece_ust = tk.Frame(self.kat_plani_cekmece, bg="#0F172A", padx=12, pady=7)
+        cekmece_ust.pack(fill=tk.X)
 
-    def _sekme_degisti(self, _olay=None):
-        """Odalar sekmesine geçildiğinde oda tablosunu güncel verilerle yeniler."""
-        secili_indeks = self.sekmeler.index(self.sekmeler.select())
-        if secili_indeks == 0:
-            self._odalari_listele()
+        self.cekmece_baslik_lbl = tk.Label(
+            cekmece_ust,
+            text="İnteraktif Kat Planı — Müsait (yeşil/altın) bir odaya tıklayarak seçin",
+            bg="#0F172A",
+            fg=RENK["altin_parlak"],
+            font=("Segoe UI", 9, "bold"),
+        )
+        self.cekmece_baslik_lbl.pack(side=tk.LEFT)
 
-    def _odalari_listele(self):
-        """Seçili oda tipi filtresine göre tüm odaları getirip tabloya doldurur."""
-        secili_tip = self.oda_tipi_secici.get()
-        odalar = self.app.otel.odalari_getir(secili_tip)
+        tk.Button(
+            cekmece_ust,
+            text="✕ Paneli Kapat",
+            command=self.kat_planini_kapat,
+            bg="#334155",
+            fg="#F8FAFC",
+            relief=tk.FLAT,
+            padx=10,
+            pady=3,
+            font=("Segoe UI", 8, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.RIGHT)
 
-        satirlar = [
-            (oda.no, oda.tip, oda.kapasite, oda.fiyat)
-            for oda in odalar
-        ]
-        iidler = [str(oda.no) for oda in odalar]
+        vp_kutu = tk.Frame(self.kat_plani_cekmece, height=470, bg="#0F172A")
+        vp_kutu.pack(fill=tk.X, expand=False)
+        vp_kutu.pack_propagate(False)
 
-        # Liste yenilenince seçim kaybolmasın: önceki oda hâlâ listedeyse onu,
-        # değilse ilk odayı seçeriz (galeri boş kalmasın diye).
-        onceki_secim = self.odalar_tablo.secili_iid()
-        self.odalar_tablo.doldur(satirlar, iidler=iidler)
+        self.viewport = HotelViewport3D(
+            vp_kutu,
+            self.app.otel,
+            on_room_selected=self._oda_secildi,
+            allow_exterior=False,
+        )
+        self.viewport.pack(fill=tk.BOTH, expand=True)
+        # Başlangıçta çekmece kapalı olduğu için döngüyü beklemeye al
+        self.viewport.durdur()
 
-        if not iidler:
-            self.oda_galeri.temizle("Bu filtreye uygun oda bulunamadı.")
-            self.oda_bilgi_etiketi.config(text="")
+        # 2. Seçili Oda ve Ücret Özeti
+        self.ozet_kart = tk.LabelFrame(
+            frame,
+            text=" 2. Seçili Oda ve Ücret Özeti ",
+            bg="#FAF8F5",
+            fg=RENK["metin"],
+            font=("Segoe UI", 9, "bold"),
+            padx=14,
+            pady=10,
+            bd=1,
+            relief=tk.SOLID,
+        )
+        self.ozet_kart.pack(fill=tk.X, pady=(6, 12))
+
+        self.secim_durum_lbl = tk.Label(
+            self.ozet_kart,
+            text="Henüz oda seçilmedi. Yukarıdaki 'Kalınacak Oda Seçimi' butonuna tıklayarak kat planını açın.",
+            bg="#FAF8F5",
+            fg=RENK["ikincil"],
+            justify=tk.LEFT,
+            font=("Segoe UI", 9),
+            anchor="w",
+        )
+        self.secim_durum_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        self.btn_oda_degistir = tk.Button(
+            self.ozet_kart,
+            text="Odayı Değiştir",
+            command=self.oda_secimini_ac,
+            bg="#E2E8F0",
+            fg=RENK["metin"],
+            relief=tk.FLAT,
+            padx=10,
+            pady=5,
+            font=("Segoe UI", 8, "bold"),
+            cursor="hand2",
+        )
+
+        # 3. Misafir Bilgileri (3 sütunlu ferah yerleşim)
+        misafir_kart = tk.LabelFrame(
+            frame,
+            text=" 3. Misafir Bilgileri ",
+            bg="#FAF8F5",
+            fg=RENK["metin"],
+            font=("Segoe UI", 9, "bold"),
+            padx=14,
+            pady=12,
+            bd=1,
+            relief=tk.SOLID,
+        )
+        misafir_kart.pack(fill=tk.X, pady=(0, 12))
+        for c in range(3):
+            misafir_kart.grid_columnconfigure(c, weight=1)
+
+        tk.Label(misafir_kart, text="Ad", bg="#FAF8F5", fg=RENK["ikincil"], font=("Segoe UI", 8, "bold")).grid(
+            row=0, column=0, sticky="w", padx=6
+        )
+        tk.Label(misafir_kart, text="Soyad", bg="#FAF8F5", fg=RENK["ikincil"], font=("Segoe UI", 8, "bold")).grid(
+            row=0, column=1, sticky="w", padx=6
+        )
+        tk.Label(misafir_kart, text="Telefon (05xx...)", bg="#FAF8F5", fg=RENK["ikincil"], font=("Segoe UI", 8, "bold")).grid(
+            row=0, column=2, sticky="w", padx=6
+        )
+
+        self.ad_entry = tk.Entry(misafir_kart, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        self.ad_entry.grid(row=1, column=0, sticky="ew", padx=6, pady=(4, 0), ipady=4)
+
+        self.soyad_entry = tk.Entry(misafir_kart, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        self.soyad_entry.grid(row=1, column=1, sticky="ew", padx=6, pady=(4, 0), ipady=4)
+
+        self.tel_entry = tk.Entry(misafir_kart, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        self.tel_entry.grid(row=1, column=2, sticky="ew", padx=6, pady=(4, 0), ipady=4)
+
+        self.btn_tamamla = tk.Button(
+            frame,
+            text="✅ Rezervasyonu Tamamla",
+            command=self._rezervasyon_tamamla,
+            bg="#0F766E",
+            fg="white",
+            activebackground="#115E59",
+            activeforeground="white",
+            relief=tk.FLAT,
+            pady=11,
+            font=("Segoe UI", 10, "bold"),
+            cursor="hand2",
+        )
+        self.btn_tamamla.pack(fill=tk.X)
+
+        return frame
+
+    # ------------------------------------------------------------------
+    # Sekme 2: Sorgula / İptal
+    # ------------------------------------------------------------------
+    def _build_sorgu_sekmesi(self, ebeveyn):
+        frame = tk.Frame(ebeveyn, bg=RENK["beyaz"])
+
+        arama = tk.Frame(frame, bg="#FAF8F5", padx=14, pady=14, highlightbackground=RENK["kenarlik"], highlightthickness=1)
+        arama.pack(fill=tk.X, pady=(0, 12))
+
+        tk.Label(
+            arama,
+            text="Rezervasyon Numarası (örn. RZ-0001):",
+            bg="#FAF8F5",
+            fg=RENK["metin"],
+            font=("Segoe UI", 9, "bold"),
+        ).pack(side=tk.LEFT, padx=(0, 10))
+
+        self.sorgu_entry = tk.Entry(arama, width=22, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        self.sorgu_entry.pack(side=tk.LEFT, ipady=4, padx=(0, 10))
+        self.sorgu_entry.bind("<Return>", lambda _e: self._rez_sorgula())
+
+        tk.Button(
+            arama,
+            text="Sorgula",
+            command=self._rez_sorgula,
+            bg=RENK["panel_bg"],
+            fg="white",
+            relief=tk.FLAT,
+            padx=18,
+            pady=6,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.LEFT)
+
+        detay_kart = tk.LabelFrame(
+            frame,
+            text=" Rezervasyon Detayı ",
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            font=("Segoe UI", 9, "bold"),
+            padx=16,
+            pady=14,
+            bd=1,
+            relief=tk.SOLID,
+        )
+        detay_kart.pack(fill=tk.X, pady=(0, 12))
+
+        self.sorgu_detay_lbl = tk.Label(
+            detay_kart,
+            text="Sorgulamak için yukarıya rezervasyon numaranızı girin.",
+            bg=RENK["beyaz"],
+            fg=RENK["ikincil"],
+            justify=tk.LEFT,
+            font=("Segoe UI", 10),
+            anchor="w",
+        )
+        self.sorgu_detay_lbl.pack(fill=tk.X)
+
+        self.btn_iptal = tk.Button(
+            frame,
+            text="❌ Rezervasyonu İptal Et",
+            command=self._rez_iptal_et,
+            bg="#DC2626",
+            fg="white",
+            relief=tk.FLAT,
+            pady=10,
+            font=("Segoe UI", 10, "bold"),
+            cursor="hand2",
+            state=tk.DISABLED,
+        )
+        self.btn_iptal.pack(fill=tk.X)
+
+        return frame
+
+    # ------------------------------------------------------------------
+    # Sekme 3: Tüm Odalar
+    # ------------------------------------------------------------------
+    def _build_odalar_sekmesi(self, ebeveyn):
+        frame = tk.Frame(ebeveyn, bg=RENK["beyaz"])
+
+        ust = tk.Frame(frame, bg=RENK["beyaz"])
+        ust.pack(fill=tk.X, pady=(0, 10))
+
+        tk.Label(ust, text="Oda Tipi Filtresi:", bg=RENK["beyaz"], fg=RENK["metin"], font=("Segoe UI", 9, "bold")).pack(
+            side=tk.LEFT, padx=(0, 10)
+        )
+        self.tip_var = tk.StringVar(value="Tümü")
+        self.tip_combo = ttk.Combobox(
+            ust,
+            textvariable=self.tip_var,
+            values=["Tümü"] + list(config.ODA_TIPLERI),
+            state="readonly",
+            width=22,
+        )
+        self.tip_combo.pack(side=tk.LEFT)
+        self.tip_combo.bind("<<ComboboxSelected>>", lambda _e: self._oda_tablosunu_doldur())
+
+        self.oda_tablo = Tablo(
+            frame,
+            sutunlar=[
+                ("no", "Oda No"),
+                ("tip", "Oda Tipi"),
+                ("kapasite", "Kapasite"),
+                ("fiyat", "Gecelik Fiyat"),
+            ],
+            genislikler=[90, 220, 110, 140],
+            yukseklik=12,
+        )
+        self.oda_tablo.pack(fill=tk.BOTH, expand=True)
+
+        return frame
+
+    # ------------------------------------------------------------------
+    # Kaydırma ve Çekmece Mantığı
+    # ------------------------------------------------------------------
+    def _on_icerik_configure(self, _event=None):
+        self.page_canvas.configure(scrollregion=self.page_canvas.bbox("all"))
+
+    def _on_canvas_configure(self, event):
+        self.page_canvas.itemconfigure(self.icerik_win, width=event.width)
+
+    def _widget_in_subtree(self, widget, ancestor):
+        w = widget
+        while w is not None:
+            if w is ancestor:
+                return True
+            w = getattr(w, "master", None)
+        return False
+
+    def _on_global_mousewheel(self, event):
+        # Başka bir sayfadaysak (admin vb.) web sayfasını kaydırma
+        if getattr(self.app, "aktif_sayfa_adi", None) != "musteri":
             return
-        secilecek = onceki_secim if onceki_secim in iidler else iidler[0]
-        self.odalar_tablo.agac.selection_set(secilecek)
-        self.odalar_tablo.agac.see(secilecek)
-        self._oda_secildi()
-
-    def _oda_secildi(self):
-        """Odalar tablosunda seçilen odanın görsellerini ve bilgilerini gösterir."""
-        secili_no = self.odalar_tablo.secili_iid()
-        if secili_no is None:
+        # Fare kat planı 3D canvas'ı üzerindeyse page scroll yapma (3D zoom çalışsın)
+        if self._cekmece_acik and self._widget_in_subtree(event.widget, self.viewport.canvas):
             return
+        self.page_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
+    def smooth_scroll_to(self, hedef_widget):
+        self.update_idletasks()
+        bbox = self.page_canvas.bbox("all")
+        if not bbox:
+            return
+        toplam_h = max(1, bbox[3] - bbox[1])
+        gorunen_h = max(1, self.page_canvas.winfo_height())
+        max_scroll = max(1, toplam_h - gorunen_h)
+
+        hedef_y = max(0, min(max_scroll, hedef_widget.winfo_y() - 12))
+        hedef_frac = hedef_y / toplam_h
+        mevcut_frac = self.page_canvas.yview()[0]
+
+        if self._scroll_anim_id is not None:
+            try:
+                self.after_cancel(self._scroll_anim_id)
+            except tk.TclError:
+                pass
+            self._scroll_anim_id = None
+
+        adimlar = 14
+
+        def step(i):
+            if i >= adimlar:
+                self.page_canvas.yview_moveto(hedef_frac)
+                self._scroll_anim_id = None
+                return
+            t = i / adimlar
+            ease = 1.0 - (1.0 - t) ** 3
+            self.page_canvas.yview_moveto(mevcut_frac + (hedef_frac - mevcut_frac) * ease)
+            self._scroll_anim_id = self.after(18, lambda: step(i + 1))
+
+        step(1)
+
+    def kaydir_galeri(self):
+        self.smooth_scroll_to(self.galeri)
+
+    def kaydir_rezervasyon(self):
+        self._sekme_degistir("rez")
+        self.smooth_scroll_to(self.rez_bolumu)
+
+    def kaydir_sorgula(self):
+        self._sekme_degistir("sorgu")
+        self.smooth_scroll_to(self.rez_bolumu)
+
+    def _sekme_degistir(self, sekme):
+        self.aktif_sekme = sekme
+        for k, f in self.sekme_frameleri.items():
+            if k == sekme:
+                f.pack(fill=tk.BOTH, expand=True)
+            else:
+                f.pack_forget()
+
+        for k, btn in self.sekme_btnleri.items():
+            if k == sekme:
+                btn.config(bg=RENK["altin"], fg="#0F172A")
+            else:
+                btn.config(bg=RENK["kart_koyu"], fg="#F8FAFC")
+
+        if sekme == "odalar":
+            self._oda_tablosunu_doldur()
+        self.after_idle(self._on_icerik_configure)
+
+    # ------------------------------------------------------------------
+    # Tarih, Kat Planı Çekmecesi ve Rezervasyon İşlemleri
+    # ------------------------------------------------------------------
+    def _gun_sayisini_guncelle(self):
         try:
-            oda = self.app.otel.oda_bul(secili_no)
+            giris = dogrulama.tarih_coz(self.giris_var.get())
+            cikis = dogrulama.tarih_coz(self.cikis_var.get())
+            fark = (cikis - giris).days
+            if fark > 0:
+                self.gece_lbl.config(text=f"{fark} Gece", fg=RENK["metin"])
+            else:
+                self.gece_lbl.config(text="Geçersiz aralık", fg="#991B1B")
         except OtelHatasi:
-            self.oda_galeri.temizle()
-            self.oda_bilgi_etiketi.config(text="")
+            self.gece_lbl.config(text="-", fg=RENK["ikincil"])
+
+    def _parametreleri_dogrula(self):
+        giris = dogrulama.tarih_coz(self.giris_var.get())
+        cikis = dogrulama.tarih_coz(self.cikis_var.get())
+        giris, cikis = dogrulama.tarih_araligi_dogrula(giris, cikis, gecmise_izin=False)
+        kisi = dogrulama.pozitif_tamsayi(self.kisi_var.get(), "Kişi sayısı")
+        self._gun_sayisini_guncelle()
+        return giris, cikis, kisi
+
+    def oda_secimini_ac(self):
+        """Tarih ve kişi bilgisini doğrular; butonun hemen altındaki Kat Planı panelini açar."""
+        try:
+            giris, cikis, kisi = self._parametreleri_dogrula()
+            uygunlar = self.app.otel.uygun_odalari_bul(giris, cikis, kisi)
+        except OtelHatasi as e:
+            messagebox.showerror("Giriş Hatası", str(e))
             return
 
-        self.oda_galeri.goster(oda.tip)
-        self.oda_bilgi_etiketi.config(
-            text=(
-                f"Oda {oda.no} - {oda.tip}\n"
-                f"Kapasite: {oda.kapasite} kişi\n"
-                f"Gecelik Fiyat: {oda.fiyat} TL"
+        self.aktif_giris = giris
+        self.aktif_cikis = cikis
+        self.aktif_kisi = kisi
+        self.secili_oda = None
+
+        if self.btn_oda_degistir.winfo_manager():
+            self.btn_oda_degistir.pack_forget()
+
+        if not self.kat_plani_cekmece.winfo_manager():
+            self.kat_plani_cekmece.pack(fill=tk.X, pady=(0, 10), before=self.ozet_kart)
+        self._cekmece_acik = True
+        self.viewport.baslat()
+
+        toplam_oda = len(self.app.otel.odalar)
+        if uygunlar:
+            ilk_kat = max(1, uygunlar[0].no // 100)
+            self.cekmece_baslik_lbl.config(
+                text=f"İnteraktif Kat Planı ({len(uygunlar)}/{toplam_oda} oda uygun) — Müsait odaya tıklayın"
             )
-        )
-
-    def _uygun_oda_secildi(self):
-        """Uygun odalar tablosundan bir satır seçilince oda numarasını forma yazar."""
-        secili_no = self.uygun_tablo.secili_iid()
-        if secili_no is None:
-            return
-        self.rez_oda_no.delete(0, "end")
-        self.rez_oda_no.insert(0, secili_no)
-
-    def _uygun_odalari_yenile(self, bos_uyarisi_goster=False):
-        """Arama alanlarındaki tarih ve kişi sayısına göre uygun odaları sorgular."""
-        giris = dogrulama.tarih_coz(self.ara_giris.get())
-        cikis = dogrulama.tarih_coz(self.ara_cikis.get())
-        kisi = dogrulama.pozitif_tamsayi(self.ara_kisi.get(), "Kişi sayısı")
-
-        uygunlar = self.app.otel.uygun_odalari_bul(giris, cikis, kisi)
-        satirlar = [
-            (oda.no, oda.tip, oda.kapasite, oda.fiyat)
-            for oda in uygunlar
-        ]
-        iidler = [str(oda.no) for oda in uygunlar]
-        self.uygun_tablo.doldur(satirlar, iidler=iidler)
-
-        if len(uygunlar) == 0:
-            self.uygun_bilgi_etiketi.config(
-                text="Seçilen tarih ve kişi sayısına uygun boş oda bulunamadı.",
-                fg="#B00020",
+            self.secim_durum_lbl.config(
+                text=f"{len(uygunlar)} / {toplam_oda} oda uygun. Yukarıdaki kat planından yeşil/altın bir odaya tıklayın.",
+                fg="#065F46",
             )
-            if bos_uyarisi_goster:
-                messagebox.showinfo(
-                    "Bilgi",
-                    "Seçilen tarih ve kişi sayısına uygun boş oda bulunamadı.",
-                )
         else:
-            self.uygun_bilgi_etiketi.config(
-                text=f"{len(uygunlar)} uygun oda bulundu.",
-                fg="#000000",
+            ilk_kat = 1
+            self.cekmece_baslik_lbl.config(text="Uygun Oda Bulunamadı — Katları inceleyebilirsiniz")
+            self.secim_durum_lbl.config(
+                text="Seçilen tarih ve kişi sayısı için uygun boş oda bulunamadı.",
+                fg="#991B1B",
             )
 
-    def _uygun_odalari_ara(self):
-        """Arama butonuna basıldığında doğrulama hatalarını yakalayarak odaları listeler."""
-        try:
-            self._uygun_odalari_yenile(bos_uyarisi_goster=True)
-        except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+        self.viewport.show_floor_plan(giris, cikis, kisi, kat=ilk_kat, animate=False)
+        self.after_idle(self._on_icerik_configure)
 
-    def _rezervasyon_yap(self):
-        """Form bilgilerini doğrular, fiyat önizlemesi ile onay alır ve rezervasyonu kaydeder."""
-        try:
-            ad = dogrulama.ad_dogrula(self.rez_ad.get(), "Ad")
-            soyad = dogrulama.ad_dogrula(self.rez_soyad.get(), "Soyad")
-            telefon = dogrulama.telefon_dogrula(self.rez_tel.get())
-            oda_no = dogrulama.pozitif_tamsayi(self.rez_oda_no.get(), "Oda numarası")
-            giris = dogrulama.tarih_coz(self.ara_giris.get())
-            cikis = dogrulama.tarih_coz(self.ara_cikis.get())
-            kisi = dogrulama.pozitif_tamsayi(self.ara_kisi.get(), "Kişi sayısı")
+    def kat_planini_kapat(self):
+        self._cekmece_acik = False
+        self.viewport.durdur()
+        if self.kat_plani_cekmece.winfo_manager():
+            self.kat_plani_cekmece.pack_forget()
+        self.after_idle(self._on_icerik_configure)
 
-            # Kayıt yapmadan önce oda, kapasite, tarih çakışması ve tutar önizlemesi alınır
-            ozet = self.app.otel.rezervasyon_onizle(oda_no, giris, cikis, kisi)
+    def _oda_secildi(self, oda):
+        """Kat planından boş bir odaya tıklandığında çağrılır."""
+        try:
+            giris = self.aktif_giris or dogrulama.tarih_coz(self.giris_var.get())
+            cikis = self.aktif_cikis or dogrulama.tarih_coz(self.cikis_var.get())
+            kisi = self.aktif_kisi
+            onizleme = self.app.otel.rezervasyon_onizle(oda.no, giris, cikis, kisi)
         except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+            messagebox.showerror("Oda Seçilemedi", str(e))
             return
 
-        onay_metni = (
-            f"Oda: {ozet['oda_no']} ({ozet['oda_tipi']})\n"
-            f"Müşteri: {ad} {soyad} ({telefon})\n"
-            f"Giriş - Çıkış: {tarih_formatla(giris)} - {tarih_formatla(cikis)}\n"
-            f"Kişi Sayısı: {kisi}\n"
-            f"Konaklama Süresi: {ozet['gece']} gece\n"
-            f"Gecelik Fiyat: {ozet['gecelik_fiyat']} TL\n"
-            f"Toplam Tutar: {ozet['toplam']} TL\n\n"
-            "Rezervasyonu onaylıyor musunuz?"
+        self.secili_oda = oda
+        self.aktif_giris = giris
+        self.aktif_cikis = cikis
+        self.cekmece_baslik_lbl.config(text=f"Seçilen Oda: {oda.no} ({oda.tip}) — 3D İç Görünüm")
+
+        self.secim_durum_lbl.config(
+            text=(
+                f"Seçili Oda: {onizleme['oda_no']} ({onizleme['oda_tipi']})  •  "
+                f"{oda.kapasite} Kişi  •  {onizleme['gece']} Gece\n"
+                f"Gecelik: {onizleme['gecelik_fiyat']:,} ₺  •  Toplam Tutar: {onizleme['toplam']:,} ₺"
+            ),
+            fg=RENK["metin"],
         )
-        if not messagebox.askyesno("Rezervasyon Özeti ve Onay", onay_metni):
+        if not self.btn_oda_degistir.winfo_manager():
+            self.btn_oda_degistir.pack(side=tk.RIGHT, padx=(10, 0))
+
+    def _rezervasyon_tamamla(self):
+        if self.secili_oda is None:
+            messagebox.showwarning(
+                "Oda Seçilmedi",
+                "Lütfen önce 'Kalınacak Oda Seçimi' butonuna basıp kat planından boş bir oda seçin.",
+            )
             return
 
         try:
-            yeni_rez = self.app.otel.rezervasyon_olustur(
-                Musteri(ad, soyad, telefon),
-                oda_no,
-                giris,
-                cikis,
-                kisi,
-            )
+            giris, cikis, kisi = self._parametreleri_dogrula()
+            ad = dogrulama.ad_dogrula(self.ad_entry.get(), "Ad")
+            soyad = dogrulama.ad_dogrula(self.soyad_entry.get(), "Soyad")
+            telefon = dogrulama.telefon_dogrula(self.tel_entry.get())
+            onizleme = self.app.otel.rezervasyon_onizle(self.secili_oda.no, giris, cikis, kisi)
         except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+            messagebox.showerror("Doğrulama Hatası", str(e))
+            return
+
+        onay = messagebox.askyesno(
+            "Rezervasyon Onayı",
+            f"Misafir: {ad} {soyad} ({telefon})\n"
+            f"Oda: {onizleme['oda_no']} - {onizleme['oda_tipi']}\n"
+            f"Tarihler: {giris.strftime(config.EKRAN_TARIH_FORMATI)} → {cikis.strftime(config.EKRAN_TARIH_FORMATI)} ({onizleme['gece']} gece)\n"
+            f"Kişi: {kisi}\n"
+            f"Toplam Tutar: {onizleme['toplam']:,} ₺\n\n"
+            "Rezervasyonu onaylıyor musunuz?",
+        )
+        if not onay:
+            return
+
+        try:
+            musteri = Musteri(ad, soyad, telefon)
+            rez = self.app.otel.rezervasyon_olustur(musteri, self.secili_oda.no, giris, cikis, kisi)
+        except OtelHatasi as e:
+            messagebox.showerror("Rezervasyon Hatası", str(e))
             return
 
         messagebox.showinfo(
             "Rezervasyon Oluşturuldu",
-            f"Rezervasyonunuz başarıyla oluşturuldu!\n\n"
-            f"Rezervasyon Numaranız: {yeni_rez.no}\n"
-            f"Toplam Ücret: {yeni_rez.toplam} TL",
+            f"Rezervasyonunuz başarıyla kaydedildi!\n\n"
+            f"Rezervasyon No: {rez.no}\n"
+            f"Oda: {rez.oda_no}\n"
+            f"Toplam Ücret: {rez.toplam:,} ₺\n\n"
+            "Sorgulama ve iptal işlemleri için rezervasyon numaranızı saklayın.",
         )
 
-        # Sorgulama sekmesinde hemen test edilebilmesi için yeni rezervasyon numarasını yazar
-        self.sorgu_no_girdi.delete(0, "end")
-        self.sorgu_no_girdi.insert(0, yeni_rez.no)
+        self.ad_entry.delete(0, tk.END)
+        self.soyad_entry.delete(0, tk.END)
+        self.tel_entry.delete(0, tk.END)
+        self.secili_oda = None
+        if self.btn_oda_degistir.winfo_manager():
+            self.btn_oda_degistir.pack_forget()
+        self.secim_durum_lbl.config(
+            text=f"Son rezervasyon ({rez.no}) kaydedildi. Yeni oda seçimi yapabilirsiniz.",
+            fg="#065F46",
+        )
+        if self._cekmece_acik:
+            self.viewport.refresh_current_view()
 
-        for girdi in (self.rez_oda_no, self.rez_ad, self.rez_soyad, self.rez_tel):
-            girdi.delete(0, "end")
-
+    # ------------------------------------------------------------------
+    # Sorgula / İptal ve Tüm Odalar Yardımcıları
+    # ------------------------------------------------------------------
+    def _rez_sorgula(self):
         try:
-            self._uygun_odalari_yenile(bos_uyarisi_goster=False)
-        except OtelHatasi:
-            pass
-
-    def _detaylari_temizle(self):
-        """Rezervasyon detay etiketlerini varsayılan '-' değerine döndürür."""
-        self.aktif_sorgu_rez_no = None
-        for etiket in self.detay_etiketleri.values():
-            etiket.config(text="-", fg="#000000")
-
-    def _detaylari_goster(self, rez):
-        """Bulunan Rezervasyon nesnesinin tüm alanlarını detay etiketlerine yazar."""
-        self.aktif_sorgu_rez_no = rez.no
-
-        try:
-            oda = self.app.otel.oda_bul(rez.oda_no)
-            oda_bilgisi = f"{oda.no} ({oda.tip})"
-        except OtelHatasi:
-            oda_bilgisi = f"{rez.oda_no} (Oda kaydı bulunamadı)"
-
-        self.detay_etiketleri["rez_no"].config(text=rez.no)
-        self.detay_etiketleri["musteri"].config(text=rez.musteri.tam_ad)
-        self.detay_etiketleri["telefon"].config(text=rez.musteri.telefon)
-        self.detay_etiketleri["oda"].config(text=oda_bilgisi)
-        self.detay_etiketleri["giris"].config(text=tarih_formatla(rez.giris))
-        self.detay_etiketleri["cikis"].config(text=tarih_formatla(rez.cikis))
-        self.detay_etiketleri["gece"].config(text=f"{rez.gece} gece")
-        self.detay_etiketleri["kisi"].config(text=f"{rez.kisi} kişi")
-        self.detay_etiketleri["toplam"].config(text=f"{rez.toplam} TL")
-
-        durum_rengi = "#006400" if rez.aktif_mi() else "#B00020"
-        self.detay_etiketleri["durum"].config(text=rez.durum, fg=durum_rengi)
-
-    def _rezervasyon_sorgula(self):
-        """Girilen rezervasyon numarasına göre rezervasyonu bulup detayları gösterir."""
-        try:
-            rez_no = dogrulama.bos_olmayan(self.sorgu_no_girdi.get(), "Rezervasyon numarası")
-            rez = self.app.otel.rezervasyon_bul(rez_no)
+            aranan = dogrulama.bos_olmayan(self.sorgu_entry.get(), "Rezervasyon numarası")
+            rez = self.app.otel.rezervasyon_bul(aranan)
         except OtelHatasi as e:
-            self._detaylari_temizle()
-            messagebox.showerror("Hata", str(e))
+            self.sorgulanan_rez = None
+            self.btn_iptal.config(state=tk.DISABLED)
+            self.sorgu_detay_lbl.config(text=str(e), fg="#991B1B")
             return
 
-        self._detaylari_goster(rez)
+        self.sorgulanan_rez = rez
+        self.sorgu_detay_lbl.config(
+            text=(
+                f"Rezervasyon No: {rez.no}   •   Durum: {rez.durum}\n"
+                f"Misafir: {rez.musteri.tam_ad} ({rez.musteri.telefon})\n"
+                f"Oda: {rez.oda_no}   •   Kişi: {rez.kisi}\n"
+                f"Giriş: {rez.giris.strftime(config.EKRAN_TARIH_FORMATI)}  →  "
+                f"Çıkış: {rez.cikis.strftime(config.EKRAN_TARIH_FORMATI)} ({rez.gece} gece)\n"
+                f"Toplam Tutar: {rez.toplam:,} ₺"
+            ),
+            fg=RENK["metin"],
+        )
+        self.btn_iptal.config(state=tk.NORMAL if rez.aktif_mi() else tk.DISABLED)
 
-    def _rezervasyon_iptal_et(self):
-        """Sorgulanan veya girilen rezervasyonu onay aldıktan sonra iptal eder."""
-        aday_no = self.aktif_sorgu_rez_no or self.sorgu_no_girdi.get()
-        try:
-            rez_no = dogrulama.bos_olmayan(aday_no, "Rezervasyon numarası").upper()
-            rez = self.app.otel.rezervasyon_bul(rez_no)
-        except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+    def _rez_iptal_et(self):
+        if self.sorgulanan_rez is None:
             return
-
         if not messagebox.askyesno(
             "İptal Onayı",
-            f"{rez.no} numaralı rezervasyonu iptal etmek istediğinize emin misiniz?",
+            f"{self.sorgulanan_rez.no} numaralı rezervasyonu iptal etmek istediğinize emin misiniz?",
         ):
             return
-
         try:
-            iptal_rez = self.app.otel.rezervasyon_iptal(rez.no)
+            rez = self.app.otel.rezervasyon_iptal(self.sorgulanan_rez.no)
         except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+            messagebox.showerror("İptal Hatası", str(e))
             return
 
-        self._detaylari_goster(iptal_rez)
-        messagebox.showinfo(
-            "İptal Edildi",
-            f"{iptal_rez.no} numaralı rezervasyon başarıyla iptal edildi.",
-        )
+        messagebox.showinfo("İptal Edildi", f"{rez.no} numaralı rezervasyon iptal edildi.")
+        self._rez_sorgula()
+        if self._cekmece_acik:
+            self.viewport.refresh_current_view()
+
+    def _oda_tablosunu_doldur(self):
+        tip = self.tip_var.get()
+        odalar = self.app.otel.odalari_getir(None if tip == "Tümü" else tip)
+        satirlar = [
+            (oda.no, (oda.no, oda.tip, f"{oda.kapasite} Kişi", f"{oda.fiyat:,} ₺"))
+            for oda in sorted(odalar, key=lambda o: o.no)
+        ]
+        self.oda_tablo.doldur(satirlar)
+
+    # ------------------------------------------------------------------
+    # Yaşam Döngüsü
+    # ------------------------------------------------------------------
+    def _on_destroy(self, event):
+        if event.widget is self:
+            self.gizlendi()
 
     def yenile(self):
-        """Müşteri paneli açıldığında Odalar sekmesindeki listeyi güncel verilerle yeniler."""
-        self._odalari_listele()
+        self.hero.baslat()
+        self.galeri.baslat()
+        if self._cekmece_acik:
+            self.viewport.baslat()
+            self.viewport.refresh_current_view()
+        if self.aktif_sekme == "odalar":
+            self._oda_tablosunu_doldur()
+
+    def gizlendi(self):
+        if self._scroll_anim_id is not None:
+            try:
+                self.after_cancel(self._scroll_anim_id)
+            except tk.TclError:
+                pass
+            self._scroll_anim_id = None
+        self.hero.durdur()
+        self.galeri.durdur()
+        self.viewport.durdur()

@@ -1,116 +1,110 @@
-# Yönetici giriş ekranı (Proje Planı Bölüm 6.1).
-# Kullanıcı adı ve şifre doğrulamasını YetkiServisi üzerinden yapar;
-# hatalı deneme ve kilitlenme durumlarını kullanıcıya gösterir.
-
 import tkinter as tk
 from tkinter import messagebox
 
 from core.hatalar import OtelHatasi
-from ui.ortak import ARKA_PLAN, Sayfa, form_alani
+from ui.ortak import RENK, Sayfa
 
 
 class AdminGiris(Sayfa):
-    """Yönetici paneline erişim için kimlik doğrulama sayfası."""
+    """Yönetici kimlik doğrulama ekranı (YetkiServisi üzerinden SHA-256 + 30 sn kilit)."""
 
     def __init__(self, ebeveyn, app):
-        """Üst geri dönüş çubuğunu ve ortalanmış giriş formunu oluşturur."""
-        super().__init__(ebeveyn, app)
+        super().__init__(ebeveyn, app, bg=RENK["koyu_bg"])
 
-        # Üst bölümde ana sayfaya dönüş butonu
-        ust_bar = tk.Frame(self, bg=ARKA_PLAN)
-        ust_bar.pack(side="top", fill="x", padx=20, pady=15)
-
-        geri_buton = tk.Button(
-            ust_bar,
-            text="← Ana Sayfaya Dön",
-            font=("Sans", 10),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=10,
-            pady=4,
-            cursor="hand2",
-            command=lambda: self.app.goster("ana"),
+        kart = tk.Frame(
+            self,
+            bg=RENK["panel_bg"],
+            padx=36,
+            pady=32,
+            highlightbackground=RENK["altin"],
+            highlightthickness=2,
         )
-        geri_buton.pack(side="left")
+        kart.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
 
-        # Giriş kutusunu beyaz alanda ortalayan çerçeve
-        merkez_cerceve = tk.Frame(self, bg=ARKA_PLAN)
-        merkez_cerceve.pack(expand=True)
+        tk.Label(
+            kart,
+            text="🔐 Yönetici Girişi",
+            bg=RENK["panel_bg"],
+            fg=RENK["altin_parlak"],
+            font=("Segoe UI", 16, "bold"),
+        ).pack(pady=(0, 4))
 
-        giris_kutusu = tk.LabelFrame(
-            merkez_cerceve,
-            text="Yönetici Girişi",
-            font=("Sans", 12, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            padx=24,
-            pady=20,
+        tk.Label(
+            kart,
+            text="Yönetim paneline erişmek için yetkili bilgilerinizi girin.",
+            bg=RENK["panel_bg"],
+            fg="#CBD5E1",
+            font=("Segoe UI", 9),
+        ).pack(pady=(0, 18))
+
+        form = tk.Frame(kart, bg=RENK["panel_bg"])
+        form.pack(fill=tk.X)
+
+        tk.Label(form, text="Kullanıcı Adı", bg=RENK["panel_bg"], fg="#E2E8F0", font=("Segoe UI", 9, "bold"), anchor="w").pack(
+            fill=tk.X
         )
-        giris_kutusu.pack()
+        self.kullanici_entry = tk.Entry(form, font=("Segoe UI", 10), width=32, relief=tk.SOLID, bd=1)
+        self.kullanici_entry.pack(fill=tk.X, pady=(4, 12), ipady=5)
 
-        form_cerceve = tk.Frame(giris_kutusu, bg=ARKA_PLAN)
-        form_cerceve.pack(fill="x")
-        form_cerceve.grid_columnconfigure(1, weight=1)
+        tk.Label(form, text="Şifre", bg=RENK["panel_bg"], fg="#E2E8F0", font=("Segoe UI", 9, "bold"), anchor="w").pack(
+            fill=tk.X
+        )
+        self.sifre_entry = tk.Entry(form, font=("Segoe UI", 10), width=32, show="*", relief=tk.SOLID, bd=1)
+        self.sifre_entry.pack(fill=tk.X, pady=(4, 10), ipady=5)
+        self.sifre_entry.bind("<Return>", lambda _e: self.giris_yap())
 
-        self.kullanici_girdi = form_alani(form_cerceve, "Kullanıcı Adı:", 0)
-        self.sifre_girdi = form_alani(form_cerceve, "Şifre:", 1, gizli=True)
-
-        # Kullanıcı kolaylığı için Enter tuşu ile doğrudan giriş yapılır
-        self.kullanici_girdi.bind("<Return>", lambda _olay: self._giris_yap())
-        self.sifre_girdi.bind("<Return>", lambda _olay: self._giris_yap())
-
-        # Hata ve kilitlenme süresini gösteren beyaz zeminli durum etiketi
-        self.durum_etiketi = tk.Label(
-            giris_kutusu,
+        self.durum_lbl = tk.Label(
+            kart,
             text="",
-            font=("Sans", 9),
-            bg=ARKA_PLAN,
-            fg="#B00020",
-            wraplength=320,
-            justify="center",
+            bg=RENK["panel_bg"],
+            fg="#FCA5A5",
+            font=("Segoe UI", 9, "bold"),
+            wraplength=280,
+            justify=tk.CENTER,
         )
-        self.durum_etiketi.pack(pady=(10, 12))
+        self.durum_lbl.pack(pady=(4, 10))
 
-        giris_buton = tk.Button(
-            giris_kutusu,
+        tk.Button(
+            kart,
             text="Giriş Yap",
-            font=("Sans", 10, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            width=18,
-            pady=6,
+            command=self.giris_yap,
+            bg=RENK["altin"],
+            fg="#0F172A",
+            activebackground=RENK["altin_parlak"],
+            relief=tk.FLAT,
+            pady=9,
+            font=("Segoe UI", 10, "bold"),
             cursor="hand2",
-            command=self._giris_yap,
-        )
-        giris_buton.pack()
+        ).pack(fill=tk.X, pady=(0, 8))
 
-    def _giris_yap(self):
-        """Formdaki bilgileri YetkiServisi ile doğrular ve başarılıysa admin panelini açar."""
+        tk.Button(
+            kart,
+            text="← Müşteri 3D Ekranına Dön",
+            command=lambda: app.goster("musteri"),
+            bg=RENK["kart_koyu"],
+            fg="#E2E8F0",
+            relief=tk.FLAT,
+            pady=7,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(fill=tk.X)
+
+    def giris_yap(self):
+        kullanici = self.kullanici_entry.get()
+        sifre = self.sifre_entry.get()
         try:
-            self.app.yetki.giris_yap(
-                self.kullanici_girdi.get(),
-                self.sifre_girdi.get(),
-            )
+            self.app.yetki.giris_yap(kullanici, sifre)
         except OtelHatasi as e:
-            self.durum_etiketi.config(text=str(e))
-            messagebox.showerror("Giriş Hatası", str(e))
+            self.durum_lbl.config(text=str(e))
+            messagebox.showerror("Giriş Başarısız", str(e))
             return
 
-        # Başarılı girişte şifre alanı ve durum mesajı temizlenip yönetici oturumu açılır
-        self.sifre_girdi.delete(0, "end")
-        self.durum_etiketi.config(text="")
-        self.app.admin_oturumu_ac()
+        self.durum_lbl.config(text="")
+        self.sifre_entry.delete(0, tk.END)
+        self.app.admin_girisli = True
+        self.app.goster("admin")
 
     def yenile(self):
-        """Sayfaya her gelişte şifre alanını temizler ve kilit durumunu günceller."""
-        self.sifre_girdi.delete(0, "end")
-
-        if self.app.yetki.kilitli_mi():
-            kalan = self.app.yetki.kalan_kilit_suresi()
-            self.durum_etiketi.config(
-                text=f"Çok fazla hatalı giriş denemesi. Lütfen {kalan} saniye sonra tekrar deneyin."
-            )
-        else:
-            self.durum_etiketi.config(text="")
-
-        self.kullanici_girdi.focus_set()
+        self.durum_lbl.config(text="")
+        self.sifre_entry.delete(0, tk.END)
+        self.kullanici_entry.focus_set()

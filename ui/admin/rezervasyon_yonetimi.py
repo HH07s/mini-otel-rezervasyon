@@ -1,257 +1,478 @@
-# Yönetici rezervasyon yönetimi ekranı (arama, detay görüntüleme, güncelleme, iptal).
-# Güncelleme işlemi için ayrı bir beyaz Toplevel diyalogu açılır ve Otel servisi çağrılır.
-
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 
+import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import ARKA_PLAN, Sayfa, Tablo, form_alani, tarih_formatla
+from ui.ortak import RENK, Sayfa, Tablo, form_alani
 
 
 class RezervasyonYonetimiSayfasi(Sayfa):
-    """Tüm rezervasyonları aramaya, incelemeye, güncellemeye ve iptal etmeye yarayan ekran."""
+    """Yönetici rezervasyon arama, sürüklenebilir fiş detayı, güncelleme ve iptal sayfası."""
 
     def __init__(self, ebeveyn, app):
-        super().__init__(ebeveyn, app)
+        super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
+        self.acik_fis_rez_no = None
+        self._fis_x = 0
+        self._fis_y = 0
+        self._surukle_bas_x = 0
+        self._surukle_bas_y = 0
+        self._build_ui()
+        self._build_receipt_overlay()
 
-        baslik = tk.Label(
-            self,
-            text="Rezervasyon Yönetimi",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 13, "bold"),
-            anchor="w",
-        )
-        baslik.pack(fill="x", padx=10, pady=(6, 8))
-
-        # Üst arama çubuğu
-        arama_cerceve = tk.Frame(self, bg=ARKA_PLAN, bd=1, relief="solid", padx=10, pady=8)
-        arama_cerceve.pack(fill="x", padx=10, pady=(0, 10))
+    def _build_ui(self):
+        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=14)
+        ust.pack(fill=tk.X)
 
         tk.Label(
-            arama_cerceve,
-            text="Ara (Rez No / Ad Soyad / Telefon / Oda No):",
-            bg=ARKA_PLAN,
-            fg="#000000",
-        ).pack(side="left", padx=(0, 6))
+            ust,
+            text="Rezervasyon Yönetimi",
+            bg=RENK["acik_bg"],
+            fg=RENK["metin"],
+            font=("Segoe UI", 15, "bold"),
+        ).pack(side=tk.LEFT)
 
-        self.arama_girdi = tk.Entry(arama_cerceve, width=28, bg=ARKA_PLAN)
-        self.arama_girdi.pack(side="left", padx=(0, 8))
-        self.arama_girdi.bind("<Return>", lambda _olay: self._ara())
+        ara_kutu = tk.Frame(ust, bg=RENK["acik_bg"])
+        ara_kutu.pack(side=tk.RIGHT)
 
-        ttk.Button(
-            arama_cerceve,
+        self.ara_entry = tk.Entry(ara_kutu, width=26, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        self.ara_entry.pack(side=tk.LEFT, ipady=3, padx=(0, 6))
+        self.ara_entry.bind("<KeyRelease>", lambda _e: self._ara())
+
+        tk.Button(
+            ara_kutu,
             text="Ara",
             command=self._ara,
-        ).pack(side="left", padx=(0, 6))
+            bg=RENK["panel_bg"],
+            fg="white",
+            relief=tk.FLAT,
+            padx=12,
+            pady=5,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.LEFT)
 
-        ttk.Button(
-            arama_cerceve,
-            text="Tümünü Göster",
-            command=self._tumunu_goster,
-        ).pack(side="left")
-
-        # Rezervasyonlar tablosu
-        tablo_cerceve = tk.LabelFrame(
-            self,
-            text="Rezervasyon Kayıtları",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            padx=8,
-            pady=8,
-        )
-        tablo_cerceve.pack(fill="both", expand=True, padx=10, pady=(0, 8))
+        govde = tk.Frame(self, bg=RENK["acik_bg"], padx=20)
+        govde.pack(fill=tk.BOTH, expand=True)
 
         self.tablo = Tablo(
-            tablo_cerceve,
-            sutunlar=("no", "musteri", "telefon", "oda_no", "giris", "cikis", "kisi", "toplam", "durum"),
-            basliklar=("Rez No", "Müşteri", "Telefon", "Oda No", "Giriş", "Çıkış", "Kişi", "Toplam", "Durum"),
-            genislikler=(80, 140, 110, 65, 90, 90, 50, 90, 70),
-            yukseklik=14,
+            govde,
+            sutunlar=[
+                ("no", "Rez No"),
+                ("musteri", "Müşteri"),
+                ("oda", "Oda"),
+                ("giris", "Giriş"),
+                ("cikis", "Çıkış"),
+                ("kisi", "Kişi"),
+                ("toplam", "Toplam"),
+                ("durum", "Durum"),
+            ],
+            genislikler=[85, 160, 60, 95, 95, 50, 90, 75],
+            yukseklik=16,
         )
-        self.tablo.pack(fill="both", expand=True)
+        self.tablo.pack(fill=tk.BOTH, expand=True)
+        self.tablo.tree.bind("<Double-1>", lambda _e: self._detay_goster())
 
-        # Alt işlem butonları çubuğu
-        islem_cerceve = tk.Frame(self, bg=ARKA_PLAN, bd=1, relief="solid", padx=10, pady=8)
-        islem_cerceve.pack(fill="x", padx=10, pady=(0, 8))
+        alt = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=12)
+        alt.pack(fill=tk.X)
 
-        ttk.Button(
-            islem_cerceve,
-            text="Detay Görüntüle",
+        tk.Button(
+            alt,
+            text="🧾 Fiş / Detay Göster",
             command=self._detay_goster,
-        ).pack(side="left", padx=(0, 8))
+            bg=RENK["panel_bg"],
+            fg="white",
+            relief=tk.FLAT,
+            padx=14,
+            pady=7,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.LEFT, padx=(0, 8))
 
-        ttk.Button(
-            islem_cerceve,
-            text="Rezervasyonu Güncelle",
-            command=self._guncelle_penceresi_ac,
-        ).pack(side="left", padx=(0, 8))
+        tk.Button(
+            alt,
+            text="✎ Rezervasyonu Güncelle",
+            command=self._guncelle_penceresi,
+            bg=RENK["mavi"],
+            fg="white",
+            relief=tk.FLAT,
+            padx=14,
+            pady=7,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.LEFT, padx=(0, 8))
 
-        ttk.Button(
-            islem_cerceve,
-            text="Rezervasyonu İptal Et",
+        tk.Button(
+            alt,
+            text="❌ Rezervasyonu İptal Et",
             command=self._iptal_et,
-        ).pack(side="left")
+            bg=RENK["dolu"],
+            fg="white",
+            relief=tk.FLAT,
+            padx=14,
+            pady=7,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.LEFT)
 
-    def _tabloyu_doldur(self, rezervasyonlar):
-        """Verilen Rezervasyon listesini tabloya satır olarak yerleştirir."""
+    # ------------------------------------------------------------------
+    # Sürüklenebilir Rezervasyon Fişi (Receipt Overlay)
+    # ------------------------------------------------------------------
+    def _build_receipt_overlay(self):
+        self.fis_paneli = tk.Frame(
+            self,
+            width=340,
+            bg="#FFFDF9",
+            highlightbackground=RENK["altin"],
+            highlightthickness=2,
+        )
+
+        # Sürüklenebilir başlık çubuğu
+        self.fis_baslik_bar = tk.Frame(self.fis_paneli, bg=RENK["koyu_bg"], padx=10, pady=8, cursor="fleur")
+        self.fis_baslik_bar.pack(fill=tk.X)
+
+        self.fis_baslik_lbl = tk.Label(
+            self.fis_baslik_bar,
+            text="✦ REZERVASYON FİŞİ",
+            bg=RENK["koyu_bg"],
+            fg=RENK["altin_parlak"],
+            font=("Segoe UI", 9, "bold"),
+            cursor="fleur",
+        )
+        self.fis_baslik_lbl.pack(side=tk.LEFT)
+
+        tk.Button(
+            self.fis_baslik_bar,
+            text="✕",
+            command=self._fisi_kapat,
+            bg=RENK["koyu_bg"],
+            fg="#CBD5E1",
+            activebackground="#334155",
+            activeforeground="white",
+            relief=tk.FLAT,
+            padx=6,
+            pady=0,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.RIGHT)
+
+        for w in (self.fis_baslik_bar, self.fis_baslik_lbl):
+            w.bind("<ButtonPress-1>", self._fis_surukle_basla)
+            w.bind("<B1-Motion>", self._fis_surukle_hareket)
+
+        # Fiş gövdesi
+        govde = tk.Frame(self.fis_paneli, bg="#FFFDF9", padx=16, pady=12)
+        govde.pack(fill=tk.BOTH, expand=True)
+
+        tk.Label(
+            govde,
+            text="GRAND HORIZON HOTEL",
+            bg="#FFFDF9",
+            fg=RENK["metin"],
+            font=("Segoe UI", 11, "bold"),
+        ).pack()
+        tk.Label(
+            govde,
+            text="Resmi Rezervasyon & Konaklama Fişi",
+            bg="#FFFDF9",
+            fg=RENK["ikincil"],
+            font=("Segoe UI", 8),
+        ).pack(pady=(0, 6))
+
+        self.fis_durum_lbl = tk.Label(
+            govde,
+            text="● AKTİF",
+            bg=RENK["musait_bg"],
+            fg="#065F46",
+            font=("Segoe UI", 8, "bold"),
+            padx=10,
+            pady=3,
+        )
+        self.fis_durum_lbl.pack(pady=(0, 8))
+
+        tk.Label(
+            govde,
+            text="------------------------------------------",
+            bg="#FFFDF9",
+            fg="#CBD5E1",
+            font=("Consolas", 9),
+        ).pack(fill=tk.X)
+
+        self.fis_alanlar_frame = tk.Frame(govde, bg="#FFFDF9")
+        self.fis_alanlar_frame.pack(fill=tk.X, pady=6)
+        self.fis_alanlar_frame.grid_columnconfigure(1, weight=1)
+
+        self.fis_deger_etiketleri = {}
         satirlar = [
-            (
-                rez.no,
-                rez.musteri.tam_ad,
-                rez.musteri.telefon,
-                rez.oda_no,
-                tarih_formatla(rez.giris),
-                tarih_formatla(rez.cikis),
-                rez.kisi,
-                f"{rez.toplam} TL",
-                rez.durum,
-            )
-            for rez in rezervasyonlar
+            ("no", "Fiş / Rez No:"),
+            ("musteri", "Misafir:"),
+            ("telefon", "Telefon:"),
+            ("oda", "Oda:"),
+            ("giris", "Giriş Tarihi:"),
+            ("cikis", "Çıkış Tarihi:"),
+            ("sure", "Süre & Kişi:"),
+            ("olusturma", "Kayıt Zamanı:"),
         ]
-        iidler = [rez.no for rez in rezervasyonlar]
-        self.tablo.doldur(satirlar, iidler=iidler)
+        for idx, (anahtar, baslik) in enumerate(satirlar):
+            tk.Label(
+                self.fis_alanlar_frame,
+                text=baslik,
+                bg="#FFFDF9",
+                fg=RENK["ikincil"],
+                font=("Segoe UI", 9),
+                anchor="w",
+            ).grid(row=idx, column=0, sticky="w", pady=2)
 
-    def _ara(self):
-        """Arama kutusundaki metne göre eşleşen rezervasyonları tabloda gösterir."""
-        anahtar = self.arama_girdi.get()
-        sonuclar = self.app.otel.rezervasyon_ara(anahtar)
-        self._tabloyu_doldur(sonuclar)
+            deger_lbl = tk.Label(
+                self.fis_alanlar_frame,
+                text="-",
+                bg="#FFFDF9",
+                fg=RENK["metin"],
+                font=("Segoe UI", 9, "bold"),
+                anchor="e",
+            )
+            deger_lbl.grid(row=idx, column=1, sticky="e", pady=2)
+            self.fis_deger_etiketleri[anahtar] = deger_lbl
 
-    def _tumunu_goster(self):
-        """Arama alanını temizler ve tüm rezervasyonları listeler."""
-        self.arama_girdi.delete(0, "end")
-        self._ara()
+        tk.Label(
+            govde,
+            text="------------------------------------------",
+            bg="#FFFDF9",
+            fg="#CBD5E1",
+            font=("Consolas", 9),
+        ).pack(fill=tk.X)
 
-    def _secili_rezervasyonu_al(self):
-        """Tablodan seçili satırın Rezervasyon nesnesini döndürür; seçim yoksa uyarır."""
-        iid = self.tablo.secili_iid()
-        if iid is None:
-            messagebox.showwarning("Uyarı", "Lütfen listeden bir rezervasyon seçin.")
+        toplam_satir = tk.Frame(govde, bg="#F8F3E8", padx=10, pady=8)
+        toplam_satir.pack(fill=tk.X, pady=(6, 10))
+        tk.Label(
+            toplam_satir,
+            text="TOPLAM TUTAR",
+            bg="#F8F3E8",
+            fg=RENK["metin"],
+            font=("Segoe UI", 9, "bold"),
+        ).pack(side=tk.LEFT)
+        self.fis_toplam_lbl = tk.Label(
+            toplam_satir,
+            text="0 ₺",
+            bg="#F8F3E8",
+            fg="#0F766E",
+            font=("Segoe UI", 12, "bold"),
+        )
+        self.fis_toplam_lbl.pack(side=tk.RIGHT)
+
+        alt_btnler = tk.Frame(govde, bg="#FFFDF9")
+        alt_btnler.pack(fill=tk.X)
+
+        self.fis_guncelle_btn = tk.Button(
+            alt_btnler,
+            text="✎ Güncelle",
+            command=self._fisten_guncelle,
+            bg=RENK["mavi"],
+            fg="white",
+            relief=tk.FLAT,
+            pady=6,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        )
+        self.fis_guncelle_btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 4))
+
+        tk.Button(
+            alt_btnler,
+            text="Kapat",
+            command=self._fisi_kapat,
+            bg="#E2E8F0",
+            fg=RENK["metin"],
+            relief=tk.FLAT,
+            pady=6,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(4, 0))
+
+    def _fis_surukle_basla(self, event):
+        self._surukle_bas_x = event.x_root
+        self._surukle_bas_y = event.y_root
+        self._fis_x = self.fis_paneli.winfo_x()
+        self._fis_y = self.fis_paneli.winfo_y()
+
+    def _fis_surukle_hareket(self, event):
+        dx = event.x_root - self._surukle_bas_x
+        dy = event.y_root - self._surukle_bas_y
+        sayfa_w = max(360, self.winfo_width())
+        sayfa_h = max(420, self.winfo_height())
+        fis_w = max(320, self.fis_paneli.winfo_width())
+        fis_h = max(360, self.fis_paneli.winfo_height())
+
+        nx = max(8, min(sayfa_w - fis_w - 8, self._fis_x + dx))
+        ny = max(8, min(sayfa_h - fis_h - 8, self._fis_y + dy))
+        self.fis_paneli.place(x=nx, y=ny)
+        self.fis_paneli.lift()
+
+    def _fisi_ac(self, rez):
+        self.acik_fis_rez_no = rez.no
+        self.fis_baslik_lbl.config(text=f"✦ REZERVASYON FİŞİ  •  {rez.no}")
+
+        if rez.aktif_mi():
+            self.fis_durum_lbl.config(text="● AKTİF REZERVASYON", bg=RENK["musait_bg"], fg="#065F46")
+            self.fis_guncelle_btn.config(state=tk.NORMAL)
+        else:
+            self.fis_durum_lbl.config(text="● İPTAL EDİLDİ", bg=RENK["dolu_bg"], fg="#991B1B")
+            self.fis_guncelle_btn.config(state=tk.DISABLED)
+
+        try:
+            oda = self.app.otel.oda_bul(rez.oda_no)
+            oda_metni = f"{rez.oda_no} ({oda.tip})"
+        except OtelHatasi:
+            oda_metni = str(rez.oda_no)
+
+        self.fis_deger_etiketleri["no"].config(text=rez.no)
+        self.fis_deger_etiketleri["musteri"].config(text=rez.musteri.tam_ad)
+        self.fis_deger_etiketleri["telefon"].config(text=rez.musteri.telefon)
+        self.fis_deger_etiketleri["oda"].config(text=oda_metni)
+        self.fis_deger_etiketleri["giris"].config(text=rez.giris.strftime(config.EKRAN_TARIH_FORMATI))
+        self.fis_deger_etiketleri["cikis"].config(text=rez.cikis.strftime(config.EKRAN_TARIH_FORMATI))
+        self.fis_deger_etiketleri["sure"].config(text=f"{rez.gece} Gece  •  {rez.kisi} Kişi")
+        self.fis_deger_etiketleri["olusturma"].config(text=rez.olusturma or "-")
+        self.fis_toplam_lbl.config(text=f"{rez.toplam:,} ₺")
+
+        if not self.fis_paneli.winfo_manager():
+            sayfa_w = self.winfo_width()
+            x0 = max(24, sayfa_w - 375) if sayfa_w > 420 else 24
+            self.fis_paneli.place(x=x0, y=58)
+        self.fis_paneli.lift()
+
+    def _fisi_kapat(self):
+        self.acik_fis_rez_no = None
+        if self.fis_paneli.winfo_manager():
+            self.fis_paneli.place_forget()
+
+    def _fisten_guncelle(self):
+        if not self.acik_fis_rez_no:
+            return
+        try:
+            rez = self.app.otel.rezervasyon_bul(self.acik_fis_rez_no)
+        except OtelHatasi as e:
+            messagebox.showerror("Hata", str(e))
+            return
+        self._guncelle_penceresi(rez)
+
+    # ------------------------------------------------------------------
+    # Standart Rezervasyon İşlemleri
+    # ------------------------------------------------------------------
+    def _secili_rez(self):
+        rez_no = self.tablo.secili_id()
+        if not rez_no:
+            messagebox.showwarning("Seçim Yok", "Lütfen tablodan bir rezervasyon seçin.")
             return None
         try:
-            return self.app.otel.rezervasyon_bul(iid)
+            return self.app.otel.rezervasyon_bul(rez_no)
         except OtelHatasi as e:
             messagebox.showerror("Hata", str(e))
             return None
 
     def _detay_goster(self):
-        """Seçili rezervasyonun gece, tutar ve oluşturulma zamanı dahil tüm detaylarını gösterir."""
-        rez = self._secili_rezervasyonu_al()
-        if rez is None:
+        rez = self._secili_rez()
+        if not rez:
             return
+        self._fisi_ac(rez)
 
-        detay_metni = (
-            f"Rezervasyon No: {rez.no}\n"
-            f"Durum: {rez.durum}\n"
-            f"Müşteri: {rez.musteri.tam_ad}\n"
-            f"Telefon: {rez.musteri.telefon}\n"
-            f"Oda No: {rez.oda_no}\n"
-            f"Giriş Tarihi: {tarih_formatla(rez.giris)}\n"
-            f"Çıkış Tarihi: {tarih_formatla(rez.cikis)}\n"
-            f"Kişi Sayısı: {rez.kisi}\n"
-            f"Gece Sayısı: {rez.gece}\n"
-            f"Toplam Tutar: {rez.toplam} TL\n"
-            f"Oluşturulma: {rez.olusturma or '-'}"
-        )
-        messagebox.showinfo("Rezervasyon Detayı", detay_metni)
-
-    def _guncelle_penceresi_ac(self):
-        """Seçili aktif rezervasyon için oda, tarih ve kişi güncelleme penceresi açar."""
-        rez = self._secili_rezervasyonu_al()
+    def _guncelle_penceresi(self, rez=None):
         if rez is None:
+            rez = self._secili_rez()
+        if not rez:
             return
-
         if not rez.aktif_mi():
-            messagebox.showerror("Hata", "İptal edilmiş rezervasyon güncellenemez.")
+            messagebox.showerror("Güncellenemez", "İptal edilmiş rezervasyon güncellenemez.")
             return
 
         pencere = tk.Toplevel(self)
-        pencere.title(f"Rezervasyon Güncelle - {rez.no}")
-        pencere.configure(bg=ARKA_PLAN)
-        pencere.resizable(False, False)
+        pencere.title(f"Rezervasyon Güncelle — {rez.no}")
+        pencere.geometry("360x260")
+        pencere.configure(bg=RENK["beyaz"])
         pencere.transient(self.winfo_toplevel())
         pencere.grab_set()
 
-        form_cerceve = tk.LabelFrame(
-            pencere,
-            text=f"{rez.no} ({rez.musteri.tam_ad})",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            padx=12,
-            pady=10,
-        )
-        form_cerceve.pack(fill="both", expand=True, padx=12, pady=12)
+        kutu = tk.Frame(pencere, bg=RENK["beyaz"], padx=18, pady=14)
+        kutu.pack(fill=tk.BOTH, expand=True)
 
-        oda_girdi = form_alani(form_cerceve, "Oda No:", 0, varsayilan=str(rez.oda_no))
-        giris_girdi = form_alani(
-            form_cerceve,
-            "Giriş (GG.AA.YYYY):",
-            1,
-            varsayilan=tarih_formatla(rez.giris),
+        oda_e = form_alani(kutu, "Oda No:", 0, varsayilan=rez.oda_no, bg=RENK["beyaz"])
+        giris_e = form_alani(
+            kutu, "Giriş (GG.AA.YYYY):", 1, varsayilan=rez.giris.strftime(config.EKRAN_TARIH_FORMATI), bg=RENK["beyaz"]
         )
-        cikis_girdi = form_alani(
-            form_cerceve,
-            "Çıkış (GG.AA.YYYY):",
-            2,
-            varsayilan=tarih_formatla(rez.cikis),
+        cikis_e = form_alani(
+            kutu, "Çıkış (GG.AA.YYYY):", 2, varsayilan=rez.cikis.strftime(config.EKRAN_TARIH_FORMATI), bg=RENK["beyaz"]
         )
-        kisi_girdi = form_alani(form_cerceve, "Kişi Sayısı:", 3, varsayilan=str(rez.kisi))
+        kisi_e = form_alani(kutu, "Kişi Sayısı:", 3, varsayilan=rez.kisi, bg=RENK["beyaz"])
 
         def kaydet():
-            """Girdi doğrulamasını yapıp Otel.rezervasyon_guncelle metodunu çağırır."""
             try:
-                oda_no = dogrulama.pozitif_tamsayi(oda_girdi.get(), "Oda No")
-                giris = dogrulama.tarih_coz(giris_girdi.get())
-                cikis = dogrulama.tarih_coz(cikis_girdi.get())
-                kisi = dogrulama.pozitif_tamsayi(kisi_girdi.get(), "Kişi Sayısı")
-                guncel = self.app.otel.rezervasyon_guncelle(
-                    rez.no, oda_no, giris, cikis, kisi
-                )
+                oda_no = dogrulama.pozitif_tamsayi(oda_e.get(), "Oda numarası")
+                giris = dogrulama.tarih_coz(giris_e.get())
+                cikis = dogrulama.tarih_coz(cikis_e.get())
+                kisi = dogrulama.pozitif_tamsayi(kisi_e.get(), "Kişi sayısı")
+                guncel = self.app.otel.rezervasyon_guncelle(rez.no, oda_no, giris, cikis, kisi)
             except OtelHatasi as e:
-                messagebox.showerror("Hata", str(e), parent=pencere)
+                messagebox.showerror("Güncelleme Hatası", str(e), parent=pencere)
                 return
-
-            pencere.destroy()
-            self._ara()
             messagebox.showinfo(
-                "Başarılı",
-                f"{guncel.no} numaralı rezervasyon güncellendi.\n"
-                f"Yeni Gece Sayısı: {guncel.gece}\n"
-                f"Yeni Toplam Tutar: {guncel.toplam} TL",
+                "Güncellendi",
+                f"{guncel.no} güncellendi.\nYeni Toplam: {guncel.toplam:,} ₺ ({guncel.gece} gece)",
+                parent=pencere,
             )
+            pencere.destroy()
+            self.yenile()
 
-        buton_alani = tk.Frame(form_cerceve, bg=ARKA_PLAN)
-        buton_alani.grid(row=4, column=0, columnspan=2, sticky="e", padx=6, pady=(12, 2))
-
-        ttk.Button(buton_alani, text="Vazgeç", command=pencere.destroy).pack(side="left", padx=(0, 8))
-        ttk.Button(buton_alani, text="Kaydet", command=kaydet).pack(side="left")
+        tk.Button(
+            pencere,
+            text="Değişiklikleri Kaydet",
+            command=kaydet,
+            bg="#0F766E",
+            fg="white",
+            relief=tk.FLAT,
+            pady=8,
+            font=("Segoe UI", 10, "bold"),
+            cursor="hand2",
+        ).pack(fill=tk.X, padx=18, pady=(0, 14))
 
     def _iptal_et(self):
-        """Seçili rezervasyonu kullanıcı onayından sonra iptal eder."""
-        rez = self._secili_rezervasyonu_al()
-        if rez is None:
+        rez = self._secili_rez()
+        if not rez:
             return
-
-        onay = messagebox.askyesno(
-            "İptal Onayı",
-            f"{rez.no} numaralı rezervasyonu iptal etmek istediğinize emin misiniz?",
-        )
-        if not onay:
+        if not messagebox.askyesno("İptal Onayı", f"{rez.no} numaralı rezervasyon iptal edilsin mi?"):
             return
-
         try:
             self.app.otel.rezervasyon_iptal(rez.no)
         except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+            messagebox.showerror("İptal Hatası", str(e))
             return
+        messagebox.showinfo("İptal Edildi", f"{rez.no} iptal edildi.")
+        self.yenile()
 
-        self._ara()
-        messagebox.showinfo("Başarılı", f"{rez.no} numaralı rezervasyon iptal edildi.")
+    def _ara(self):
+        anahtar = self.ara_entry.get()
+        kayitlar = self.app.otel.rezervasyon_ara(anahtar)
+        satirlar = [
+            (
+                r.no,
+                (
+                    r.no,
+                    r.musteri.tam_ad,
+                    r.oda_no,
+                    r.giris.strftime(config.EKRAN_TARIH_FORMATI),
+                    r.cikis.strftime(config.EKRAN_TARIH_FORMATI),
+                    r.kisi,
+                    f"{r.toplam:,} ₺",
+                    r.durum,
+                ),
+            )
+            for r in reversed(kayitlar)
+        ]
+        self.tablo.doldur(satirlar)
 
     def yenile(self):
-        """Ekran açıldığında mevcut arama ölçütüne göre tabloyu tazeler."""
         self._ara()
+        if self.acik_fis_rez_no and self.fis_paneli.winfo_manager():
+            try:
+                guncel = self.app.otel.rezervasyon_bul(self.acik_fis_rez_no)
+                self._fisi_ac(guncel)
+            except OtelHatasi:
+                self._fisi_kapat()
