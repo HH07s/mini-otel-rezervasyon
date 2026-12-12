@@ -1,199 +1,158 @@
-# Yönetici günlük doluluk ve konaklayan müşteriler ekranı.
-# Seçilen tarihteki dolu/boş odalar, doluluk yüzdesi ve oteldeki müşteriler IstatistikServisi'nden alınır.
-
-from datetime import date
 import tkinter as tk
+from datetime import date
 from tkinter import messagebox, ttk
 
+import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import ARKA_PLAN, Sayfa, Tablo, tarih_formatla
+from ui.ortak import RENK, Sayfa, Tablo
 
 
 class DolulukSayfasi(Sayfa):
-    """Belirli bir tarihteki oda doluluk durumunu ve konaklayan misafirleri listeler."""
+    """Seçilen tarihteki dolu/boş odalar, doluluk oranı Progressbar'ı ve konaklayan müşteriler."""
 
     def __init__(self, ebeveyn, app):
-        super().__init__(ebeveyn, app)
+        super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
+        self._build_ui()
 
-        baslik = tk.Label(
-            self,
-            text="Günlük Doluluk Durumu",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 13, "bold"),
-            anchor="w",
-        )
-        baslik.pack(fill="x", padx=10, pady=(6, 8))
-
-        # Üst tarih sorgu çubuğu
-        ust_cubuk = tk.Frame(self, bg=ARKA_PLAN, bd=1, relief="solid", padx=10, pady=8)
-        ust_cubuk.pack(fill="x", padx=10, pady=(0, 8))
+    def _build_ui(self):
+        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=14)
+        ust.pack(fill=tk.X)
 
         tk.Label(
-            ust_cubuk,
-            text="Tarih (GG.AA.YYYY):",
-            bg=ARKA_PLAN,
-            fg="#000000",
-        ).pack(side="left", padx=(0, 6))
+            ust,
+            text="Günlük Doluluk Durumu",
+            bg=RENK["acik_bg"],
+            fg=RENK["metin"],
+            font=("Segoe UI", 15, "bold"),
+        ).pack(side=tk.LEFT)
 
-        self.tarih_girdi = tk.Entry(ust_cubuk, width=14, bg=ARKA_PLAN)
-        self.tarih_girdi.insert(0, tarih_formatla(date.today()))
-        self.tarih_girdi.pack(side="left", padx=(0, 8))
-        self.tarih_girdi.bind("<Return>", lambda _olay: self._sorgula())
-
-        ttk.Button(
-            ust_cubuk,
-            text="Sorgula",
-            command=self._sorgula,
-        ).pack(side="left", padx=(0, 6))
-
-        ttk.Button(
-            ust_cubuk,
-            text="Bugün",
-            command=self._bugune_git,
-        ).pack(side="left")
-
-        # Doluluk oranı göstergesi (etiket + ilerleme çubuğu)
-        gosterge_cerceve = tk.Frame(self, bg=ARKA_PLAN, bd=1, relief="solid", padx=10, pady=8)
-        gosterge_cerceve.pack(fill="x", padx=10, pady=(0, 8))
-
-        self.oran_etiketi = tk.Label(
-            gosterge_cerceve,
-            text="Doluluk Oranı: %0.0",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            anchor="w",
+        sag = tk.Frame(ust, bg=RENK["acik_bg"])
+        sag.pack(side=tk.RIGHT)
+        tk.Label(sag, text="Tarih (GG.AA.YYYY):", bg=RENK["acik_bg"], fg=RENK["metin"], font=("Segoe UI", 9, "bold")).pack(
+            side=tk.LEFT, padx=(0, 6)
         )
-        self.oran_etiketi.pack(fill="x", pady=(0, 4))
+        self.tarih_entry = tk.Entry(sag, width=14, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        self.tarih_entry.insert(0, date.today().strftime(config.EKRAN_TARIH_FORMATI))
+        self.tarih_entry.pack(side=tk.LEFT, ipady=3, padx=(0, 6))
+        self.tarih_entry.bind("<Return>", lambda _e: self.yenile())
 
-        self.ilerleme = ttk.Progressbar(
-            gosterge_cerceve,
-            orient="horizontal",
+        tk.Button(
+            sag,
+            text="Göster",
+            command=self.yenile,
+            bg=RENK["panel_bg"],
+            fg="white",
+            relief=tk.FLAT,
+            padx=12,
+            pady=5,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.LEFT)
+
+        # Progressbar şeridi
+        bar_kutu = tk.Frame(
+            self,
+            bg=RENK["beyaz"],
+            highlightbackground=RENK["kenarlik"],
+            highlightthickness=1,
+            padx=16,
+            pady=10,
+        )
+        bar_kutu.pack(fill=tk.X, padx=20, pady=(0, 12))
+
+        self.oran_lbl = tk.Label(
+            bar_kutu,
+            text="Doluluk Oranı: %0.0",
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            font=("Segoe UI", 11, "bold"),
+        )
+        self.oran_lbl.pack(anchor="w", pady=(0, 6))
+
+        self.progress = ttk.Progressbar(
+            bar_kutu,
+            style="Otel.Horizontal.TProgressbar",
+            orient=tk.HORIZONTAL,
             mode="determinate",
             maximum=100,
         )
-        self.ilerleme.pack(fill="x")
+        self.progress.pack(fill=tk.X)
 
-        # Orta bölüm: Dolu Odalar (sol) ve Boş Odalar (sağ) yan yana
-        orta_cerceve = tk.Frame(self, bg=ARKA_PLAN)
-        orta_cerceve.pack(fill="both", expand=True, padx=10, pady=(0, 8))
-        orta_cerceve.grid_columnconfigure(0, weight=1)
-        orta_cerceve.grid_columnconfigure(1, weight=1)
-        orta_cerceve.grid_rowconfigure(0, weight=1)
+        # Üst sıra: Dolu ve Boş Odalar yan yana
+        orta = tk.Frame(self, bg=RENK["acik_bg"], padx=20)
+        orta.pack(fill=tk.BOTH, expand=True)
 
-        dolu_kutu = tk.LabelFrame(
-            orta_cerceve,
-            text="Dolu Odalar",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            padx=6,
-            pady=6,
+        sol = tk.Frame(orta, bg=RENK["acik_bg"])
+        sol.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 8))
+        tk.Label(sol, text="Dolu Odalar", bg=RENK["acik_bg"], fg=RENK["dolu"], font=("Segoe UI", 10, "bold")).pack(
+            anchor="w", pady=(0, 4)
         )
-        dolu_kutu.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
-
         self.dolu_tablo = Tablo(
-            dolu_kutu,
-            sutunlar=("no", "tip", "kapasite", "fiyat"),
-            basliklar=("Oda No", "Oda Tipi", "Kapasite", "Fiyat (TL)"),
-            genislikler=(70, 120, 70, 95),
+            sol,
+            sutunlar=[("no", "No"), ("tip", "Tip"), ("kap", "Kişi")],
+            genislikler=[60, 130, 55],
             yukseklik=7,
         )
-        self.dolu_tablo.pack(fill="both", expand=True)
+        self.dolu_tablo.pack(fill=tk.BOTH, expand=True)
 
-        bos_kutu = tk.LabelFrame(
-            orta_cerceve,
-            text="Boş Odalar",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            padx=6,
-            pady=6,
+        sag_t = tk.Frame(orta, bg=RENK["acik_bg"])
+        sag_t.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(8, 0))
+        tk.Label(sag_t, text="Boş Odalar", bg=RENK["acik_bg"], fg=RENK["musait"], font=("Segoe UI", 10, "bold")).pack(
+            anchor="w", pady=(0, 4)
         )
-        bos_kutu.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
-
         self.bos_tablo = Tablo(
-            bos_kutu,
-            sutunlar=("no", "tip", "kapasite", "fiyat"),
-            basliklar=("Oda No", "Oda Tipi", "Kapasite", "Fiyat (TL)"),
-            genislikler=(70, 120, 70, 95),
+            sag_t,
+            sutunlar=[("no", "No"), ("tip", "Tip"), ("kap", "Kişi"), ("fiyat", "Fiyat")],
+            genislikler=[60, 120, 50, 80],
             yukseklik=7,
         )
-        self.bos_tablo.pack(fill="both", expand=True)
+        self.bos_tablo.pack(fill=tk.BOTH, expand=True)
 
-        # Alt bölüm: Seçili tarihte otelde konaklayan müşteriler
-        musteri_kutu = tk.LabelFrame(
-            self,
-            text="Seçili Tarihte Otelde Konaklayan Müşteriler",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            padx=6,
-            pady=6,
+        # Alt sıra: Oteldeki Müşteriler
+        alt = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=10)
+        alt.pack(fill=tk.BOTH, expand=True)
+        tk.Label(alt, text="Seçilen Tarihte Konaklayan Müşteriler", bg=RENK["acik_bg"], fg=RENK["metin"], font=("Segoe UI", 10, "bold")).pack(
+            anchor="w", pady=(0, 4)
         )
-        musteri_kutu.pack(fill="both", expand=True, padx=10, pady=(0, 8))
-
         self.musteri_tablo = Tablo(
-            musteri_kutu,
-            sutunlar=("rez_no", "musteri", "telefon", "oda_no", "giris", "cikis", "kisi"),
-            basliklar=("Rez No", "Müşteri", "Telefon", "Oda No", "Giriş", "Çıkış", "Kişi"),
-            genislikler=(80, 140, 110, 65, 95, 95, 55),
-            yukseklik=7,
+            alt,
+            sutunlar=[("rez", "Rez No"), ("ad", "Müşteri"), ("tel", "Telefon"), ("oda", "Oda"), ("cikis", "Çıkış")],
+            genislikler=[85, 160, 110, 60, 95],
+            yukseklik=6,
         )
-        self.musteri_tablo.pack(fill="both", expand=True)
+        self.musteri_tablo.pack(fill=tk.BOTH, expand=True)
 
-    def _bugune_git(self):
-        """Tarih girişini bugüne çevirir ve doluluk verilerini yeniden sorgular."""
-        self.tarih_girdi.delete(0, "end")
-        self.tarih_girdi.insert(0, tarih_formatla(date.today()))
-        self._sorgula()
-
-    def _sorgula(self):
-        """Girilen tarihi çözer, istatistik servisinden doluluk bilgilerini alıp tabloları günceller."""
+    def yenile(self):
         try:
-            tarih = dogrulama.tarih_coz(self.tarih_girdi.get())
-            dolu = self.app.istatistik.dolu_odalar(tarih)
-            bos = self.app.istatistik.bos_odalar(tarih)
+            tarih = dogrulama.tarih_coz(self.tarih_entry.get())
             oran = self.app.istatistik.doluluk_orani(tarih)
-            musteriler = self.app.istatistik.oteldeki_musteriler(tarih)
+            dolular = self.app.istatistik.dolu_odalar(tarih)
+            boslar = self.app.istatistik.bos_odalar(tarih)
+            konaklayanlar = self.app.istatistik.oteldeki_musteriler(tarih)
         except OtelHatasi as e:
-            messagebox.showerror("Hata", str(e))
+            messagebox.showerror("Tarih Hatası", str(e))
             return
 
-        toplam_oda = len(dolu) + len(bos)
-        self.oran_etiketi.config(
-            text=f"Doluluk Oranı: %{oran}  (Dolu: {len(dolu)} / Toplam: {toplam_oda} Oda)"
+        self.oran_lbl.config(
+            text=f"Doluluk Oranı: %{oran}  ({len(dolular)} dolu / {len(boslar)} boş)"
         )
-        self.ilerleme["value"] = oran
+        self.progress["value"] = oran
 
-        self.dolu_tablo.doldur(
-            [(oda.no, oda.tip, oda.kapasite, f"{oda.fiyat} TL") for oda in dolu],
-            iidler=[str(oda.no) for oda in dolu],
-        )
-        self.bos_tablo.doldur(
-            [(oda.no, oda.tip, oda.kapasite, f"{oda.fiyat} TL") for oda in bos],
-            iidler=[str(oda.no) for oda in bos],
-        )
+        self.dolu_tablo.doldur([(o.no, (o.no, o.tip, o.kapasite)) for o in dolular])
+        self.bos_tablo.doldur([(o.no, (o.no, o.tip, o.kapasite, f"{o.fiyat:,} ₺")) for o in boslar])
         self.musteri_tablo.doldur(
             [
                 (
-                    rez.no,
-                    rez.musteri.tam_ad,
-                    rez.musteri.telefon,
-                    rez.oda_no,
-                    tarih_formatla(rez.giris),
-                    tarih_formatla(rez.cikis),
-                    rez.kisi,
+                    r.no,
+                    (
+                        r.no,
+                        r.musteri.tam_ad,
+                        r.musteri.telefon,
+                        r.oda_no,
+                        r.cikis.strftime(config.EKRAN_TARIH_FORMATI),
+                    ),
                 )
-                for rez in musteriler
-            ],
-            iidler=[rez.no for rez in musteriler],
+                for r in konaklayanlar
+            ]
         )
-
-    def yenile(self):
-        """Sayfa açıldığında mevcut tarihe göre (boşsa bugüne düşerek) tabloları günceller."""
-        if not self.tarih_girdi.get().strip():
-            self.tarih_girdi.insert(0, tarih_formatla(date.today()))
-        self._sorgula()

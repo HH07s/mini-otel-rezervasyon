@@ -1,135 +1,79 @@
-# Yönetici müşteri listesi ekranı.
-# Ayrı bir müşteri JSON dosyası tutulmaz; kayıtlar Otel üzerinden rezervasyonlardan türetilir.
-
 import tkinter as tk
-from tkinter import ttk
 
-from ui.ortak import ARKA_PLAN, Sayfa, Tablo, tarih_formatla
+import config
+from core.otel import Otel
+from ui.ortak import RENK, Sayfa, Tablo
 
 
 class MusteriListesiSayfasi(Sayfa):
-    """Rezervasyon yapmış müşterileri ve ilgili rezervasyon bilgilerini aramalı tabloda gösterir."""
+    """Rezervasyonlardan türetilen müşteri kayıtları listesi."""
 
     def __init__(self, ebeveyn, app):
-        super().__init__(ebeveyn, app)
+        super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
+        self._build_ui()
 
-        baslik = tk.Label(
-            self,
-            text="Müşteri Listesi",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 13, "bold"),
-            anchor="w",
-        )
-        baslik.pack(fill="x", padx=10, pady=(6, 8))
-
-        # Üst arama çubuğu
-        arama_cerceve = tk.Frame(self, bg=ARKA_PLAN, bd=1, relief="solid", padx=10, pady=8)
-        arama_cerceve.pack(fill="x", padx=10, pady=(0, 10))
+    def _build_ui(self):
+        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=14)
+        ust.pack(fill=tk.X)
 
         tk.Label(
-            arama_cerceve,
-            text="Müşteri / Telefon / Rez No / Oda No Ara:",
-            bg=ARKA_PLAN,
-            fg="#000000",
-        ).pack(side="left", padx=(0, 6))
+            ust,
+            text="Müşteri Listesi",
+            bg=RENK["acik_bg"],
+            fg=RENK["metin"],
+            font=("Segoe UI", 15, "bold"),
+        ).pack(side=tk.LEFT)
 
-        self.arama_girdi = tk.Entry(arama_cerceve, width=28, bg=ARKA_PLAN)
-        self.arama_girdi.pack(side="left", padx=(0, 8))
-        self.arama_girdi.bind("<Return>", lambda _olay: self._listeyi_yukle())
-
-        ttk.Button(
-            arama_cerceve,
-            text="Ara",
-            command=self._listeyi_yukle,
-        ).pack(side="left", padx=(0, 6))
-
-        ttk.Button(
-            arama_cerceve,
-            text="Tümünü Göster",
-            command=self._tumunu_goster,
-        ).pack(side="left")
-
-        # Müşteri ve rezervasyon bilgilerinin gösterildiği tablo
-        tablo_cerceve = tk.LabelFrame(
-            self,
-            text="Müşteri ve Rezervasyon Kayıtları",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            padx=8,
-            pady=8,
+        sag = tk.Frame(ust, bg=RENK["acik_bg"])
+        sag.pack(side=tk.RIGHT)
+        tk.Label(sag, text="Ara:", bg=RENK["acik_bg"], fg=RENK["metin"], font=("Segoe UI", 9, "bold")).pack(
+            side=tk.LEFT, padx=(0, 6)
         )
-        tablo_cerceve.pack(fill="both", expand=True, padx=10, pady=(0, 8))
+        self.ara_entry = tk.Entry(sag, width=24, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        self.ara_entry.pack(side=tk.LEFT, ipady=3)
+        self.ara_entry.bind("<KeyRelease>", lambda _e: self.yenile())
+
+        govde = tk.Frame(self, bg=RENK["acik_bg"], padx=20)
+        govde.pack(fill=tk.BOTH, expand=True, pady=(0, 16))
 
         self.tablo = Tablo(
-            tablo_cerceve,
-            sutunlar=("ad", "soyad", "telefon", "rez_no", "oda_no", "giris", "cikis", "durum"),
-            basliklar=("Ad", "Soyad", "Telefon", "Rez No", "Oda No", "Giriş", "Çıkış", "Durum"),
-            genislikler=(100, 100, 110, 80, 65, 95, 95, 70),
-            yukseklik=15,
+            govde,
+            sutunlar=[
+                ("ad", "Ad"),
+                ("soyad", "Soyad"),
+                ("tel", "Telefon"),
+                ("rez_no", "Rez No"),
+                ("oda", "Oda"),
+                ("giris", "Giriş"),
+                ("cikis", "Çıkış"),
+                ("durum", "Durum"),
+            ],
+            genislikler=[100, 100, 110, 85, 55, 90, 90, 75],
+            yukseklik=18,
         )
-        self.tablo.pack(fill="both", expand=True)
-
-        # Alt özet etiketi
-        self.ozet_etiketi = tk.Label(
-            self,
-            text="",
-            bg=ARKA_PLAN,
-            fg="#000000",
-            font=("Sans", 10, "bold"),
-            anchor="w",
-        )
-        self.ozet_etiketi.pack(fill="x", padx=10, pady=(0, 8))
-
-    def _listeyi_yukle(self):
-        """Arama boşsa musterileri_getir(), doluysa Türkçe uyumlu rezervasyon_ara() kullanır."""
-        anahtar = self.arama_girdi.get().strip()
-        if not anahtar:
-            kayitlar = self.app.otel.musterileri_getir()
-        else:
-            # Türkçe İ/I eşleşmesinin Otel._kucult ile birebir aynı çalışması için rezervasyon_ara kullanılır
-            eslesen_rezler = self.app.otel.rezervasyon_ara(anahtar)
-            kayitlar = [
-                {
-                    "ad": rez.musteri.ad,
-                    "soyad": rez.musteri.soyad,
-                    "telefon": rez.musteri.telefon,
-                    "rez_no": rez.no,
-                    "oda_no": rez.oda_no,
-                    "giris": rez.giris,
-                    "cikis": rez.cikis,
-                    "durum": rez.durum,
-                }
-                for rez in eslesen_rezler
-            ]
-
-        satirlar = [
-            (
-                kayit["ad"],
-                kayit["soyad"],
-                kayit["telefon"],
-                kayit["rez_no"],
-                kayit["oda_no"],
-                tarih_formatla(kayit["giris"]),
-                tarih_formatla(kayit["cikis"]),
-                kayit["durum"],
-            )
-            for kayit in kayitlar
-        ]
-        iidler = [kayit["rez_no"] for kayit in kayitlar]
-        self.tablo.doldur(satirlar, iidler=iidler)
-
-        tekil_musteri = self.app.istatistik.toplam_musteri()
-        self.ozet_etiketi.config(
-            text=f"Listelenen Kayıt: {len(satirlar)}  |  Tekil Müşteri Sayısı: {tekil_musteri}"
-        )
-
-    def _tumunu_goster(self):
-        """Arama kutusunu temizleyip tüm müşteri kayıtlarını yeniden listeler."""
-        self.arama_girdi.delete(0, "end")
-        self._listeyi_yukle()
+        self.tablo.pack(fill=tk.BOTH, expand=True)
 
     def yenile(self):
-        """Ekran açıldığında müşteri tablosunu güncel verilerle yeniler."""
-        self._listeyi_yukle()
+        anahtar = Otel._kucult(self.ara_entry.get()).strip()
+        satirlar = []
+        for idx, m in enumerate(reversed(self.app.otel.musterileri_getir())):
+            if anahtar:
+                birlesik = Otel._kucult(f"{m['ad']} {m['soyad']} {m['telefon']} {m['rez_no']} {m['oda_no']}")
+                if anahtar not in birlesik:
+                    continue
+            satirlar.append(
+                (
+                    f"m_{idx}_{m['rez_no']}",
+                    (
+                        m["ad"],
+                        m["soyad"],
+                        m["telefon"],
+                        m["rez_no"],
+                        m["oda_no"],
+                        m["giris"].strftime(config.EKRAN_TARIH_FORMATI),
+                        m["cikis"].strftime(config.EKRAN_TARIH_FORMATI),
+                        m["durum"],
+                    ),
+                )
+            )
+        self.tablo.doldur(satirlar)

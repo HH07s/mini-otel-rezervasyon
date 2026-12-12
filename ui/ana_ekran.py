@@ -1,83 +1,57 @@
-# Uygulamanın açılış (karşılama) ekranı.
-# Kullanıcıyı Müşteri Paneli veya Yönetici (Admin) Girişi ekranına yönlendirir.
-
 import tkinter as tk
 
-from ui.ortak import ARKA_PLAN, Sayfa
+from ui.ortak import RENK, Sayfa
 
 
 class AnaEkran(Sayfa):
-    """Müşteri ve yönetici ekranlarına geçiş sağlayan ana karşılama sayfası."""
+    """Müşteri 3D Rezervasyon Ekranı ve Yönetici Girişi arasında seçim sunan karşılama ekranı."""
 
     def __init__(self, ebeveyn, app):
-        """Ana ekran bileşenlerini beyaz zemin üzerine ortalayarak oluşturur."""
-        super().__init__(ebeveyn, app)
+        super().__init__(ebeveyn, app, bg=RENK["koyu_bg"])
 
-        # İçeriği pencere boyutuna göre dikey ve yatay olarak ortalayan çerçeve
-        merkez_cerceve = tk.Frame(self, bg=ARKA_PLAN, padx=40, pady=40)
-        merkez_cerceve.pack(expand=True)
+        merkez = tk.Frame(self, bg=RENK["panel_bg"], padx=42, pady=36, highlightbackground=RENK["altin"], highlightthickness=2)
+        merkez.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
 
-        baslik = tk.Label(
-            merkez_cerceve,
-            text="Mini Otel Rezervasyon Sistemi",
-            font=("Sans", 18, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-        )
-        baslik.pack(pady=(0, 10))
+        tk.Label(
+            merkez,
+            text="GRAND HORIZON HOTEL",
+            bg=RENK["panel_bg"],
+            fg=RENK["altin_parlak"],
+            font=("Segoe UI", 20, "bold"),
+        ).pack(pady=(0, 6))
 
-        alt_baslik = tk.Label(
-            merkez_cerceve,
-            text="İşlem yapmak istediğiniz kullanıcı panelini seçiniz.",
-            font=("Sans", 11),
-            bg=ARKA_PLAN,
-            fg="#333333",
-        )
-        alt_baslik.pack(pady=(0, 28))
+        tk.Label(
+            merkez,
+            text="3D İnteraktif Otel Rezervasyon ve Yönetim Sistemi",
+            bg=RENK["panel_bg"],
+            fg="#CBD5E1",
+            font=("Segoe UI", 10),
+        ).pack(pady=(0, 24))
 
-        # İki ana rol için büyük ve okunaklı yönlendirme butonları
-        buton_cerceve = tk.Frame(merkez_cerceve, bg=ARKA_PLAN)
-        buton_cerceve.pack(pady=(0, 28))
-
-        musteri_buton = tk.Button(
-            buton_cerceve,
-            text="Müşteri Paneli",
-            font=("Sans", 12, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            width=26,
-            pady=10,
+        tk.Button(
+            merkez,
+            text="🏨 Müşteri Rezervasyon Ekranı (3D)",
+            command=lambda: app.goster("musteri"),
+            bg=RENK["altin"],
+            fg="#0F172A",
+            relief=tk.FLAT,
+            padx=24,
+            pady=12,
+            width=32,
+            font=("Segoe UI", 11, "bold"),
             cursor="hand2",
-            command=lambda: self.app.goster("musteri"),
-        )
-        musteri_buton.pack(pady=8)
+        ).pack(pady=6)
 
-        admin_buton = tk.Button(
-            buton_cerceve,
-            text="Yönetici (Admin) Girişi",
-            font=("Sans", 12, "bold"),
-            bg=ARKA_PLAN,
-            fg="#000000",
-            width=26,
-            pady=10,
+        tk.Button(
+            merkez,
+            text="🔐 Yönetici Paneli Girişi",
+            command=lambda: app.goster("admin"),
+            bg=RENK["kart_koyu"],
+            fg="#F8FAFC",
+            relief=tk.FLAT,
+            padx=24,
+            pady=12,
+            width=32,
+            font=("Segoe UI", 11, "bold"),
             cursor="hand2",
-            command=lambda: self.app.goster("admin_giris"),
-        )
-        admin_buton.pack(pady=8)
-
-        # Sistemdeki güncel oda sayısını gösteren canlı alt bilgi etiketi
-        self.bilgi_etiketi = tk.Label(
-            merkez_cerceve,
-            text="",
-            font=("Sans", 10),
-            bg=ARKA_PLAN,
-            fg="#444444",
-        )
-        self.bilgi_etiketi.pack(pady=(8, 0))
-
-    def yenile(self):
-        """Ana sayfa açıldığında sistemdeki güncel oda sayısını günceller."""
-        oda_sayisi = len(self.app.otel.odalar)
-        self.bilgi_etiketi.config(
-            text=f"Sistemde kayıtlı toplam {oda_sayisi} oda bulunmaktadır."
-        )
+        ).pack(pady=6)

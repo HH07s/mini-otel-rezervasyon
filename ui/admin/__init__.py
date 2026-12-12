@@ -1,2 +1,3 @@
-# Yönetici paneli alt ekranları paketi.
-# Özet, oda, rezervasyon, müşteri, doluluk ve istatistik sayfalarını içerir.
+from ui.admin.admin_paneli import AdminPaneli
+
+__all__ = ["AdminPaneli"]
