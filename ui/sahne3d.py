@@ -2,7 +2,7 @@ import math
 import tkinter as tk
 from datetime import date, timedelta
 
-from ui.ortak import RENK
+from ui.ortak import RENK, para_formatla
 
 # Royal Gold & Marble Resort 3D paleti
 PALET = {
@@ -28,6 +28,16 @@ PALET = {
     "railing": "#2B323B",
     "corridor_a": "#E5DFD3",
     "corridor_carpet": "#7C2D36",
+}
+
+# Banyo ve balkon camı renkleri
+BANYO_RENK = {
+    "fayans_a": "#DCE6EC",
+    "fayans_b": "#C9D6DE",
+    "seramik": "#FAFAFA",
+    "krom": "#B8C2CC",
+    "cam": "#CFE8F7",
+    "su": "#A9D6EE",
 }
 
 
@@ -127,6 +137,11 @@ class HotelViewport3D(tk.Frame):
         self.rm_balcony_slab = []
         self.rm_balcony_floor = []
         self.rm_balcony_blocks = []
+        self.rm_balcony_w = 0.0
+        # Banyo bölme duvarları: kamera tarafına göre tam boy ya da alçak (kesit) çizilir
+        self.rm_partitions = []
+        # Odanın içindeki alan etiketleri: [(x, y, z, metin)]
+        self.rm_labels = []
 
         # Havuzlar ve zamanlayıcılar
         self.poly_pool = []
@@ -444,11 +459,12 @@ class HotelViewport3D(tk.Frame):
         if from_floor_plan:
             self.zoom = 10.8
             self.pitch = math.radians(38)
-        self.goal_tx = -0.35 if oda.tip == "Suit" else 0.0
+        # Balkonlu odalarda kamera merkezini balkona doğru biraz kaydır ki ikisi de kadraja sığsın
+        self.goal_tx = -self.rm_balcony_w * 0.18
         self.goal_ty = 1.05
         self.goal_tz = 0.0
         self.goal_pitch = math.radians(28)
-        self.goal_zoom = 16.8 if oda.tip in ("Suit", "Aile Odası") else 15.2
+        self.goal_zoom = 17.2 if oda.tip in ("Suit", "Aile Odası") else (16.0 if self.rm_balcony_w else 15.2)
         self.auto_rotate = True
         self.camera_lerp_yaw = False
         self._sync_mode_ui()
@@ -1198,18 +1214,32 @@ class HotelViewport3D(tk.Frame):
         self.rm_balcony_slab.clear()
         self.rm_balcony_floor.clear()
         self.rm_balcony_blocks.clear()
+        self.rm_partitions.clear()
+        self.rm_labels.clear()
 
+        # Oda boyutları (genişlik, derinlik, yükseklik), banyo boyutu (x, z) ve balkon genişliği.
+        # Tek kişilik odalarda balkon yok, pencere var (oda görsellerindeki gibi).
         if oda.tip == "Suit":
             self.rm_rw, self.rm_rd, self.rm_rh = 7.0, 5.6, 3.0
+            banyo_w, banyo_d, self.rm_balcony_w = 1.6, 1.9, 1.95
         elif oda.tip == "Aile Odası":
             self.rm_rw, self.rm_rd, self.rm_rh = 6.8, 5.4, 2.9
+            banyo_w, banyo_d, self.rm_balcony_w = 1.5, 1.7, 1.4
         elif oda.tip == "Çift Kişilik":
             self.rm_rw, self.rm_rd, self.rm_rh = 6.0, 5.0, 2.8
+            banyo_w, banyo_d, self.rm_balcony_w = 1.5, 1.7, 1.4
         else:
             self.rm_rw, self.rm_rd, self.rm_rh = 5.2, 4.6, 2.8
+            banyo_w, banyo_d, self.rm_balcony_w = 1.3, 1.6, 0.0
 
         hw, hd, rh, wt = self.rm_rw * 0.5, self.rm_rd * 0.5, self.rm_rh, self.rm_wt
         p = PALET
+
+        # Banyo odanın ön-sağ köşesinde: x ∈ [banyo_x0, hw], z ∈ [-hd, banyo_z1]
+        banyo_x0 = hw - banyo_w
+        banyo_z1 = -hd + banyo_d
+        # Oda giriş kapısı sağ duvarda, banyonun hemen arkasında
+        kapi_z0 = banyo_z1 + 0.15
 
         self.rm_slab_faces = self._make_box_faces(
             -hw - wt, -0.22, -hd - wt, self.rm_rw + 2 * wt, 0.22, self.rm_rd + 2 * wt, p["wall_cut"], "#334155", skip={"+Y", "-Y"}
@@ -1233,7 +1263,8 @@ class HotelViewport3D(tk.Frame):
                     )
                 )
 
-        rw_rug = self.rm_rw * 0.56
+        # Halı banyonun zeminine taşmasın diye oda genişliğinin %46'sı kadar
+        rw_rug = self.rm_rw * 0.46
         rd_rug = self.rm_rd * 0.50
         self.rm_floor_polys.append(
             self._make_floor_poly(
@@ -1270,7 +1301,7 @@ class HotelViewport3D(tk.Frame):
             skip={"-Y"}, face_colors={"+Y": cut_col, "+X": p["exterior_wall"]}
         )
         right_faces.extend(
-            self._make_box_faces(hw - 0.04, 0.0, -1.5, 0.05, 2.05, 0.95, p["wood"], p["wood_dark"], skip={"-Y"})
+            self._make_box_faces(hw - 0.04, 0.0, kapi_z0, 0.05, 2.05, 0.95, p["wood"], p["wood_dark"], skip={"-Y"})
         )
         self.rm_wall_groups["right"] = (hw + wt * 0.5, 0.0, right_faces)
 
@@ -1278,9 +1309,18 @@ class HotelViewport3D(tk.Frame):
             -hw - wt, 0.0, -hd, wt, rh, self.rm_rd, p["wall"], "#64748B",
             skip={"-Y"}, face_colors={"+Y": cut_col, "-X": p["exterior_wall"]}
         )
-        left_faces.extend(
-            self._make_box_faces(-hw - 0.02, 0.88, -0.85, 0.06, 1.35, 1.70, "#CFE8F7", "#334155")
-        )
+        if self.rm_balcony_w > 0:
+            # Balkonlu odalarda pencere yerine yerden tavana cam balkon kapısı
+            left_faces.extend(
+                self._make_box_faces(-hw - 0.02, 0.0, -0.85, 0.06, 2.25, 1.70, "#CFE8F7", "#334155")
+            )
+            left_faces.extend(
+                self._make_box_faces(-hw - 0.03, 0.0, -0.03, 0.08, 2.25, 0.06, p["railing"], "#0F172A")
+            )
+        else:
+            left_faces.extend(
+                self._make_box_faces(-hw - 0.02, 0.88, -0.85, 0.06, 1.35, 1.70, "#CFE8F7", "#334155")
+            )
         for cz in (-1.05, 1.05):
             left_faces.extend(
                 self._make_cylinder(-hw + 0.12, cz, 0.10, 2.35, 0.09, 0.09, p["curtain"], "#94A3B8", sides=8)
@@ -1321,7 +1361,10 @@ class HotelViewport3D(tk.Frame):
             self.rm_furniture.append((-2.42, 0.30, kanepe))
             sehpa = self._make_box_faces(-1.65, 0.0, -0.25, 0.72, 0.36, 1.05, p["wood"], p["wood_dark"], skip={"-Y"})
             self.rm_furniture.append((-1.29, 0.27, sehpa))
-            self._build_suit_balcony(-hw - wt - 1.95, -hw - wt, hd, wt, p)
+
+        self._build_bathroom(oda, banyo_x0, banyo_z1, hw, hd, rh, p)
+        if self.rm_balcony_w > 0:
+            self._build_balcony(-hw - wt - self.rm_balcony_w, -hw - wt, hd, wt, p, lux=(oda.tip == "Suit"))
 
         masa_x = -0.95
         masa_z = -hd + 0.16
@@ -1359,7 +1402,96 @@ class HotelViewport3D(tk.Frame):
         komodin.extend(self._make_cylinder(cx, cz, 0.72, 0.96, 0.15, 0.12, "#FFFBEB", "#CBD5E1", sides=10))
         self.rm_furniture.append((cx, cz, komodin))
 
-    def _build_suit_balcony(self, bx0, bx1, hd, wt, p):
+    def _build_bathroom(self, oda, bx0, bz1, hw, hd, rh, p):
+        """Odanın ön-sağ köşesine bölme duvarlı banyo ekler.
+
+        Banyo alanı: x ∈ [bx0, hw], z ∈ [-hd, bz1]. Tek ve Çift kişilik odalarda duş kabini,
+        Aile Odası ve Suit'te küvet bulunur.
+        """
+        # Fayans zemin (oda zemininin hemen üstünde, halıdan ayrı)
+        bw, bd = hw - bx0, bz1 + hd
+        for r in range(3):
+            for c in range(3):
+                x0 = bx0 + c * bw / 3
+                z0 = -hd + r * bd / 3
+                col = BANYO_RENK["fayans_a"] if (r + c) % 2 == 0 else BANYO_RENK["fayans_b"]
+                self.rm_floor_polys.append(
+                    self._make_floor_poly(
+                        [(x0, 0.02, z0), (x0 + bw / 3, 0.02, z0), (x0 + bw / 3, 0.02, z0 + bd / 3), (x0, 0.02, z0 + bd / 3)],
+                        col,
+                        self._shade_hex(col, 0.88),
+                    )
+                )
+
+        # Bölme duvarları kesit (dollhouse) tarzında kısa çizilir ki ne banyonun içi ne de
+        # arkadaki yatak kapansın: kameraya bakan bölme çok alçak, arkada kalan biraz daha yüksek.
+        kalinlik = 0.10
+        kapi_genislik = 0.80
+        arka_yukseklik = 1.10
+        on_yukseklik = 0.30
+        duvar = p["wall"]
+
+        def bolme(x0, z0, dx, dz):
+            arka = self._make_box_faces(x0, 0.0, z0, dx, arka_yukseklik, dz, duvar, "#94A3B8",
+                                        skip={"-Y"}, face_colors={"+Y": p["wall_cut"]})
+            on = self._make_box_faces(x0, 0.0, z0, dx, on_yukseklik, dz, p["wall_cut"], "#475569", skip={"-Y"})
+            return arka, on
+
+        # Banyo ile yatak bölümü arasındaki bölme (z = bz1), sol başında kapı boşluğu var
+        tam, alt = bolme(bx0 + kapi_genislik, bz1 - kalinlik * 0.5, hw - bx0 - kapi_genislik, kalinlik)
+        self.rm_partitions.append({"cx": (bx0 + kapi_genislik + hw) * 0.5, "cz": bz1, "eksen": "z",
+                                   "deger": bz1, "banyo_tarafi": -1, "tam": tam, "alcak": alt})
+        # Banyo ile çalışma masası arasındaki bölme (x = bx0)
+        tam, alt = bolme(bx0 - kalinlik * 0.5, -hd, kalinlik, bd + kalinlik * 0.5)
+        self.rm_partitions.append({"cx": bx0, "cz": (-hd + bz1) * 0.5, "eksen": "x",
+                                   "deger": bx0, "banyo_tarafi": 1, "tam": tam, "alcak": alt})
+
+        beyaz, krom = BANYO_RENK["seramik"], BANYO_RENK["krom"]
+        ic_x0 = bx0 + kalinlik * 0.5
+
+        # Lavabo dolabı + lavabo + ayna (x = bx0 bölmesine yaslı)
+        lav_z0 = -hd + 0.10
+        lavabo = []
+        lavabo.extend(self._make_box_faces(ic_x0, 0.0, lav_z0, 0.48, 0.82, 0.62, p["wood"], p["wood_dark"], skip={"-Y"}))
+        lavabo.extend(self._make_box_faces(ic_x0, 0.82, lav_z0, 0.50, 0.04, 0.64, "#E5E7EB", "#94A3B8", skip={"-Y"}))
+        lavabo.extend(self._make_cylinder(ic_x0 + 0.26, lav_z0 + 0.31, 0.86, 0.92, 0.17, 0.19, beyaz, "#94A3B8",
+                                          sides=10, top_color="#DCE3EA"))
+        lavabo.extend(self._make_box_faces(ic_x0 + 0.01, 1.15, lav_z0 + 0.04, 0.03, 0.75, 0.54, "#CFE8F7", krom))
+        self.rm_furniture.append((ic_x0 + 0.25, lav_z0 + 0.31, lavabo))
+
+        # Klozet (sağ duvara yaslı, bölme kapısına yakın)
+        kz = bz1 - 0.45
+        klozet = []
+        klozet.extend(self._make_box_faces(hw - 0.20, 0.0, kz - 0.22, 0.20, 0.80, 0.44, beyaz, "#94A3B8", skip={"-Y"}))
+        klozet.extend(self._make_cylinder(hw - 0.46, kz, 0.0, 0.40, 0.17, 0.21, beyaz, "#94A3B8",
+                                          sides=10, top_color="#E2E8F0"))
+        self.rm_furniture.append((hw - 0.33, kz, klozet))
+
+        if oda.tip in ("Aile Odası", "Suit"):
+            # Küvet ön duvar boyunca
+            kuvet = []
+            kx0 = ic_x0 + 0.55
+            kuvet.extend(self._make_box_faces(kx0, 0.0, -hd, hw - kx0, 0.58, 0.74, beyaz, "#94A3B8",
+                                              skip={"-Y"}, face_colors={"+Y": "#EEF2F6"}))
+            kuvet.extend(self._make_box_faces(kx0 + 0.08, 0.581, -hd + 0.08, hw - kx0 - 0.16, 0.001, 0.58,
+                                              BANYO_RENK["su"], "#7DB7D6"))
+            kuvet.extend(self._make_cylinder(hw - 0.18, -hd + 0.37, 0.58, 0.82, 0.03, 0.03, krom, "#64748B", sides=6))
+            self.rm_furniture.append(((kx0 + hw) * 0.5, -hd + 0.37, kuvet))
+        else:
+            # Köşe duş kabini: zemin teknesi + iki cam panel + duş başlığı
+            dx0 = hw - 0.90
+            dus = []
+            dus.extend(self._make_box_faces(dx0, 0.0, -hd, 0.90, 0.06, 0.90, "#F1F5F9", "#94A3B8", skip={"-Y"}))
+            dus.extend(self._make_box_faces(dx0, 0.06, -hd + 0.88, 0.90, 1.30, 0.02, BANYO_RENK["cam"], "#7DB7D6"))
+            dus.extend(self._make_box_faces(dx0, 0.06, -hd, 0.02, 1.30, 0.60, BANYO_RENK["cam"], "#7DB7D6"))
+            dus.extend(self._make_cylinder(hw - 0.12, -hd + 0.12, 1.85, 2.05, 0.02, 0.02, krom, "#64748B", sides=6))
+            dus.extend(self._make_cylinder(hw - 0.22, -hd + 0.22, 1.98, 2.02, 0.10, 0.10, krom, "#64748B", sides=8))
+            self.rm_furniture.append((hw - 0.45, -hd + 0.45, dus))
+
+        self.rm_labels.append(((bx0 + hw) * 0.5, 0.9, (-hd + bz1) * 0.5, "BANYO", None))
+
+    def _build_balcony(self, bx0, bx1, hd, wt, p, lux=False):
+        """Odanın sol (pencere) tarafına ahşap zeminli, korkuluklu balkon ekler."""
         self.rm_balcony_slab = self._make_box_faces(
             bx0, -0.22, -hd - wt, bx1 - bx0, 0.22, self.rm_rd + 2 * wt, p["wall_cut"], "#334155", skip={"+Y", "-Y", "+X"}
         )
@@ -1375,14 +1507,33 @@ class HotelViewport3D(tk.Frame):
                 )
             )
         rc = p["railing"]
-        korkuluk = self._make_box_faces(bx0 + 0.04, 0.0, -hd - wt + 0.04, 0.06, 0.90, self.rm_rd + 2 * wt - 0.08, rc, "#0F172A", skip={"-Y"})
-        self.rm_balcony_blocks.append((bx0 + 0.06, 0.0, korkuluk))
+        cam, z_on, z_arka = BANYO_RENK["cam"], -hd - wt, hd + wt
+        # Cam korkuluk (dış kenar + iki yan) ve üstünde ince tırabzan
+        dis = self._make_box_faces(bx0 + 0.04, 0.0, z_on + 0.04, 0.04, 0.95, z_arka - z_on - 0.08, cam, "#7DB7D6", skip={"-Y"})
+        dis.extend(self._make_box_faces(bx0 + 0.02, 0.95, z_on + 0.02, 0.08, 0.05, z_arka - z_on - 0.04, rc, "#0F172A", skip={"-Y"}))
+        self.rm_balcony_blocks.append((bx0 + 0.06, 0.0, dis))
+        for z0 in (z_on + 0.02, z_arka - 0.06):
+            yan = self._make_box_faces(bx0 + 0.04, 0.0, z0, bx1 - bx0 - 0.04, 0.95, 0.04, cam, "#7DB7D6", skip={"-Y"})
+            yan.extend(self._make_box_faces(bx0 + 0.04, 0.95, z0 - 0.02, bx1 - bx0 - 0.04, 0.05, 0.08, rc, "#0F172A", skip={"-Y"}))
+            self.rm_balcony_blocks.append(((bx0 + bx1) * 0.5, z0, yan))
 
+        # Yuvarlak masa ve iki sandalye (Suit'te daha büyük masa)
         tx, tz = (bx0 + bx1) * 0.5, 0.0
+        r_masa = 0.52 if lux else 0.34
         masa = []
         masa.extend(self._make_cylinder(tx, tz, 0.0, 0.68, 0.06, 0.06, rc, "#0F172A", sides=8))
-        masa.extend(self._make_cylinder(tx, tz, 0.68, 0.74, 0.52, 0.52, p["wood"], p["wood_dark"], sides=12, top_color="#F2EDE4"))
+        masa.extend(self._make_cylinder(tx, tz, 0.68, 0.74, r_masa, r_masa, p["wood"], p["wood_dark"], sides=12, top_color="#F2EDE4"))
         self.rm_balcony_blocks.append((tx, tz, masa))
+
+        for yon in (-1, 1):
+            sz = tz + yon * (r_masa + 0.38)
+            sandalye = self._make_box_faces(tx - 0.24, 0.0, sz - 0.22, 0.48, 0.44, 0.44, p["chair"], "#1E293B", skip={"-Y"})
+            arka_z = sz + yon * 0.17
+            sandalye.extend(self._make_box_faces(tx - 0.24, 0.44, arka_z - 0.05, 0.48, 0.42, 0.10, p["chair"], "#1E293B", skip={"-Y"}))
+            self.rm_balcony_blocks.append((tx, sz, sandalye))
+
+        # Etiket balkonun üstünde; balkon odanın arkasında kaldığında gösterilmez
+        self.rm_labels.append((tx, 1.6, tz, "BALKON", "balkon"))
 
     # ------------------------------------------------------------------
     # Olaylar ve 2D Poligon Seçimi
@@ -1464,7 +1615,7 @@ class HotelViewport3D(tk.Frame):
 
         if status == "musait":
             self.canvas.config(cursor="hand2")
-            mesaj = f"Oda {oda.no} ({oda.tip}) • {oda.kapasite} Kişi • {oda.fiyat:,} ₺/gece — Seçmek için tıklayın"
+            mesaj = f"Oda {oda.no} ({oda.tip}) • {oda.kapasite} Kişi • {para_formatla(oda.fiyat)}/gece — Seçmek için tıklayın"
             kenar = "#10B981"
         elif status == "dolu":
             self.canvas.config(cursor="no")
@@ -1816,29 +1967,49 @@ class HotelViewport3D(tk.Frame):
                 for _, w_faces in wall_q:
                     draw_face_list(w_faces)
 
+                # Banyo bölmeleri: kamera banyo tarafındaysa bölme arkada kalır (tam boy),
+                # yatak tarafındaysa banyonun önünü kapatmasın diye alçak kesit çizilir.
+                nesneler = list(self.rm_furniture)
+                for b in self.rm_partitions:
+                    kamera = cam_z if b["eksen"] == "z" else cam_x
+                    banyo_tarafinda = (kamera - b["deger"]) * b["banyo_tarafi"] > 0
+                    nesneler.append((b["cx"], b["cz"], b["tam"] if banyo_tarafinda else b["alcak"]))
+
                 ordered_f = sorted(
-                    self.rm_furniture,
+                    nesneler,
                     key=lambda b: (b[0] - tx) * sy + (b[1] - tz) * cy,
                     reverse=True,
                 )
                 for _, _, faces in ordered_f:
                     draw_face_list(faces)
 
+            def draw_balcony():
+                draw_face_list(self.rm_balcony_slab)
+                draw_floor_list(self.rm_balcony_floor)
+                ordered_b = sorted(
+                    self.rm_balcony_blocks,
+                    key=lambda b: (b[0] - tx) * sy + (b[1] - tz) * cy,
+                    reverse=True,
+                )
+                for _, _, faces in ordered_b:
+                    draw_face_list(faces)
+
             if self.rm_balcony_slab:
                 if cam_x > -self.rm_rw * 0.5:
-                    draw_face_list(self.rm_balcony_slab)
-                    draw_floor_list(self.rm_balcony_floor)
-                    for _, _, faces in self.rm_balcony_blocks:
-                        draw_face_list(faces)
+                    draw_balcony()
                     draw_room_body()
                 else:
                     draw_room_body()
-                    draw_face_list(self.rm_balcony_slab)
-                    draw_floor_list(self.rm_balcony_floor)
-                    for _, _, faces in self.rm_balcony_blocks:
-                        draw_face_list(faces)
+                    draw_balcony()
             else:
                 draw_room_body()
+
+            for lx, ly, lz, metin, kosul in self.rm_labels:
+                if kosul == "balkon" and cam_x > -self.rm_rw * 0.5:
+                    continue
+                lp = project_point(lx, ly, lz)
+                if lp is not None:
+                    emit_label(lp[0], lp[1], metin, "#334155")
 
         if draw_idx < self.prev_drawn:
             for i in range(draw_idx, self.prev_drawn):
@@ -1860,7 +2031,7 @@ class HotelViewport3D(tk.Frame):
             )
         else:
             o = self.detail_room
-            hud = f"Oda {o.no}  •  {o.tip}  •  {o.kapasite} Kişi  •  {o.fiyat:,} ₺/gece"
+            hud = f"Oda {o.no}  •  {o.tip}  •  {o.kapasite} Kişi  •  {para_formatla(o.fiyat)}/gece"
 
         cfg_fn(self.hud_text, text=hud)
         self.canvas.coords(self.hud_bg, 12, 12, max(280, min(self.width - 170, len(hud) * 7 + 34)), 38)

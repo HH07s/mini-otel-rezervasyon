@@ -2,6 +2,7 @@ import json
 import os
 
 import config
+from models.kullanici import Kullanici
 from models.oda import Oda
 from models.rezervasyon import Rezervasyon
 
@@ -19,10 +20,12 @@ class VeriDeposu:
             self.odalar_yolu = config.ODALAR_DOSYASI
             self.rezervasyonlar_yolu = config.REZERVASYONLAR_DOSYASI
             self.admin_yolu = config.ADMIN_DOSYASI
+            self.kullanicilar_yolu = config.KULLANICILAR_DOSYASI
         else:
             self.odalar_yolu = os.path.join(klasor, "odalar.json")
             self.rezervasyonlar_yolu = os.path.join(klasor, "rezervasyonlar.json")
             self.admin_yolu = os.path.join(klasor, "admin.json")
+            self.kullanicilar_yolu = os.path.join(klasor, "kullanicilar.json")
 
     @staticmethod
     def _varsayilan_odalar():
@@ -98,6 +101,20 @@ class VeriDeposu:
     def rezervasyonlari_kaydet(self, rezervasyonlar):
         veri = [rez.to_dict() for rez in rezervasyonlar]
         self._json_yaz(self.rezervasyonlar_yolu, veri)
+
+    def kullanicilari_yukle(self):
+        """Müşteri hesaplarını okur; dosya yoksa veya bozuksa boş liste döner."""
+        ham_veri = self._json_oku(self.kullanicilar_yolu)
+        if not isinstance(ham_veri, list):
+            return []
+        try:
+            return [Kullanici.from_dict(kayit) for kayit in ham_veri]
+        except (KeyError, TypeError, ValueError):
+            return []
+
+    def kullanicilari_kaydet(self, kullanicilar):
+        veri = [kullanici.to_dict() for kullanici in kullanicilar]
+        self._json_yaz(self.kullanicilar_yolu, veri)
 
     def admin_bilgisi_yukle(self):
         ham_veri = self._json_oku(self.admin_yolu)

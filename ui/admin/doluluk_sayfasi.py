@@ -5,7 +5,7 @@ from tkinter import messagebox, ttk
 import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import RENK, Sayfa, Tablo
+from ui.ortak import RENK, Sayfa, Tablo, para_formatla
 
 
 class DolulukSayfasi(Sayfa):
@@ -140,7 +140,7 @@ class DolulukSayfasi(Sayfa):
         self.progress["value"] = oran
 
         self.dolu_tablo.doldur([(o.no, (o.no, o.tip, o.kapasite)) for o in dolular])
-        self.bos_tablo.doldur([(o.no, (o.no, o.tip, o.kapasite, f"{o.fiyat:,} ₺")) for o in boslar])
+        self.bos_tablo.doldur([(o.no, (o.no, o.tip, o.kapasite, para_formatla(o.fiyat))) for o in boslar])
         self.musteri_tablo.doldur(
             [
                 (

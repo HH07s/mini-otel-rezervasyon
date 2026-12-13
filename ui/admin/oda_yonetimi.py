@@ -4,7 +4,7 @@ from tkinter import messagebox, ttk
 import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import RENK, Sayfa, Tablo, form_alani
+from ui.ortak import RENK, Sayfa, Tablo, form_alani, para_formatla
 
 
 class OdaYonetimiSayfasi(Sayfa):
@@ -204,5 +204,5 @@ class OdaYonetimiSayfasi(Sayfa):
 
     def yenile(self):
         odalar = sorted(self.app.otel.odalari_getir(), key=lambda o: o.no)
-        satirlar = [(o.no, (o.no, o.tip, o.kapasite, f"{o.fiyat:,} ₺")) for o in odalar]
+        satirlar = [(o.no, (o.no, o.tip, o.kapasite, para_formatla(o.fiyat))) for o in odalar]
         self.tablo.doldur(satirlar)

@@ -81,7 +81,21 @@ class HeroBanner(tk.Frame):
         if self.images:
             self.canvas.itemconfigure(self.img_curr_id, image=self.images[0])
 
-        # Kapak yazıları (daima arka planın üstünde)
+        # Kapak yazıları (daima arka planın üstünde).
+        # Açık renkli fotoğraflarda da okunsunlar diye her yazının arkasına koyu bir
+        # gölge kopyası çizilir (hero görsellerinin ortası da hafif karartılmıştır).
+        self._golgeler = []
+        for metin, y, font in (
+            ("✦  GRAND HORIZON RESORT & SPA  ✦", 122, ("Segoe UI", 11, "bold")),
+            ("Denizin Kıyısında Huzurlu Bir Tatil", 172, ("Segoe UI", 28, "bold")),
+            ("Seçkin konaklama, özel plaj ve interaktif kat planı ile anında oda seçimi", 218, ("Segoe UI", 11)),
+        ):
+            kayma = 2 if font[1] >= 20 else 1   # büyük başlıkta 2 px, küçük yazılarda 1 px gölge
+            golge = self.canvas.create_text(
+                self.width * 0.5 + kayma, y + kayma, text=metin, fill="#0B1220", font=font, tags="hero_ui"
+            )
+            self._golgeler.append((golge, kayma))
+
         self.lbl_eyebrow = self.canvas.create_text(
             self.width * 0.5,
             122,
@@ -202,6 +216,8 @@ class HeroBanner(tk.Frame):
         self.canvas.coords(self.lbl_eyebrow, self.width * 0.5, 118)
         self.canvas.coords(self.lbl_title, self.width * 0.5, 168)
         self.canvas.coords(self.lbl_sub, self.width * 0.5, 214)
+        for (golge, kayma), y in zip(self._golgeler, (118, 168, 214)):
+            self.canvas.coords(golge, self.width * 0.5 + kayma, y + kayma)
         self.canvas.coords(self.bar_win, self.width * 0.5, 290)
         self.canvas.coords(self.btn_prev, 30, self.height * 0.5)
         self.canvas.coords(self.btn_next, self.width - 30, self.height * 0.5)

@@ -8,7 +8,7 @@ from core.hatalar import OtelHatasi
 from models.musteri import Musteri
 from ui.chatbot_panel import ChatbotPanel
 from ui.galeri import GaleriCarousel, HeroBanner
-from ui.ortak import RENK, Sayfa, Tablo
+from ui.ortak import RENK, OdaGaleri, Sayfa, Tablo, para_formatla
 from ui.sahne3d import HotelViewport3D
 
 
@@ -95,7 +95,7 @@ class MusteriPaneli(Sayfa):
         self.sekme_btnleri = {}
         for key, etiket in (
             ("rez", "🛎️ Rezervasyon Yap"),
-            ("sorgu", "🔍 Sorgula / İptal"),
+            ("sorgu", "📋 Rezervasyonlarım"),
             ("odalar", "🛏️ Tüm Odalar"),
         ):
             btn = tk.Button(
@@ -223,7 +223,7 @@ class MusteriPaneli(Sayfa):
         self.kisi_spin = tk.Spinbox(
             kriter_kutu,
             from_=1,
-            to=6,
+            to=self._en_buyuk_kapasite(),
             textvariable=self.kisi_var,
             font=("Segoe UI", 10),
             relief=tk.SOLID,
@@ -311,6 +311,9 @@ class MusteriPaneli(Sayfa):
         )
         self.ozet_kart.pack(fill=tk.X, pady=(6, 12))
 
+        # Seçilen odanın fotoğrafları (küçük boy). Oda seçilene kadar gizli.
+        self.ozet_galeri = OdaGaleri(self.ozet_kart, genislik=200, yukseklik=125, bg="#FAF8F5", kucult=2)
+
         self.secim_durum_lbl = tk.Label(
             self.ozet_kart,
             text="Henüz oda seçilmedi. Yukarıdaki 'Kalınacak Oda Seçimi' butonuna tıklayarak kat planını açın.",
@@ -370,6 +373,37 @@ class MusteriPaneli(Sayfa):
         self.tel_entry = tk.Entry(misafir_kart, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
         self.tel_entry.grid(row=1, column=2, sticky="ew", padx=6, pady=(4, 0), ipady=4)
 
+        # Misafir bilgileri giriş yapılan hesaptan gelir, elle değiştirilemez
+        for entry in (self.ad_entry, self.soyad_entry, self.tel_entry):
+            entry.config(state="readonly", readonlybackground="#F1F5F9")
+
+        self.hesap_bilgi_lbl = tk.Label(
+            misafir_kart,
+            text="",
+            bg="#FAF8F5",
+            fg=RENK["ikincil"],
+            font=("Segoe UI", 9),
+            anchor="w",
+            justify=tk.LEFT,
+        )
+        self.hesap_bilgi_lbl.grid(row=2, column=0, columnspan=2, sticky="w", padx=6, pady=(10, 0))
+
+        self.btn_hesaba_git = tk.Button(
+            misafir_kart,
+            text="👤 Giriş Yap / Kayıt Ol",
+            command=lambda: self.app.goster("musteri_giris"),
+            bg=RENK["panel_bg"],
+            fg="white",
+            activebackground=RENK["kart_koyu"],
+            activeforeground="white",
+            relief=tk.FLAT,
+            padx=12,
+            pady=5,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        )
+        self.btn_hesaba_git.grid(row=2, column=2, sticky="e", padx=6, pady=(10, 0))
+
         self.btn_tamamla = tk.Button(
             frame,
             text="✅ Rezervasyonu Tamamla",
@@ -388,66 +422,82 @@ class MusteriPaneli(Sayfa):
         return frame
 
     # ------------------------------------------------------------------
-    # Sekme 2: Sorgula / İptal
+    # Sekme 2: Rezervasyonlarım (yalnızca giriş yapmış müşterinin kendi kayıtları)
     # ------------------------------------------------------------------
     def _build_sorgu_sekmesi(self, ebeveyn):
         frame = tk.Frame(ebeveyn, bg=RENK["beyaz"])
 
-        arama = tk.Frame(frame, bg="#FAF8F5", padx=14, pady=14, highlightbackground=RENK["kenarlik"], highlightthickness=1)
-        arama.pack(fill=tk.X, pady=(0, 12))
-
+        # a) Giriş yapılmamışken gösterilen bilgi kutusu
+        self.rezlerim_girissiz = tk.Frame(
+            frame, bg="#FAF8F5", padx=20, pady=24, highlightbackground=RENK["kenarlik"], highlightthickness=1
+        )
         tk.Label(
-            arama,
-            text="Rezervasyon Numarası (örn. RZ-0001):",
+            self.rezlerim_girissiz,
+            text="Rezervasyonlarınızı görmek ve iptal etmek için giriş yapın.",
             bg="#FAF8F5",
             fg=RENK["metin"],
-            font=("Segoe UI", 9, "bold"),
-        ).pack(side=tk.LEFT, padx=(0, 10))
-
-        self.sorgu_entry = tk.Entry(arama, width=22, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
-        self.sorgu_entry.pack(side=tk.LEFT, ipady=4, padx=(0, 10))
-        self.sorgu_entry.bind("<Return>", lambda _e: self._rez_sorgula())
-
+            font=("Segoe UI", 11, "bold"),
+        ).pack()
+        tk.Label(
+            self.rezlerim_girissiz,
+            text="Güvenliğiniz için rezervasyonlar yalnızca sahibinin hesabından görüntülenip iptal edilebilir.",
+            bg="#FAF8F5",
+            fg=RENK["ikincil"],
+            font=("Segoe UI", 9),
+        ).pack(pady=(4, 12))
         tk.Button(
-            arama,
-            text="Sorgula",
-            command=self._rez_sorgula,
-            bg=RENK["panel_bg"],
-            fg="white",
+            self.rezlerim_girissiz,
+            text="👤 Giriş Yap / Kayıt Ol",
+            command=lambda: self.app.goster("musteri_giris"),
+            bg=RENK["altin"],
+            fg="#0F172A",
+            activebackground=RENK["altin_parlak"],
             relief=tk.FLAT,
             padx=18,
-            pady=6,
-            font=("Segoe UI", 9, "bold"),
+            pady=7,
+            font=("Segoe UI", 10, "bold"),
             cursor="hand2",
-        ).pack(side=tk.LEFT)
+        ).pack()
 
-        detay_kart = tk.LabelFrame(
-            frame,
-            text=" Rezervasyon Detayı ",
-            bg=RENK["beyaz"],
-            fg=RENK["metin"],
-            font=("Segoe UI", 9, "bold"),
-            padx=16,
-            pady=14,
-            bd=1,
-            relief=tk.SOLID,
+        # b) Giriş yapılmışken: rezervasyon tablosu + detay + iptal
+        self.rezlerim_girisli = tk.Frame(frame, bg=RENK["beyaz"])
+
+        self.rezlerim_baslik_lbl = tk.Label(
+            self.rezlerim_girisli, text="", bg=RENK["beyaz"], fg=RENK["metin"], font=("Segoe UI", 10, "bold"), anchor="w"
         )
-        detay_kart.pack(fill=tk.X, pady=(0, 12))
+        self.rezlerim_baslik_lbl.pack(fill=tk.X, pady=(0, 8))
+
+        self.rez_tablo = Tablo(
+            self.rezlerim_girisli,
+            sutunlar=[
+                ("no", "Rez. No"),
+                ("oda", "Oda"),
+                ("giris", "Giriş"),
+                ("cikis", "Çıkış"),
+                ("kisi", "Kişi"),
+                ("toplam", "Toplam"),
+                ("durum", "Durum"),
+            ],
+            genislikler=[90, 150, 100, 100, 60, 110, 80],
+            yukseklik=6,
+        )
+        self.rez_tablo.pack(fill=tk.X)
+        self.rez_tablo.tree.bind("<<TreeviewSelect>>", lambda _e: self._rez_secildi())
 
         self.sorgu_detay_lbl = tk.Label(
-            detay_kart,
-            text="Sorgulamak için yukarıya rezervasyon numaranızı girin.",
+            self.rezlerim_girisli,
+            text="Ayrıntı ve iptal için listeden bir rezervasyon seçin.",
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             justify=tk.LEFT,
             font=("Segoe UI", 10),
             anchor="w",
         )
-        self.sorgu_detay_lbl.pack(fill=tk.X)
+        self.sorgu_detay_lbl.pack(fill=tk.X, pady=(10, 10))
 
         self.btn_iptal = tk.Button(
-            frame,
-            text="❌ Rezervasyonu İptal Et",
+            self.rezlerim_girisli,
+            text="❌ Seçili Rezervasyonu İptal Et",
             command=self._rez_iptal_et,
             bg="#DC2626",
             fg="white",
@@ -484,18 +534,51 @@ class MusteriPaneli(Sayfa):
         self.tip_combo.pack(side=tk.LEFT)
         self.tip_combo.bind("<<ComboboxSelected>>", lambda _e: self._oda_tablosunu_doldur())
 
+        # Solda oda tablosu, sağda seçilen odanın görsel galerisi ve bilgileri
+        govde = tk.Frame(frame, bg=RENK["beyaz"])
+        govde.pack(fill=tk.BOTH, expand=True)
+
+        # Galeri önce yerleştirilir: pencere küçülünce sabit boyutlu galeri değil, tablo daralır
+        detay_kart = tk.LabelFrame(
+            govde,
+            text=" Oda Görselleri ",
+            bg="#FAF8F5",
+            fg=RENK["metin"],
+            font=("Segoe UI", 9, "bold"),
+            padx=12,
+            pady=10,
+            bd=1,
+            relief=tk.SOLID,
+        )
+        detay_kart.pack(side=tk.RIGHT, fill=tk.Y, padx=(16, 0))
+
+        self.oda_galeri = OdaGaleri(detay_kart, bg="#FAF8F5")
+        self.oda_galeri.pack()
+
+        self.oda_bilgi_lbl = tk.Label(
+            detay_kart,
+            text="",
+            bg="#FAF8F5",
+            fg=RENK["metin"],
+            font=("Segoe UI", 10, "bold"),
+            justify=tk.LEFT,
+            anchor="w",
+        )
+        self.oda_bilgi_lbl.pack(fill=tk.X, pady=(10, 0))
+
         self.oda_tablo = Tablo(
-            frame,
+            govde,
             sutunlar=[
                 ("no", "Oda No"),
                 ("tip", "Oda Tipi"),
                 ("kapasite", "Kapasite"),
                 ("fiyat", "Gecelik Fiyat"),
             ],
-            genislikler=[90, 220, 110, 140],
+            genislikler=[70, 130, 90, 110],
             yukseklik=12,
         )
-        self.oda_tablo.pack(fill=tk.BOTH, expand=True)
+        self.oda_tablo.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.oda_tablo.tree.bind("<<TreeviewSelect>>", lambda _e: self._tablodan_oda_secildi())
 
         return frame
 
@@ -649,6 +732,7 @@ class MusteriPaneli(Sayfa):
 
         if self.btn_oda_degistir.winfo_manager():
             self.btn_oda_degistir.pack_forget()
+        self._ozet_galeriyi_gizle()
 
         if not self.kat_plani_cekmece.winfo_manager():
             self.kat_plani_cekmece.pack(fill=tk.X, pady=(0, 10), before=self.ozet_kart)
@@ -703,12 +787,25 @@ class MusteriPaneli(Sayfa):
             text=(
                 f"Seçili Oda: {onizleme['oda_no']} ({onizleme['oda_tipi']})  •  "
                 f"{oda.kapasite} Kişi  •  {onizleme['gece']} Gece\n"
-                f"Gecelik: {onizleme['gecelik_fiyat']:,} ₺  •  Toplam Tutar: {onizleme['toplam']:,} ₺"
+                f"Gecelik: {para_formatla(onizleme['gecelik_fiyat'])}  •  Toplam Tutar: {para_formatla(onizleme['toplam'])}"
             ),
             fg=RENK["metin"],
         )
         if not self.btn_oda_degistir.winfo_manager():
             self.btn_oda_degistir.pack(side=tk.RIGHT, padx=(10, 0))
+        self._ozet_galeriyi_goster(oda)
+
+    def _ozet_galeriyi_goster(self, oda):
+        """Seçilen odanın fotoğraflarını ücret özetinin solunda gösterir."""
+        self.ozet_galeri.goster(oda.tip)
+        if not self.ozet_galeri.winfo_manager():
+            self.ozet_galeri.pack(side=tk.LEFT, padx=(0, 16), before=self.secim_durum_lbl)
+        self.after_idle(self._on_icerik_configure)
+
+    def _ozet_galeriyi_gizle(self):
+        if self.ozet_galeri.winfo_manager():
+            self.ozet_galeri.pack_forget()
+            self.after_idle(self._on_icerik_configure)
 
     def _rezervasyon_tamamla(self):
         if self.secili_oda is None:
@@ -718,11 +815,19 @@ class MusteriPaneli(Sayfa):
             )
             return
 
+        kullanici = self.app.hesap.aktif_kullanici
+        if kullanici is None:
+            # Seçilen oda ve tarihler sayfada kalır; giriş yapınca kaldığı yerden devam eder
+            if messagebox.askyesno(
+                "Giriş Gerekli",
+                "Rezervasyon yapmak için giriş yapmanız gerekiyor.\n"
+                "Seçtiğiniz oda ve tarihler korunacak.\n\nGiriş / kayıt ekranına gidilsin mi?",
+            ):
+                self.app.goster("musteri_giris")
+            return
+
         try:
             giris, cikis, kisi = self._parametreleri_dogrula()
-            ad = dogrulama.ad_dogrula(self.ad_entry.get(), "Ad")
-            soyad = dogrulama.ad_dogrula(self.soyad_entry.get(), "Soyad")
-            telefon = dogrulama.telefon_dogrula(self.tel_entry.get())
             onizleme = self.app.otel.rezervasyon_onizle(self.secili_oda.no, giris, cikis, kisi)
         except OtelHatasi as e:
             messagebox.showerror("Doğrulama Hatası", str(e))
@@ -730,19 +835,19 @@ class MusteriPaneli(Sayfa):
 
         onay = messagebox.askyesno(
             "Rezervasyon Onayı",
-            f"Misafir: {ad} {soyad} ({telefon})\n"
+            f"Misafir: {kullanici.tam_ad} ({kullanici.telefon})\n"
             f"Oda: {onizleme['oda_no']} - {onizleme['oda_tipi']}\n"
             f"Tarihler: {giris.strftime(config.EKRAN_TARIH_FORMATI)} → {cikis.strftime(config.EKRAN_TARIH_FORMATI)} ({onizleme['gece']} gece)\n"
             f"Kişi: {kisi}\n"
-            f"Toplam Tutar: {onizleme['toplam']:,} ₺\n\n"
+            f"Toplam Tutar: {para_formatla(onizleme['toplam'])}\n\n"
             "Rezervasyonu onaylıyor musunuz?",
         )
         if not onay:
             return
 
         try:
-            musteri = Musteri(ad, soyad, telefon)
-            rez = self.app.otel.rezervasyon_olustur(musteri, self.secili_oda.no, giris, cikis, kisi)
+            # Hesap başına aktif rezervasyon sınırı burada (core katmanında) kontrol edilir
+            rez = self.app.otel.hesap_ile_rezervasyon_olustur(kullanici, self.secili_oda.no, giris, cikis, kisi)
         except OtelHatasi as e:
             messagebox.showerror("Rezervasyon Hatası", str(e))
             return
@@ -752,33 +857,91 @@ class MusteriPaneli(Sayfa):
             f"Rezervasyonunuz başarıyla kaydedildi!\n\n"
             f"Rezervasyon No: {rez.no}\n"
             f"Oda: {rez.oda_no}\n"
-            f"Toplam Ücret: {rez.toplam:,} ₺\n\n"
-            "Sorgulama ve iptal işlemleri için rezervasyon numaranızı saklayın.",
+            f"Toplam Ücret: {para_formatla(rez.toplam)}\n\n"
+            "Rezervasyonlarınızı üst menüdeki 'Rezervasyonlarım' bölümünden görebilirsiniz.",
         )
 
-        self.ad_entry.delete(0, tk.END)
-        self.soyad_entry.delete(0, tk.END)
-        self.tel_entry.delete(0, tk.END)
         self.secili_oda = None
         if self.btn_oda_degistir.winfo_manager():
             self.btn_oda_degistir.pack_forget()
+        self._ozet_galeriyi_gizle()
         self.secim_durum_lbl.config(
             text=f"Son rezervasyon ({rez.no}) kaydedildi. Yeni oda seçimi yapabilirsiniz.",
             fg="#065F46",
         )
         if self._cekmece_acik:
             self.viewport.refresh_current_view()
+        self.oturum_degisti()
 
     # ------------------------------------------------------------------
-    # Sorgula / İptal ve Tüm Odalar Yardımcıları
+    # Müşteri Hesabı, Rezervasyonlarım ve Tüm Odalar Yardımcıları
     # ------------------------------------------------------------------
-    def _rez_sorgula(self):
-        try:
-            aranan = dogrulama.bos_olmayan(self.sorgu_entry.get(), "Rezervasyon numarası")
-            rez = self.app.otel.rezervasyon_bul(aranan)
-        except OtelHatasi as e:
+    def oturum_degisti(self):
+        """Giriş/çıkış olduğunda misafir bilgilerini ve Rezervasyonlarım sekmesini günceller."""
+        kullanici = self.app.hesap.aktif_kullanici
+        degerler = (kullanici.ad, kullanici.soyad, kullanici.telefon) if kullanici else ("", "", "")
+        for entry, deger in zip((self.ad_entry, self.soyad_entry, self.tel_entry), degerler):
+            entry.config(state=tk.NORMAL)
+            entry.delete(0, tk.END)
+            entry.insert(0, deger)
+            entry.config(state="readonly")
+
+        if kullanici is None:
+            self.hesap_bilgi_lbl.config(
+                text="Rezervasyon yapmak için giriş yapın. Bilgileriniz hesabınızdan otomatik doldurulur.",
+                fg="#B45309",
+            )
+            self.btn_hesaba_git.grid()
+            self.rezlerim_girisli.pack_forget()
+            self.rezlerim_girissiz.pack(fill=tk.X)
+            self.sorgulanan_rez = None
+            return
+
+        aktif = self.app.otel.aktif_rezervasyon_sayisi(kullanici)
+        sinir = config.HESAP_BASINA_AKTIF_REZ_SINIRI
+        self.hesap_bilgi_lbl.config(
+            text=f"Rezervasyon {kullanici.tam_ad} adına yapılacak.  •  Aktif rezervasyon hakkı: {aktif} / {sinir}",
+            fg="#065F46" if aktif < sinir else "#991B1B",
+        )
+        self.btn_hesaba_git.grid_remove()
+        self.rezlerim_girissiz.pack_forget()
+        self.rezlerim_girisli.pack(fill=tk.X)
+        self._rezervasyonlarimi_doldur()
+
+    def _rezervasyonlarimi_doldur(self):
+        kullanici = self.app.hesap.aktif_kullanici
+        if kullanici is None:
+            return
+        rezler = self.app.otel.kullanici_rezervasyonlari(kullanici)
+        onceki = self.rez_tablo.secili_id()
+        satirlar = []
+        for r in rezler:
+            try:
+                oda_metni = f"{r.oda_no} - {self.app.otel.oda_bul(r.oda_no).tip}"
+            except OtelHatasi:
+                oda_metni = str(r.oda_no)            # oda sonradan silinmiş olabilir
+            satirlar.append((r.no, (
+                r.no, oda_metni,
+                r.giris.strftime(config.EKRAN_TARIH_FORMATI), r.cikis.strftime(config.EKRAN_TARIH_FORMATI),
+                r.kisi, para_formatla(r.toplam), r.durum,
+            )))
+        self.rez_tablo.doldur(satirlar)
+        self.rezlerim_baslik_lbl.config(text=f"{kullanici.tam_ad} - {len(rezler)} rezervasyon")
+        if onceki and onceki in [s[0] for s in satirlar]:
+            self.rez_tablo.tree.selection_set(onceki)
+        self._rez_secildi()
+
+    def _rez_secildi(self):
+        """Tablodan seçilen rezervasyonun ayrıntısını gösterir, iptal butonunu ayarlar."""
+        rez_no = self.rez_tablo.secili_id()
+        if rez_no is None:
             self.sorgulanan_rez = None
             self.btn_iptal.config(state=tk.DISABLED)
+            self.sorgu_detay_lbl.config(text="Ayrıntı ve iptal için listeden bir rezervasyon seçin.", fg=RENK["ikincil"])
+            return
+        try:
+            rez = self.app.otel.rezervasyon_bul(rez_no)
+        except OtelHatasi as e:
             self.sorgu_detay_lbl.config(text=str(e), fg="#991B1B")
             return
 
@@ -786,15 +949,15 @@ class MusteriPaneli(Sayfa):
         self.sorgu_detay_lbl.config(
             text=(
                 f"Rezervasyon No: {rez.no}   •   Durum: {rez.durum}\n"
-                f"Misafir: {rez.musteri.tam_ad} ({rez.musteri.telefon})\n"
-                f"Oda: {rez.oda_no}   •   Kişi: {rez.kisi}\n"
-                f"Giriş: {rez.giris.strftime(config.EKRAN_TARIH_FORMATI)}  →  "
-                f"Çıkış: {rez.cikis.strftime(config.EKRAN_TARIH_FORMATI)} ({rez.gece} gece)\n"
-                f"Toplam Tutar: {rez.toplam:,} ₺"
+                f"Oda: {rez.oda_no}   •   Kişi: {rez.kisi}   •   "
+                f"{rez.giris.strftime(config.EKRAN_TARIH_FORMATI)} → {rez.cikis.strftime(config.EKRAN_TARIH_FORMATI)} ({rez.gece} gece)\n"
+                f"Toplam Tutar: {para_formatla(rez.toplam)}"
             ),
             fg=RENK["metin"],
         )
-        self.btn_iptal.config(state=tk.NORMAL if rez.aktif_mi() else tk.DISABLED)
+        # Geçmişte kalmış rezervasyon iptal edilemez
+        iptal_edilebilir = rez.aktif_mi() and rez.cikis > date.today()
+        self.btn_iptal.config(state=tk.NORMAL if iptal_edilebilir else tk.DISABLED)
 
     def _rez_iptal_et(self):
         if self.sorgulanan_rez is None:
@@ -805,13 +968,14 @@ class MusteriPaneli(Sayfa):
         ):
             return
         try:
-            rez = self.app.otel.rezervasyon_iptal(self.sorgulanan_rez.no)
+            # Sahiplik kontrolü core katmanında: başkasının rezervasyonu iptal edilemez
+            rez = self.app.otel.hesap_ile_rezervasyon_iptal(self.app.hesap.aktif_kullanici, self.sorgulanan_rez.no)
         except OtelHatasi as e:
             messagebox.showerror("İptal Hatası", str(e))
             return
 
         messagebox.showinfo("İptal Edildi", f"{rez.no} numaralı rezervasyon iptal edildi.")
-        self._rez_sorgula()
+        self.oturum_degisti()
         if self._cekmece_acik:
             self.viewport.refresh_current_view()
 
@@ -819,10 +983,45 @@ class MusteriPaneli(Sayfa):
         tip = self.tip_var.get()
         odalar = self.app.otel.odalari_getir(None if tip == "Tümü" else tip)
         satirlar = [
-            (oda.no, (oda.no, oda.tip, f"{oda.kapasite} Kişi", f"{oda.fiyat:,} ₺"))
+            (oda.no, (oda.no, oda.tip, f"{oda.kapasite} Kişi", para_formatla(oda.fiyat)))
             for oda in sorted(odalar, key=lambda o: o.no)
         ]
+        iidler = [str(iid) for iid, _ in satirlar]
+
+        # Liste yenilenince seçim kaybolmasın: önceki oda hâlâ listedeyse onu,
+        # değilse ilk odayı seçeriz (galeri boş kalmasın diye).
+        onceki_secim = self.oda_tablo.secili_id()
         self.oda_tablo.doldur(satirlar)
+
+        if not iidler:
+            self.oda_galeri.temizle("Bu filtreye uygun oda bulunamadı.")
+            self.oda_bilgi_lbl.config(text="")
+            return
+        secilecek = onceki_secim if onceki_secim in iidler else iidler[0]
+        self.oda_tablo.tree.selection_set(secilecek)
+        self.oda_tablo.tree.see(secilecek)
+        self._tablodan_oda_secildi()
+
+    def _tablodan_oda_secildi(self):
+        """Tüm Odalar tablosunda seçilen odanın görsellerini ve bilgilerini gösterir."""
+        secili_no = self.oda_tablo.secili_id()
+        if secili_no is None:
+            return
+        try:
+            oda = self.app.otel.oda_bul(secili_no)
+        except OtelHatasi:
+            self.oda_galeri.temizle()
+            self.oda_bilgi_lbl.config(text="")
+            return
+
+        self.oda_galeri.goster(oda.tip)
+        self.oda_bilgi_lbl.config(
+            text=(
+                f"Oda {oda.no} - {oda.tip}\n"
+                f"Kapasite: {oda.kapasite} kişi\n"
+                f"Gecelik Fiyat: {para_formatla(oda.fiyat)}"
+            )
+        )
 
     # ------------------------------------------------------------------
     # Yapay Zekâ Asistanı Çekmece Kontrolü
@@ -899,7 +1098,13 @@ class MusteriPaneli(Sayfa):
         if event.widget is self:
             self.gizlendi()
 
+    def _en_buyuk_kapasite(self):
+        """Kişi sayısı kutusunun üst sınırı: oteldeki en büyük odanın kapasitesi."""
+        return max((oda.kapasite for oda in self.app.otel.odalari_getir()), default=1)
+
     def yenile(self):
+        # Admin oda ekleyip silmiş olabilir; kişi sınırını güncel kapasiteye göre ayarla
+        self.kisi_spin.config(to=self._en_buyuk_kapasite())
         self.hero.baslat()
         self.galeri.baslat()
         if self._cekmece_acik:
@@ -907,6 +1112,7 @@ class MusteriPaneli(Sayfa):
             self.viewport.refresh_current_view()
         if self.aktif_sekme == "odalar":
             self._oda_tablosunu_doldur()
+        self.oturum_degisti()
 
     def gizlendi(self):
         if self._scroll_anim_id is not None:

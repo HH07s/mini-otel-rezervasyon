@@ -5,7 +5,7 @@ from tkinter import messagebox
 import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import RENK, Sayfa, kart_olustur
+from ui.ortak import RENK, Sayfa, kart_olustur, para_formatla
 
 
 class OzetSayfasi(Sayfa):
@@ -88,4 +88,4 @@ class OzetSayfasi(Sayfa):
         self.kart_degerleri["doluluk_orani"].config(text=f"%{ozet['doluluk_orani']}")
         self.kart_degerleri["aktif_rezervasyon"].config(text=str(ozet["aktif_rezervasyon"]))
         self.kart_degerleri["toplam_musteri"].config(text=str(ozet["toplam_musteri"]))
-        self.kart_degerleri["toplam_gelir"].config(text=f"{ozet['toplam_gelir']:,} ₺")
+        self.kart_degerleri["toplam_gelir"].config(text=para_formatla(ozet['toplam_gelir']))

@@ -54,7 +54,7 @@ OTEL_BILGILERI = [
         "İptal ve Değişiklik Koşulları: Giriş tarihinden en az 48 saat öncesine kadar yapılan "
         "iptaller ücretsizdir. 48 saatten az süre kala yapılan iptallerde veya giriş yapılmaması "
         "durumunda 1 gecelik ücret kesintisi uygulanır. Tarih değişiklikleri müsaitliğe ve fiyat "
-        "farkına göre yapılır. İptal işlemi Müşteri Paneli > Sorgula / İptal sekmesinden yapılabilir.",
+        "farkına göre yapılır. İptal işlemi giriş yaptıktan sonra Rezervasyonlarım bölümünden yapılabilir.",
     ),
     (
         "cocuk-evcil-ek-hizmet",

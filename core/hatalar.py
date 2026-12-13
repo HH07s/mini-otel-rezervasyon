@@ -28,4 +28,8 @@ class OdaSilinemezHatasi(OtelHatasi):
 
 
 class YetkiHatasi(OtelHatasi):
-    """Yanlış yönetici kullanıcı adı ya da şifresi."""
+    """Yanlış kullanıcı adı / şifre ya da kişinin yetkisi olmayan bir işlem."""
+
+
+class SinirHatasi(OtelHatasi):
+    """Hesabın aktif rezervasyon sınırı doldu."""

@@ -1,6 +1,6 @@
 import tkinter as tk
 
-from ui.ortak import RENK, Sayfa, Tablo, kart_olustur
+from ui.ortak import RENK, Sayfa, Tablo, kart_olustur, para_formatla
 
 
 class IstatistikSayfasi(Sayfa):
@@ -122,7 +122,7 @@ class IstatistikSayfasi(Sayfa):
                 cx - bar_w * 0.5, y0, cx + bar_w * 0.5, y1,
                 fill=renkler[idx % len(renkler)], outline=""
             )
-            c.create_text(cx, y0 - 8, text=f"{deger:,} ₺", fill=RENK["metin"], font=("Segoe UI", 8, "bold"))
+            c.create_text(cx, y0 - 8, text=para_formatla(deger), fill=RENK["metin"], font=("Segoe UI", 8, "bold"))
             c.create_text(cx, y1 + 14, text=etiket, fill=RENK["ikincil"], font=("Segoe UI", 8, "bold"))
 
     def yenile(self):
@@ -132,15 +132,15 @@ class IstatistikSayfasi(Sayfa):
         pop_tip = ist.en_populer_oda_tipi() or "-"
         pop_oda = ist.en_cok_rezerve_oda()
 
-        self.kartlar["gelir"].config(text=f"{gelir:,} ₺")
+        self.kartlar["gelir"].config(text=para_formatla(gelir))
         self.kartlar["rez"].config(text=f"{sayilar['toplam']} ({sayilar['aktif']}/{sayilar['iptal']})")
         self.kartlar["pop_tip"].config(text=str(pop_tip))
         self.kartlar["pop_oda"].config(text=f"Oda {pop_oda}" if pop_oda else "-")
 
         self._son_tip_gelir = ist.tipe_gore_gelir()
-        self.tip_tablo.doldur([(k, (k, f"{v:,} ₺")) for k, v in self._son_tip_gelir.items()])
+        self.tip_tablo.doldur([(k, (k, para_formatla(v))) for k, v in self._son_tip_gelir.items()])
 
         aylik = ist.aylik_gelir()
-        self.ay_tablo.doldur([(k, (k, f"{v:,} ₺")) for k, v in aylik.items()])
+        self.ay_tablo.doldur([(k, (k, para_formatla(v))) for k, v in aylik.items()])
 
         self._grafik_ciz()

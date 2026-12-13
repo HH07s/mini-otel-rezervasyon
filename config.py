@@ -6,6 +6,13 @@ VERI_KLASORU = os.path.join(PROJE_KLASORU, "data")
 ODALAR_DOSYASI = os.path.join(VERI_KLASORU, "odalar.json")
 REZERVASYONLAR_DOSYASI = os.path.join(VERI_KLASORU, "rezervasyonlar.json")
 ADMIN_DOSYASI = os.path.join(VERI_KLASORU, "admin.json")
+KULLANICILAR_DOSYASI = os.path.join(VERI_KLASORU, "kullanicilar.json")
+
+# Müşteri Hesapları
+# Bir hesabın aynı anda sahip olabileceği en fazla aktif (bitmemiş) rezervasyon.
+# Tek kişinin otelin bütün odalarını tutmasını engeller.
+HESAP_BASINA_AKTIF_REZ_SINIRI = 3
+SIFRE_EN_AZ_UZUNLUK = 6
 
 # Oda Tipleri
 ODA_TIPLERI = ["Tek Kişilik", "Çift Kişilik", "Aile Odası", "Suit"]
