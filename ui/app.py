@@ -129,6 +129,29 @@ class App(tk.Tk):
         )
         self.btn_nav_galeri.pack(side=tk.RIGHT, padx=(0, 4), pady=10)
 
+        self.btn_nav_asistan = tk.Button(
+            self.sag_menu,
+            text="✦ Otel Asistanı",
+            command=self._asistan_ac_kapat,
+            bg=RENK["panel_bg"],
+            fg=RENK["altin_yazi"],
+            activebackground=RENK["kart_koyu"],
+            activeforeground="white",
+            relief=tk.FLAT,
+            padx=12,
+            pady=6,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        )
+        self.btn_nav_asistan.pack(side=tk.RIGHT, padx=(0, 6), pady=10)
+
+    def _asistan_ac_kapat(self):
+        if self.aktif_sayfa_adi != "musteri":
+            self.goster("musteri")
+        musteri = self.sayfalar.get("musteri")
+        if musteri is not None and hasattr(musteri, "asistani_ac_kapat"):
+            musteri.asistani_ac_kapat()
+
     def _build_pages(self):
         konteyner = tk.Frame(self, bg=RENK["koyu_bg"])
         konteyner.pack(side=tk.TOP, fill=tk.BOTH, expand=True)

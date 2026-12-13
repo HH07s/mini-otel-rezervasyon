@@ -14,3 +14,7 @@ env/
 # macOS / Windows
 .DS_Store
 Thumbs.db
+
+# Ortam değişkenleri ve yerel müşteri talepleri
+.env
+data/potansiyel_musteriler.json

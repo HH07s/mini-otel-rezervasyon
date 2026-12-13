@@ -32,3 +32,6 @@ ZAMAN_FORMATI = "%Y-%m-%d %H:%M"
 
 # Rezervasyon Numarası
 REZ_NO_ONEKI = "RZ-"
+
+# Yapay Zekâ Sohbet Asistanı
+POTANSIYEL_MUSTERILER_DOSYASI = os.path.join(VERI_KLASORU, "potansiyel_musteriler.json")

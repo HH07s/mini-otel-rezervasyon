@@ -6,6 +6,7 @@ import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
 from models.musteri import Musteri
+from ui.chatbot_panel import ChatbotPanel
 from ui.galeri import GaleriCarousel, HeroBanner
 from ui.ortak import RENK, Sayfa, Tablo
 from ui.sahne3d import HotelViewport3D
@@ -29,6 +30,7 @@ class MusteriPaneli(Sayfa):
         self.sorgulanan_rez = None
         self._scroll_anim_id = None
         self._cekmece_acik = False
+        self._chatbot_acik = False
 
         self._build_ui()
         self.bind("<Destroy>", self._on_destroy)
@@ -132,6 +134,29 @@ class MusteriPaneli(Sayfa):
 
         # Akıllı MouseWheel bağlaması
         self.page_canvas.bind_all("<MouseWheel>", self._on_global_mousewheel)
+        self.page_canvas.bind_all("<Button-4>", self._on_global_mousewheel)
+        self.page_canvas.bind_all("<Button-5>", self._on_global_mousewheel)
+
+        # Sağ alt yüzen Yapay Zekâ Asistanı butonu ve açılır sohbet paneli
+        self.btn_asistan_fab = tk.Button(
+            self,
+            text="✦ AI Asistan",
+            command=self.asistani_ac_kapat,
+            bg=RENK["altin"],
+            fg=RENK["koyu_bg"],
+            activebackground=RENK["altin_parlak"],
+            activeforeground=RENK["koyu_bg"],
+            relief=tk.RAISED,
+            bd=1,
+            padx=16,
+            pady=10,
+            font=("Segoe UI", 10, "bold"),
+            cursor="hand2",
+        )
+        self.btn_asistan_fab.place(relx=1.0, rely=1.0, x=-24, y=-20, anchor="se")
+
+        self.chatbot_panel = None
+        self.bind("<Configure>", self._on_musteri_configure)
 
     # ------------------------------------------------------------------
     # Sekme 1: Rezervasyon Yap + Butonun Altında Açılan Kat Planı Paneli
@@ -495,10 +520,26 @@ class MusteriPaneli(Sayfa):
         # Başka bir sayfadaysak (admin vb.) web sayfasını kaydırma
         if getattr(self.app, "aktif_sayfa_adi", None) != "musteri":
             return
+        # Fare AI asistan paneli üzerindeyse sohbet alanını kaydır, arka planı kaydırma
+        if self._chatbot_acik and self.chatbot_panel is not None and self._widget_in_subtree(event.widget, self.chatbot_panel):
+            if getattr(event, "num", None) == 4:
+                self.chatbot_panel.kaydir(-1)
+            elif getattr(event, "num", None) == 5:
+                self.chatbot_panel.kaydir(1)
+            elif getattr(event, "delta", 0):
+                self.chatbot_panel.kaydir(int(-1 * (event.delta / 120)))
+            return
         # Fare kat planı 3D canvas'ı üzerindeyse page scroll yapma (3D zoom çalışsın)
         if self._cekmece_acik and self._widget_in_subtree(event.widget, self.viewport.canvas):
             return
-        self.page_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        if getattr(event, "num", None) in (4, 5) and self._widget_in_subtree(event.widget, self.oda_tablo):
+            return
+        if getattr(event, "num", None) == 4:
+            self.page_canvas.yview_scroll(-1, "units")
+        elif getattr(event, "num", None) == 5:
+            self.page_canvas.yview_scroll(1, "units")
+        elif getattr(event, "delta", 0):
+            self.page_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
 
     def smooth_scroll_to(self, hedef_widget):
         self.update_idletasks()
@@ -778,6 +819,74 @@ class MusteriPaneli(Sayfa):
         self.oda_tablo.doldur(satirlar)
 
     # ------------------------------------------------------------------
+    # Yapay Zekâ Asistanı Çekmece Kontrolü
+    # ------------------------------------------------------------------
+    def _chatbot_boyut_hesapla(self):
+        genislik = self.winfo_width()
+        yukseklik = self.winfo_height()
+        if genislik <= 1 or yukseklik <= 1:
+            return 430, 560
+        panel_w = min(430, max(320, genislik - 48))
+        panel_h = min(560, max(340, yukseklik - 104))
+        return panel_w, panel_h
+
+    def _on_musteri_configure(self, _event=None):
+        if self._chatbot_acik and self.chatbot_panel is not None:
+            panel_w, panel_h = self._chatbot_boyut_hesapla()
+            self.chatbot_panel.place_configure(width=panel_w, height=panel_h)
+
+    def asistani_ac(self):
+        if self.chatbot_panel is None:
+            self.chatbot_panel = ChatbotPanel(
+                self,
+                otel=self.app.otel,
+                on_kapat=self.asistani_kapat,
+            )
+        panel_w, panel_h = self._chatbot_boyut_hesapla()
+        self.chatbot_panel.place(
+            relx=1.0,
+            rely=1.0,
+            x=-24,
+            y=-72,
+            anchor="se",
+            width=panel_w,
+            height=panel_h,
+        )
+        self.chatbot_panel.tkraise()
+        self.btn_asistan_fab.tkraise()
+        self._chatbot_acik = True
+        self.btn_asistan_fab.config(
+            text="✕ Asistanı Kapat",
+            bg=RENK["panel_bg"],
+            fg=RENK["altin_parlak"],
+        )
+        self.chatbot_panel.odaklan()
+
+    def asistani_kapat(self):
+        self._chatbot_acik = False
+        try:
+            if (
+                self.chatbot_panel is not None
+                and self.chatbot_panel.winfo_exists()
+                and self.chatbot_panel.winfo_manager()
+            ):
+                self.chatbot_panel.place_forget()
+            if self.btn_asistan_fab.winfo_exists():
+                self.btn_asistan_fab.config(
+                    text="✦ AI Asistan",
+                    bg=RENK["altin"],
+                    fg=RENK["koyu_bg"],
+                )
+        except tk.TclError:
+            pass
+
+    def asistani_ac_kapat(self):
+        if self._chatbot_acik:
+            self.asistani_kapat()
+        else:
+            self.asistani_ac()
+
+    # ------------------------------------------------------------------
     # Yaşam Döngüsü
     # ------------------------------------------------------------------
     def _on_destroy(self, event):
@@ -800,6 +909,8 @@ class MusteriPaneli(Sayfa):
             except tk.TclError:
                 pass
             self._scroll_anim_id = None
+        if hasattr(self, "chatbot_panel"):
+            self.asistani_kapat()
         self.hero.durdur()
         self.galeri.durdur()
         self.viewport.durdur()
