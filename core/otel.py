@@ -3,7 +3,8 @@ from datetime import date, datetime
 
 import config
 from core.hatalar import (BulunamadiHatasi, CakismaHatasi, DogrulamaHatasi,
-                          KapasiteHatasi, OdaSilinemezHatasi)
+                          KapasiteHatasi, OdaSilinemezHatasi, SinirHatasi,
+                          YetkiHatasi)
 from models.oda import Oda
 from models.rezervasyon import Rezervasyon
 
@@ -281,6 +282,44 @@ class Otel:
         rez.toplam = toplam
         self._kaydet()
         return rez
+
+    # ----- Müşteri hesabıyla yapılan işlemler -----
+    # Yönetici paneli yukarıdaki genel metodları kullanır; müşteri ekranı ise
+    # aşağıdakileri kullanır: sahiplik ve hesap başına sınır burada kontrol edilir.
+
+    def kullanici_rezervasyonlari(self, kullanici):
+        """Hesaba ait bütün rezervasyonlar, en yeni giriş tarihi en üstte."""
+        liste = [r for r in self.rezervasyonlar if r.musteri.telefon == kullanici.telefon]
+        return sorted(liste, key=lambda r: (r.giris, r.no), reverse=True)
+
+    def aktif_rezervasyon_sayisi(self, kullanici, bugun=None):
+        """Hesabın iptal edilmemiş ve çıkış tarihi geçmemiş rezervasyon sayısı."""
+        bugun = bugun or date.today()
+        return sum(
+            1 for r in self.rezervasyonlar
+            if r.musteri.telefon == kullanici.telefon and r.aktif_mi() and r.cikis > bugun
+        )
+
+    def hesap_ile_rezervasyon_olustur(self, kullanici, oda_no, giris, cikis, kisi):
+        """Giriş yapmış müşteri için rezervasyon: önce hesap sınırı kontrol edilir."""
+        if kullanici is None:
+            raise YetkiHatasi("Rezervasyon yapmak için önce giriş yapmalısınız.")
+        sinir = config.HESAP_BASINA_AKTIF_REZ_SINIRI
+        if self.aktif_rezervasyon_sayisi(kullanici) >= sinir:
+            raise SinirHatasi(
+                f"Bir hesapla aynı anda en fazla {sinir} aktif rezervasyon yapılabilir. "
+                "Yeni rezervasyon için mevcut rezervasyonlarınızdan birini iptal edin."
+            )
+        return self.rezervasyon_olustur(kullanici.musteri(), oda_no, giris, cikis, kisi)
+
+    def hesap_ile_rezervasyon_iptal(self, kullanici, rez_no):
+        """Müşteri yalnızca kendi rezervasyonunu iptal edebilir."""
+        if kullanici is None:
+            raise YetkiHatasi("İptal için önce giriş yapmalısınız.")
+        rez = self.rezervasyon_bul(rez_no)
+        if rez.musteri.telefon != kullanici.telefon:
+            raise YetkiHatasi("Bu rezervasyon size ait değil.")
+        return self.rezervasyon_iptal(rez.no)
 
     # ----- Arama ve listeleme -----
 

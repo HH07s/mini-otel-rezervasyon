@@ -16,6 +16,19 @@ Müşteri panelindeki "Tüm Odalar" sekmesinde bir oda seçilince gösterilen g�
 Görseller Google Gemini (Nano Banana) ile yapay zekâ kullanılarak üretilmiştir.
 Tkinter PNG dosyalarını kendisi açabildiği için Pillow gibi ek bir kütüphane gerekmez.
 
+Açılıştaki kapak (`assets/hero/`, 1280×460) ve "Otelimizi Keşfedin" galerisi (`assets/gallery/`, büyük 420×230 / küçük 260×158) de aynı otel konseptiyle (Ege kıyısı, beyaz taş, meşe, zümrüt yeşili detaylar) Gemini ile üretildi. Galeri görsellerinin sırası `ui/galeri.py` içindeki `GALERI_BASLIKLARI` listesiyle aynıdır.
+
+## Müşteri hesabı
+
+Odalar, fiyatlar ve kat planı giriş yapmadan görülebilir; **rezervasyon yapmak ve iptal etmek için müşteri hesabı gerekir.**
+
+- Kayıt: ad, soyad, telefon (kullanıcı adı olarak kullanılır, her telefonla tek hesap) ve en az 6 karakterlik şifre.
+- Şifre açık metin olarak değil, kullanıcıya özel rastgele "tuz" eklenmiş SHA-256 özeti olarak `data/kullanicilar.json` dosyasında saklanır.
+- Aynı telefona 3 hatalı şifre denemesinden sonra 30 saniye kilit uygulanır.
+- Bir hesabın aynı anda en fazla 3 aktif rezervasyonu olabilir (`config.HESAP_BASINA_AKTIF_REZ_SINIRI`); tek kişinin bütün odaları tutması engellenir.
+- Müşteri yalnızca kendi rezervasyonlarını "Rezervasyonlarım" bölümünde görür ve iptal edebilir.
+- İlgili kod: `models/kullanici.py`, `core/hesap.py` (HesapServisi), `core/otel.py` (`hesap_ile_rezervasyon_olustur` / `hesap_ile_rezervasyon_iptal`), `ui/musteri_giris.py`. Testler: `python -m test.test_hesap`.
+
 ## Ekip ve görev dağılımı
 
 Arayüz (`ui/` klasörü) yapay zekâ desteğiyle hazırlanacağı için aşağıdaki dağılıma dahil değildir.

@@ -1,6 +1,7 @@
 # Uygulama giriş noktası (Proje Planı Bölüm 6.2).
 # Tüm arayüz ekranlarının paylaşacağı tekil (singleton) servis nesnelerini başlatır.
 
+from core.hesap import HesapServisi
 from core.istatistik import IstatistikServisi
 from core.otel import Otel
 from core.veri_deposu import VeriDeposu
@@ -15,11 +16,12 @@ def main():
     otel = Otel(depo)
     istatistik = IstatistikServisi(otel)
     yetki = YetkiServisi(depo)
+    hesap = HesapServisi(depo)
 
     # 2. Ana pencere bu servislerle başlatılır.
     # Arayüz import'u bilerek try/except içinde değil: ui katmanında bir hata
     # olursa sessizce yutulmasın, hata mesajı ekranda görünsün.
-    app = App(otel=otel, istatistik=istatistik, yetki=yetki)
+    app = App(otel=otel, istatistik=istatistik, yetki=yetki, hesap=hesap)
     app.mainloop()
     return app
 
