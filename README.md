@@ -12,7 +12,7 @@ Harici bir kütüphane gerekmez (Matplotlib yalnızca isteğe bağlı grafikler 
 
 ## Oda görselleri
 
-Müşteri panelindeki oda görselleri `assets/odalar/` klasöründedir (oda tipi başına 4 adet, 400×250 PNG).
+Müşteri panelindeki "Tüm Odalar" sekmesinde bir oda seçilince gösterilen görseller `assets/odalar/` klasöründedir (oda tipi başına 4 adet, 400×250 PNG).
 Görseller Google Gemini (Nano Banana) ile yapay zekâ kullanılarak üretilmiştir.
 Tkinter PNG dosyalarını kendisi açabildiği için Pillow gibi ek bir kütüphane gerekmez.
 

@@ -1,5 +1,8 @@
+import os
 import tkinter as tk
 from tkinter import ttk
+
+import config
 
 # Lüks Butik Otel Tema Renkleri (Royal Gold & Marble uyumlu)
 RENK = {
@@ -79,6 +82,143 @@ def stil_ayarla(root):
         background=RENK["altin"],
         thickness=20,
     )
+
+
+def para_formatla(tutar):
+    """Tutarı Türkçe biçimde yazar: 2700 -> '2.700 ₺', 1234.5 -> '1.234,50 ₺'."""
+    tutar = float(tutar)
+    if tutar.is_integer():
+        metin = f"{int(tutar):,}".replace(",", ".")
+    else:
+        # İngilizce biçimdeki , ve . işaretlerini yer değiştir: 1,234.50 -> 1.234,50
+        metin = f"{tutar:,.2f}".replace(",", "#").replace(".", ",").replace("#", ".")
+    return f"{metin} ₺"
+
+
+def oda_gorsel_yollari(oda_tipi):
+    """Oda tipine ait görsel dosyalarının mutlak yollarını sırayla döndürür.
+
+    Tanımsız bir oda tipi için boş liste döner; dosyanın gerçekten var olup
+    olmadığı burada değil, görsel yüklenirken kontrol edilir.
+    """
+    onek = config.ODA_GORSEL_ONEKLERI.get(oda_tipi)
+    if onek is None:
+        return []
+    return [
+        os.path.join(config.GORSEL_KLASORU, f"{onek}_{sira}.png")
+        for sira in range(1, config.TIP_BASINA_GORSEL + 1)
+    ]
+
+
+class OdaGaleri(tk.Frame):
+    """Seçilen oda tipinin görsellerini ileri/geri butonlarıyla gösteren galeri.
+
+    Görsel dosyası eksik veya bozuksa program çökmez; o görselin yerine
+    "Görsel bulunamadı" yazısı gösterilir.
+    """
+
+    def __init__(self, ebeveyn, genislik=400, yukseklik=250, bg=None, kucult=1):
+        """kucult: 2 verilirse 400x250 görseller 200x125 olarak gösterilir (Pillow gerekmez)."""
+        bg = bg or RENK["beyaz"]
+        super().__init__(ebeveyn, bg=bg)
+        self._kucult = kucult
+
+        # Tkinter, PhotoImage nesnesine Python tarafında referans tutulmazsa
+        # görseli bellekten siler ve ekranda boş alan kalır. Bu yüzden yüklenen
+        # görseller tip bazında bu sözlükte saklanır (aynı dosya tekrar okunmaz).
+        self._onbellek = {}
+        self._gorseller = []
+        self._sira = 0
+
+        # Görsel yokken de alanın boyutu değişmesin diye sabit piksel boyutlu çerçeve
+        cerceve = tk.Frame(
+            self, width=genislik, height=yukseklik, bg=RENK["acik_bg"],
+            highlightthickness=1, highlightbackground=RENK["kenarlik"],
+        )
+        cerceve.pack()
+        cerceve.pack_propagate(False)
+
+        self.gorsel_etiketi = tk.Label(
+            cerceve, bg=RENK["acik_bg"], fg=RENK["ikincil"], font=FONT_KUCUK, wraplength=genislik - 40
+        )
+        self.gorsel_etiketi.pack(fill="both", expand=True)
+
+        gezinme = tk.Frame(self, bg=bg)
+        gezinme.pack(fill="x", pady=(8, 0))
+
+        buton_stili = dict(
+            bg=RENK["panel_bg"], fg="#F8FAFC", activebackground=RENK["kart_koyu"],
+            activeforeground="white", disabledforeground="#64748B",
+            relief=tk.FLAT, padx=12 if kucult == 1 else 6, pady=4 if kucult == 1 else 1,
+            font=("Segoe UI", 9 if kucult == 1 else 8, "bold"), cursor="hand2",
+        )
+        self.geri_buton = tk.Button(gezinme, text="‹ Önceki", command=self.onceki, **buton_stili)
+        self.geri_buton.pack(side="left")
+
+        self.sayac_etiketi = tk.Label(gezinme, text="", bg=bg, fg=RENK["metin"], font=FONT_KUCUK)
+        self.sayac_etiketi.pack(side="left", expand=True)
+
+        self.ileri_buton = tk.Button(gezinme, text="Sonraki ›", command=self.sonraki, **buton_stili)
+        self.ileri_buton.pack(side="right")
+
+        self.temizle()
+
+    def _gorsel_yukle(self, yol):
+        """PNG dosyasını PhotoImage olarak yükler; dosya yoksa veya bozuksa None döner."""
+        try:
+            gorsel = tk.PhotoImage(file=yol)
+        except tk.TclError:
+            return None
+        # subsample(n): her n pikselden birini alarak görseli n kat küçültür
+        return gorsel.subsample(self._kucult) if self._kucult > 1 else gorsel
+
+    def goster(self, oda_tipi):
+        """Verilen oda tipinin görsellerini yükler ve ilk görseli gösterir."""
+        if oda_tipi not in self._onbellek:
+            self._onbellek[oda_tipi] = [
+                self._gorsel_yukle(yol) for yol in oda_gorsel_yollari(oda_tipi)
+            ]
+        self._gorseller = self._onbellek[oda_tipi]
+        self._sira = 0
+        self._ciz()
+
+    def temizle(self, mesaj="Görselini görmek için listeden bir oda seçin."):
+        """Galeriyi boşaltır ve yerine bilgilendirme yazısı gösterir."""
+        self._gorseller = []
+        self._sira = 0
+        self.gorsel_etiketi.config(image="", text=mesaj)
+        self.sayac_etiketi.config(text="")
+        self.geri_buton.config(state=tk.DISABLED)
+        self.ileri_buton.config(state=tk.DISABLED)
+
+    def _ciz(self):
+        """Sıradaki görseli, sayaç yazısını ve butonların durumunu günceller."""
+        if not self._gorseller:
+            self.temizle("Bu oda tipi için görsel tanımlı değil.")
+            return
+
+        gorsel = self._gorseller[self._sira]
+        if gorsel is None:
+            self.gorsel_etiketi.config(image="", text="Görsel bulunamadı.")
+        else:
+            self.gorsel_etiketi.config(image=gorsel, text="")
+
+        self.sayac_etiketi.config(text=f"{self._sira + 1} / {len(self._gorseller)}")
+        durum = tk.NORMAL if len(self._gorseller) > 1 else tk.DISABLED
+        self.geri_buton.config(state=durum)
+        self.ileri_buton.config(state=durum)
+
+    def sonraki(self):
+        """Sonraki görsele geçer; sondaysa başa döner."""
+        if self._gorseller:
+            self._sira = (self._sira + 1) % len(self._gorseller)
+            self._ciz()
+
+    def onceki(self):
+        """Önceki görsele geçer; baştaysa sona döner."""
+        if self._gorseller:
+            self._sira = (self._sira - 1) % len(self._gorseller)
+            self._ciz()
 
 
 class Sayfa(tk.Frame):

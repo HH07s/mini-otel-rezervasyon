@@ -4,7 +4,7 @@ from tkinter import messagebox
 import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import RENK, Sayfa, Tablo, form_alani
+from ui.ortak import RENK, Sayfa, Tablo, form_alani, para_formatla
 
 
 class RezervasyonYonetimiSayfasi(Sayfa):
@@ -332,7 +332,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self.fis_deger_etiketleri["cikis"].config(text=rez.cikis.strftime(config.EKRAN_TARIH_FORMATI))
         self.fis_deger_etiketleri["sure"].config(text=f"{rez.gece} Gece  •  {rez.kisi} Kişi")
         self.fis_deger_etiketleri["olusturma"].config(text=rez.olusturma or "-")
-        self.fis_toplam_lbl.config(text=f"{rez.toplam:,} ₺")
+        self.fis_toplam_lbl.config(text=para_formatla(rez.toplam))
 
         if not self.fis_paneli.winfo_manager():
             sayfa_w = self.winfo_width()
@@ -415,7 +415,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
                 return
             messagebox.showinfo(
                 "Güncellendi",
-                f"{guncel.no} güncellendi.\nYeni Toplam: {guncel.toplam:,} ₺ ({guncel.gece} gece)",
+                f"{guncel.no} güncellendi.\nYeni Toplam: {para_formatla(guncel.toplam)} ({guncel.gece} gece)",
                 parent=pencere,
             )
             pencere.destroy()
@@ -460,7 +460,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
                     r.giris.strftime(config.EKRAN_TARIH_FORMATI),
                     r.cikis.strftime(config.EKRAN_TARIH_FORMATI),
                     r.kisi,
-                    f"{r.toplam:,} ₺",
+                    para_formatla(r.toplam),
                     r.durum,
                 ),
             )

@@ -8,7 +8,7 @@ from core.hatalar import OtelHatasi
 from models.musteri import Musteri
 from ui.chatbot_panel import ChatbotPanel
 from ui.galeri import GaleriCarousel, HeroBanner
-from ui.ortak import RENK, Sayfa, Tablo
+from ui.ortak import RENK, OdaGaleri, Sayfa, Tablo, para_formatla
 from ui.sahne3d import HotelViewport3D
 
 
@@ -223,7 +223,7 @@ class MusteriPaneli(Sayfa):
         self.kisi_spin = tk.Spinbox(
             kriter_kutu,
             from_=1,
-            to=6,
+            to=self._en_buyuk_kapasite(),
             textvariable=self.kisi_var,
             font=("Segoe UI", 10),
             relief=tk.SOLID,
@@ -310,6 +310,9 @@ class MusteriPaneli(Sayfa):
             relief=tk.SOLID,
         )
         self.ozet_kart.pack(fill=tk.X, pady=(6, 12))
+
+        # Seçilen odanın fotoğrafları (küçük boy). Oda seçilene kadar gizli.
+        self.ozet_galeri = OdaGaleri(self.ozet_kart, genislik=200, yukseklik=125, bg="#FAF8F5", kucult=2)
 
         self.secim_durum_lbl = tk.Label(
             self.ozet_kart,
@@ -484,18 +487,51 @@ class MusteriPaneli(Sayfa):
         self.tip_combo.pack(side=tk.LEFT)
         self.tip_combo.bind("<<ComboboxSelected>>", lambda _e: self._oda_tablosunu_doldur())
 
+        # Solda oda tablosu, sağda seçilen odanın görsel galerisi ve bilgileri
+        govde = tk.Frame(frame, bg=RENK["beyaz"])
+        govde.pack(fill=tk.BOTH, expand=True)
+
+        # Galeri önce yerleştirilir: pencere küçülünce sabit boyutlu galeri değil, tablo daralır
+        detay_kart = tk.LabelFrame(
+            govde,
+            text=" Oda Görselleri ",
+            bg="#FAF8F5",
+            fg=RENK["metin"],
+            font=("Segoe UI", 9, "bold"),
+            padx=12,
+            pady=10,
+            bd=1,
+            relief=tk.SOLID,
+        )
+        detay_kart.pack(side=tk.RIGHT, fill=tk.Y, padx=(16, 0))
+
+        self.oda_galeri = OdaGaleri(detay_kart, bg="#FAF8F5")
+        self.oda_galeri.pack()
+
+        self.oda_bilgi_lbl = tk.Label(
+            detay_kart,
+            text="",
+            bg="#FAF8F5",
+            fg=RENK["metin"],
+            font=("Segoe UI", 10, "bold"),
+            justify=tk.LEFT,
+            anchor="w",
+        )
+        self.oda_bilgi_lbl.pack(fill=tk.X, pady=(10, 0))
+
         self.oda_tablo = Tablo(
-            frame,
+            govde,
             sutunlar=[
                 ("no", "Oda No"),
                 ("tip", "Oda Tipi"),
                 ("kapasite", "Kapasite"),
                 ("fiyat", "Gecelik Fiyat"),
             ],
-            genislikler=[90, 220, 110, 140],
+            genislikler=[70, 130, 90, 110],
             yukseklik=12,
         )
-        self.oda_tablo.pack(fill=tk.BOTH, expand=True)
+        self.oda_tablo.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.oda_tablo.tree.bind("<<TreeviewSelect>>", lambda _e: self._tablodan_oda_secildi())
 
         return frame
 
@@ -643,6 +679,7 @@ class MusteriPaneli(Sayfa):
 
         if self.btn_oda_degistir.winfo_manager():
             self.btn_oda_degistir.pack_forget()
+        self._ozet_galeriyi_gizle()
 
         if not self.kat_plani_cekmece.winfo_manager():
             self.kat_plani_cekmece.pack(fill=tk.X, pady=(0, 10), before=self.ozet_kart)
@@ -697,12 +734,25 @@ class MusteriPaneli(Sayfa):
             text=(
                 f"Seçili Oda: {onizleme['oda_no']} ({onizleme['oda_tipi']})  •  "
                 f"{oda.kapasite} Kişi  •  {onizleme['gece']} Gece\n"
-                f"Gecelik: {onizleme['gecelik_fiyat']:,} ₺  •  Toplam Tutar: {onizleme['toplam']:,} ₺"
+                f"Gecelik: {para_formatla(onizleme['gecelik_fiyat'])}  •  Toplam Tutar: {para_formatla(onizleme['toplam'])}"
             ),
             fg=RENK["metin"],
         )
         if not self.btn_oda_degistir.winfo_manager():
             self.btn_oda_degistir.pack(side=tk.RIGHT, padx=(10, 0))
+        self._ozet_galeriyi_goster(oda)
+
+    def _ozet_galeriyi_goster(self, oda):
+        """Seçilen odanın fotoğraflarını ücret özetinin solunda gösterir."""
+        self.ozet_galeri.goster(oda.tip)
+        if not self.ozet_galeri.winfo_manager():
+            self.ozet_galeri.pack(side=tk.LEFT, padx=(0, 16), before=self.secim_durum_lbl)
+        self.after_idle(self._on_icerik_configure)
+
+    def _ozet_galeriyi_gizle(self):
+        if self.ozet_galeri.winfo_manager():
+            self.ozet_galeri.pack_forget()
+            self.after_idle(self._on_icerik_configure)
 
     def _rezervasyon_tamamla(self):
         if self.secili_oda is None:
@@ -728,7 +778,7 @@ class MusteriPaneli(Sayfa):
             f"Oda: {onizleme['oda_no']} - {onizleme['oda_tipi']}\n"
             f"Tarihler: {giris.strftime(config.EKRAN_TARIH_FORMATI)} → {cikis.strftime(config.EKRAN_TARIH_FORMATI)} ({onizleme['gece']} gece)\n"
             f"Kişi: {kisi}\n"
-            f"Toplam Tutar: {onizleme['toplam']:,} ₺\n\n"
+            f"Toplam Tutar: {para_formatla(onizleme['toplam'])}\n\n"
             "Rezervasyonu onaylıyor musunuz?",
         )
         if not onay:
@@ -746,7 +796,7 @@ class MusteriPaneli(Sayfa):
             f"Rezervasyonunuz başarıyla kaydedildi!\n\n"
             f"Rezervasyon No: {rez.no}\n"
             f"Oda: {rez.oda_no}\n"
-            f"Toplam Ücret: {rez.toplam:,} ₺\n\n"
+            f"Toplam Ücret: {para_formatla(rez.toplam)}\n\n"
             "Sorgulama ve iptal işlemleri için rezervasyon numaranızı saklayın.",
         )
 
@@ -756,6 +806,7 @@ class MusteriPaneli(Sayfa):
         self.secili_oda = None
         if self.btn_oda_degistir.winfo_manager():
             self.btn_oda_degistir.pack_forget()
+        self._ozet_galeriyi_gizle()
         self.secim_durum_lbl.config(
             text=f"Son rezervasyon ({rez.no}) kaydedildi. Yeni oda seçimi yapabilirsiniz.",
             fg="#065F46",
@@ -784,7 +835,7 @@ class MusteriPaneli(Sayfa):
                 f"Oda: {rez.oda_no}   •   Kişi: {rez.kisi}\n"
                 f"Giriş: {rez.giris.strftime(config.EKRAN_TARIH_FORMATI)}  →  "
                 f"Çıkış: {rez.cikis.strftime(config.EKRAN_TARIH_FORMATI)} ({rez.gece} gece)\n"
-                f"Toplam Tutar: {rez.toplam:,} ₺"
+                f"Toplam Tutar: {para_formatla(rez.toplam)}"
             ),
             fg=RENK["metin"],
         )
@@ -813,10 +864,45 @@ class MusteriPaneli(Sayfa):
         tip = self.tip_var.get()
         odalar = self.app.otel.odalari_getir(None if tip == "Tümü" else tip)
         satirlar = [
-            (oda.no, (oda.no, oda.tip, f"{oda.kapasite} Kişi", f"{oda.fiyat:,} ₺"))
+            (oda.no, (oda.no, oda.tip, f"{oda.kapasite} Kişi", para_formatla(oda.fiyat)))
             for oda in sorted(odalar, key=lambda o: o.no)
         ]
+        iidler = [str(iid) for iid, _ in satirlar]
+
+        # Liste yenilenince seçim kaybolmasın: önceki oda hâlâ listedeyse onu,
+        # değilse ilk odayı seçeriz (galeri boş kalmasın diye).
+        onceki_secim = self.oda_tablo.secili_id()
         self.oda_tablo.doldur(satirlar)
+
+        if not iidler:
+            self.oda_galeri.temizle("Bu filtreye uygun oda bulunamadı.")
+            self.oda_bilgi_lbl.config(text="")
+            return
+        secilecek = onceki_secim if onceki_secim in iidler else iidler[0]
+        self.oda_tablo.tree.selection_set(secilecek)
+        self.oda_tablo.tree.see(secilecek)
+        self._tablodan_oda_secildi()
+
+    def _tablodan_oda_secildi(self):
+        """Tüm Odalar tablosunda seçilen odanın görsellerini ve bilgilerini gösterir."""
+        secili_no = self.oda_tablo.secili_id()
+        if secili_no is None:
+            return
+        try:
+            oda = self.app.otel.oda_bul(secili_no)
+        except OtelHatasi:
+            self.oda_galeri.temizle()
+            self.oda_bilgi_lbl.config(text="")
+            return
+
+        self.oda_galeri.goster(oda.tip)
+        self.oda_bilgi_lbl.config(
+            text=(
+                f"Oda {oda.no} - {oda.tip}\n"
+                f"Kapasite: {oda.kapasite} kişi\n"
+                f"Gecelik Fiyat: {para_formatla(oda.fiyat)}"
+            )
+        )
 
     # ------------------------------------------------------------------
     # Yapay Zekâ Asistanı Çekmece Kontrolü
@@ -893,7 +979,13 @@ class MusteriPaneli(Sayfa):
         if event.widget is self:
             self.gizlendi()
 
+    def _en_buyuk_kapasite(self):
+        """Kişi sayısı kutusunun üst sınırı: oteldeki en büyük odanın kapasitesi."""
+        return max((oda.kapasite for oda in self.app.otel.odalari_getir()), default=1)
+
     def yenile(self):
+        # Admin oda ekleyip silmiş olabilir; kişi sınırını güncel kapasiteye göre ayarla
+        self.kisi_spin.config(to=self._en_buyuk_kapasite())
         self.hero.baslat()
         self.galeri.baslat()
         if self._cekmece_acik:
