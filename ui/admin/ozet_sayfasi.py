@@ -5,7 +5,17 @@ from tkinter import messagebox
 import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import RENK, Sayfa, kart_olustur, para_formatla
+from ui.ortak import (
+    FONT_KUCUK,
+    FONT_KUCUK_KALIN,
+    FONT_SAYFA_BASLIK,
+    RENK,
+    Sayfa,
+    buton_olustur,
+    girdi_olustur,
+    kart_olustur,
+    para_formatla,
+)
 
 
 class OzetSayfasi(Sayfa):
@@ -17,52 +27,66 @@ class OzetSayfasi(Sayfa):
         self._build_ui()
 
     def _build_ui(self):
-        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=16)
-        ust.pack(fill=tk.X)
+        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=28)
+        ust.pack(fill=tk.X, pady=(22, 14))
+
+        sol_baslik = tk.Frame(ust, bg=RENK["acik_bg"])
+        sol_baslik.pack(side=tk.LEFT)
 
         tk.Label(
-            ust,
+            sol_baslik,
             text="Genel Otel Özeti",
             bg=RENK["acik_bg"],
             fg=RENK["metin"],
-            font=("Segoe UI", 15, "bold"),
-        ).pack(side=tk.LEFT)
+            font=FONT_SAYFA_BASLIK,
+            anchor="w",
+        ).pack(anchor="w")
+
+        tk.Label(
+            sol_baslik,
+            text="Seçilen tarihe göre güncel oda, misafir ve gelir göstergeleri",
+            bg=RENK["acik_bg"],
+            fg=RENK["ikincil"],
+            font=FONT_KUCUK,
+            anchor="w",
+        ).pack(anchor="w", pady=(2, 0))
 
         sag = tk.Frame(ust, bg=RENK["acik_bg"])
-        sag.pack(side=tk.RIGHT)
+        sag.pack(side=tk.RIGHT, anchor="s")
 
-        tk.Label(sag, text="Tarih (GG.AA.YYYY):", bg=RENK["acik_bg"], fg=RENK["metin"], font=("Segoe UI", 9, "bold")).pack(
-            side=tk.LEFT, padx=(0, 6)
-        )
-        self.tarih_entry = tk.Entry(sag, width=14, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
+        tk.Label(
+            sag,
+            text="Tarih (GG.AA.YYYY):",
+            bg=RENK["acik_bg"],
+            fg=RENK["ikincil"],
+            font=FONT_KUCUK_KALIN,
+        ).pack(side=tk.LEFT, padx=(0, 8))
+
+        self.tarih_entry = girdi_olustur(sag, width=13)
         self.tarih_entry.insert(0, date.today().strftime(config.EKRAN_TARIH_FORMATI))
-        self.tarih_entry.pack(side=tk.LEFT, ipady=3, padx=(0, 6))
+        self.tarih_entry.pack(side=tk.LEFT, ipady=5, padx=(0, 8))
         self.tarih_entry.bind("<Return>", lambda _e: self.yenile())
 
-        tk.Button(
+        buton_olustur(
             sag,
             text="Güncelle",
             command=self.yenile,
-            bg=RENK["panel_bg"],
-            fg="white",
-            relief=tk.FLAT,
-            padx=12,
-            pady=5,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
+            stil="birincil",
+            padx=14,
+            pady=6,
         ).pack(side=tk.LEFT)
 
-        izgara = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=8)
+        izgara = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=6)
         izgara.pack(fill=tk.BOTH, expand=True)
 
         kart_tanimlari = [
-            ("toplam_oda", "Toplam Oda", RENK["panel_bg"]),
+            ("toplam_oda", "Toplam Oda", RENK["marka"]),
             ("dolu_oda", "Dolu Oda", RENK["dolu"]),
             ("bos_oda", "Boş Oda", RENK["musait"]),
-            ("doluluk_orani", "Doluluk Oranı", RENK["altin"]),
-            ("aktif_rezervasyon", "Aktif Rezervasyon", RENK["mavi"]),
-            ("toplam_musteri", "Tekil Müşteri", RENK["mor"]),
-            ("toplam_gelir", "Toplam Aktif Gelir", "#0F766E"),
+            ("doluluk_orani", "Doluluk Oranı", RENK["bronz"]),
+            ("aktif_rezervasyon", "Aktif Rezervasyon", RENK["marka_yumusak"]),
+            ("toplam_musteri", "Tekil Müşteri", RENK["panel_bg"]),
+            ("toplam_gelir", "Toplam Aktif Gelir", RENK["marka"]),
         ]
 
         for idx, (anahtar, baslik, renk) in enumerate(kart_tanimlari):

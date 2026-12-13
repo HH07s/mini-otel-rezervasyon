@@ -4,7 +4,20 @@ from tkinter import messagebox, ttk
 import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import RENK, Sayfa, Tablo, form_alani, para_formatla
+from ui.ortak import (
+    FONT_BASLIK,
+    FONT_KUCUK,
+    FONT_KUCUK_KALIN,
+    FONT_NORMAL,
+    FONT_SAYFA_BASLIK,
+    RENK,
+    Sayfa,
+    Tablo,
+    buton_olustur,
+    form_alani,
+    kart_cerceve,
+    para_formatla,
+)
 
 
 class OdaYonetimiSayfasi(Sayfa):
@@ -15,18 +28,29 @@ class OdaYonetimiSayfasi(Sayfa):
         self._build_ui()
 
     def _build_ui(self):
-        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=14)
-        ust.pack(fill=tk.X)
+        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=28)
+        ust.pack(fill=tk.X, pady=(22, 14))
+
         tk.Label(
             ust,
             text="Oda Yönetimi",
             bg=RENK["acik_bg"],
             fg=RENK["metin"],
-            font=("Segoe UI", 15, "bold"),
-        ).pack(side=tk.LEFT)
+            font=FONT_SAYFA_BASLIK,
+            anchor="w",
+        ).pack(anchor="w")
 
-        govde = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=6)
-        govde.pack(fill=tk.BOTH, expand=True)
+        tk.Label(
+            ust,
+            text="Oda ekleme, kapasite ve gecelik fiyat güncelleme işlemleri",
+            bg=RENK["acik_bg"],
+            fg=RENK["ikincil"],
+            font=FONT_KUCUK,
+            anchor="w",
+        ).pack(anchor="w", pady=(2, 0))
+
+        govde = tk.Frame(self, bg=RENK["acik_bg"], padx=28)
+        govde.pack(fill=tk.BOTH, expand=True, pady=(0, 22))
 
         # Sol tablo
         self.tablo = Tablo(
@@ -40,19 +64,11 @@ class OdaYonetimiSayfasi(Sayfa):
             genislikler=[80, 150, 80, 110],
             yukseklik=16,
         )
-        self.tablo.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 14))
+        self.tablo.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 18))
         self.tablo.secim_bagla(self._satir_secildi)
 
         # Sağ form kartı
-        form_kart = tk.Frame(
-            govde,
-            width=320,
-            bg=RENK["beyaz"],
-            highlightbackground=RENK["kenarlik"],
-            highlightthickness=1,
-            padx=16,
-            pady=16,
-        )
+        form_kart = kart_cerceve(govde, padx=22, pady=20, width=330)
         form_kart.pack(side=tk.RIGHT, fill=tk.Y)
         form_kart.pack_propagate(False)
 
@@ -61,79 +77,70 @@ class OdaYonetimiSayfasi(Sayfa):
             text="Oda Bilgileri",
             bg=RENK["beyaz"],
             fg=RENK["metin"],
-            font=("Segoe UI", 12, "bold"),
+            font=FONT_BASLIK,
             anchor="w",
-        ).pack(fill=tk.X, pady=(0, 12))
+        ).pack(fill=tk.X, pady=(0, 14))
 
         form = tk.Frame(form_kart, bg=RENK["beyaz"])
         form.pack(fill=tk.X)
 
         self.no_entry = form_alani(form, "Oda No:", 0, bg=RENK["beyaz"])
 
-        tk.Label(form, text="Oda Tipi:", bg=RENK["beyaz"], fg=RENK["metin"], font=("Segoe UI", 9), anchor="w").grid(
-            row=1, column=0, sticky="w", padx=(0, 8), pady=4
-        )
+        tk.Label(
+            form,
+            text="Oda Tipi:",
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            font=FONT_KUCUK_KALIN,
+            anchor="w",
+        ).grid(row=1, column=0, sticky="w", padx=(0, 10), pady=5)
         self.tip_var = tk.StringVar(value=config.ODA_TIPLERI[0])
         self.tip_combo = ttk.Combobox(
             form,
             textvariable=self.tip_var,
             values=list(config.ODA_TIPLERI),
             state="readonly",
+            font=FONT_NORMAL,
         )
-        self.tip_combo.grid(row=1, column=1, sticky="ew", pady=4)
+        self.tip_combo.grid(row=1, column=1, sticky="ew", pady=5)
 
         self.kapasite_entry = form_alani(form, "Kapasite:", 2, bg=RENK["beyaz"])
         self.fiyat_entry = form_alani(form, "Fiyat (₺):", 3, bg=RENK["beyaz"])
 
         btn_kutu = tk.Frame(form_kart, bg=RENK["beyaz"])
-        btn_kutu.pack(fill=tk.X, pady=(16, 0))
+        btn_kutu.pack(fill=tk.X, pady=(18, 0))
 
-        tk.Button(
+        buton_olustur(
             btn_kutu,
-            text="+ Yeni Oda Ekle",
+            text="Yeni Oda Ekle",
             command=self._oda_ekle,
-            bg="#0F766E",
-            fg="white",
-            relief=tk.FLAT,
+            stil="birincil",
             pady=8,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
         ).pack(fill=tk.X, pady=3)
 
-        tk.Button(
+        buton_olustur(
             btn_kutu,
-            text="✎ Seçili Odayı Güncelle",
+            text="Seçili Odayı Güncelle",
             command=self._oda_guncelle,
-            bg=RENK["mavi"],
-            fg="white",
-            relief=tk.FLAT,
+            stil="koyu",
             pady=8,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
         ).pack(fill=tk.X, pady=3)
 
-        tk.Button(
+        buton_olustur(
             btn_kutu,
-            text="🗑 Seçili Odayı Sil",
+            text="Seçili Odayı Sil",
             command=self._oda_sil,
-            bg=RENK["dolu"],
-            fg="white",
-            relief=tk.FLAT,
+            stil="tehlike_acik",
             pady=8,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
         ).pack(fill=tk.X, pady=3)
 
-        tk.Button(
+        buton_olustur(
             btn_kutu,
             text="Formu Temizle",
             command=self._form_temizle,
-            bg="#E2E8F0",
-            fg=RENK["metin"],
-            relief=tk.FLAT,
-            pady=6,
-            font=("Segoe UI", 9),
-            cursor="hand2",
+            stil="ikincil",
+            pady=7,
+            font=FONT_KUCUK,
         ).pack(fill=tk.X, pady=(8, 0))
 
     def _satir_secildi(self):

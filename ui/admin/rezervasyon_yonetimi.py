@@ -4,7 +4,21 @@ from tkinter import messagebox
 import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
-from ui.ortak import RENK, Sayfa, Tablo, form_alani, para_formatla
+from ui.ortak import (
+    FONT_ALT_BASLIK,
+    FONT_ETIKET,
+    FONT_KUCUK,
+    FONT_KUCUK_KALIN,
+    FONT_SAYFA_BASLIK,
+    RENK,
+    Sayfa,
+    Tablo,
+    buton_olustur,
+    form_alani,
+    girdi_olustur,
+    hover_bagla,
+    para_formatla,
+)
 
 
 class RezervasyonYonetimiSayfasi(Sayfa):
@@ -21,39 +35,47 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self._build_receipt_overlay()
 
     def _build_ui(self):
-        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=14)
-        ust.pack(fill=tk.X)
+        ust = tk.Frame(self, bg=RENK["acik_bg"])
+        ust.pack(fill=tk.X, padx=28, pady=(22, 14))
+
+        baslik_kutu = tk.Frame(ust, bg=RENK["acik_bg"])
+        baslik_kutu.pack(side=tk.LEFT)
 
         tk.Label(
-            ust,
+            baslik_kutu,
             text="Rezervasyon Yönetimi",
             bg=RENK["acik_bg"],
             fg=RENK["metin"],
-            font=("Segoe UI", 15, "bold"),
-        ).pack(side=tk.LEFT)
+            font=FONT_SAYFA_BASLIK,
+            anchor="w",
+        ).pack(anchor="w")
+        tk.Label(
+            baslik_kutu,
+            text="Tüm rezervasyonları arayın, fiş detayını inceleyin veya güncelleyin",
+            bg=RENK["acik_bg"],
+            fg=RENK["ikincil"],
+            font=FONT_KUCUK,
+            anchor="w",
+        ).pack(anchor="w", pady=(2, 0))
 
         ara_kutu = tk.Frame(ust, bg=RENK["acik_bg"])
         ara_kutu.pack(side=tk.RIGHT)
 
-        self.ara_entry = tk.Entry(ara_kutu, width=26, font=("Segoe UI", 10), relief=tk.SOLID, bd=1)
-        self.ara_entry.pack(side=tk.LEFT, ipady=3, padx=(0, 6))
+        self.ara_entry = girdi_olustur(ara_kutu, width=26)
+        self.ara_entry.pack(side=tk.LEFT, ipady=5, padx=(0, 8))
         self.ara_entry.bind("<KeyRelease>", lambda _e: self._ara())
 
-        tk.Button(
+        buton_olustur(
             ara_kutu,
             text="Ara",
             command=self._ara,
-            bg=RENK["panel_bg"],
-            fg="white",
-            relief=tk.FLAT,
-            padx=12,
-            pady=5,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
+            stil="birincil",
+            padx=14,
+            pady=6,
         ).pack(side=tk.LEFT)
 
-        govde = tk.Frame(self, bg=RENK["acik_bg"], padx=20)
-        govde.pack(fill=tk.BOTH, expand=True)
+        govde = tk.Frame(self, bg=RENK["acik_bg"])
+        govde.pack(fill=tk.BOTH, expand=True, padx=28)
 
         self.tablo = Tablo(
             govde,
@@ -73,46 +95,34 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self.tablo.pack(fill=tk.BOTH, expand=True)
         self.tablo.tree.bind("<Double-1>", lambda _e: self._detay_goster())
 
-        alt = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=12)
-        alt.pack(fill=tk.X)
+        alt = tk.Frame(self, bg=RENK["acik_bg"])
+        alt.pack(fill=tk.X, padx=28, pady=16)
 
-        tk.Button(
+        buton_olustur(
             alt,
-            text="🧾 Fiş / Detay Göster",
+            text="Fiş / Detay Göster",
             command=self._detay_goster,
-            bg=RENK["panel_bg"],
-            fg="white",
-            relief=tk.FLAT,
+            stil="ikincil",
             padx=14,
-            pady=7,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
+            pady=8,
         ).pack(side=tk.LEFT, padx=(0, 8))
 
-        tk.Button(
+        buton_olustur(
             alt,
-            text="✎ Rezervasyonu Güncelle",
+            text="Rezervasyonu Güncelle",
             command=self._guncelle_penceresi,
-            bg=RENK["mavi"],
-            fg="white",
-            relief=tk.FLAT,
+            stil="birincil",
             padx=14,
-            pady=7,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
+            pady=8,
         ).pack(side=tk.LEFT, padx=(0, 8))
 
-        tk.Button(
+        buton_olustur(
             alt,
-            text="❌ Rezervasyonu İptal Et",
+            text="Rezervasyonu İptal Et",
             command=self._iptal_et,
-            bg=RENK["dolu"],
-            fg="white",
-            relief=tk.FLAT,
+            stil="tehlike_acik",
             padx=14,
-            pady=7,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
+            pady=8,
         ).pack(side=tk.LEFT)
 
     # ------------------------------------------------------------------
@@ -121,85 +131,82 @@ class RezervasyonYonetimiSayfasi(Sayfa):
     def _build_receipt_overlay(self):
         self.fis_paneli = tk.Frame(
             self,
-            width=340,
-            bg="#FFFDF9",
-            highlightbackground=RENK["altin"],
-            highlightthickness=2,
+            width=350,
+            bg=RENK["beyaz"],
+            highlightbackground=RENK["kenarlik_koyu"],
+            highlightthickness=1,
         )
 
         # Sürüklenebilir başlık çubuğu
-        self.fis_baslik_bar = tk.Frame(self.fis_paneli, bg=RENK["koyu_bg"], padx=10, pady=8, cursor="fleur")
+        self.fis_baslik_bar = tk.Frame(self.fis_paneli, bg=RENK["marka"], padx=14, pady=10, cursor="fleur")
         self.fis_baslik_bar.pack(fill=tk.X)
 
         self.fis_baslik_lbl = tk.Label(
             self.fis_baslik_bar,
             text="✦ REZERVASYON FİŞİ",
-            bg=RENK["koyu_bg"],
-            fg=RENK["altin_parlak"],
-            font=("Segoe UI", 9, "bold"),
+            bg=RENK["marka"],
+            fg="#FFFFFF",
+            font=FONT_KUCUK_KALIN,
             cursor="fleur",
         )
         self.fis_baslik_lbl.pack(side=tk.LEFT)
 
-        tk.Button(
+        kapat_btn = tk.Button(
             self.fis_baslik_bar,
             text="✕",
             command=self._fisi_kapat,
-            bg=RENK["koyu_bg"],
-            fg="#CBD5E1",
-            activebackground="#334155",
-            activeforeground="white",
+            bg=RENK["marka"],
+            fg="#E5E7EB",
+            activebackground=RENK["marka_hover"],
+            activeforeground="#FFFFFF",
             relief=tk.FLAT,
+            bd=0,
             padx=6,
             pady=0,
-            font=("Segoe UI", 9, "bold"),
+            font=FONT_KUCUK_KALIN,
             cursor="hand2",
-        ).pack(side=tk.RIGHT)
+        )
+        kapat_btn.pack(side=tk.RIGHT)
+        hover_bagla(kapat_btn, RENK["marka"], RENK["marka_hover"], normal_fg="#E5E7EB", hover_fg="#FFFFFF")
 
         for w in (self.fis_baslik_bar, self.fis_baslik_lbl):
             w.bind("<ButtonPress-1>", self._fis_surukle_basla)
             w.bind("<B1-Motion>", self._fis_surukle_hareket)
 
         # Fiş gövdesi
-        govde = tk.Frame(self.fis_paneli, bg="#FFFDF9", padx=16, pady=12)
+        govde = tk.Frame(self.fis_paneli, bg=RENK["beyaz"], padx=18, pady=14)
         govde.pack(fill=tk.BOTH, expand=True)
 
         tk.Label(
             govde,
-            text="GRAND HORIZON HOTEL",
-            bg="#FFFDF9",
+            text="GRAND HORIZON RESORT & SPA",
+            bg=RENK["beyaz"],
             fg=RENK["metin"],
-            font=("Segoe UI", 11, "bold"),
+            font=FONT_ALT_BASLIK,
         ).pack()
         tk.Label(
             govde,
             text="Resmi Rezervasyon & Konaklama Fişi",
-            bg="#FFFDF9",
+            bg=RENK["beyaz"],
             fg=RENK["ikincil"],
-            font=("Segoe UI", 8),
-        ).pack(pady=(0, 6))
+            font=FONT_ETIKET,
+        ).pack(pady=(2, 8))
 
         self.fis_durum_lbl = tk.Label(
             govde,
             text="● AKTİF",
             bg=RENK["musait_bg"],
-            fg="#065F46",
-            font=("Segoe UI", 8, "bold"),
+            fg=RENK["musait"],
+            font=FONT_ETIKET,
             padx=10,
             pady=3,
         )
-        self.fis_durum_lbl.pack(pady=(0, 8))
+        self.fis_durum_lbl.pack(pady=(0, 10))
 
-        tk.Label(
-            govde,
-            text="------------------------------------------",
-            bg="#FFFDF9",
-            fg="#CBD5E1",
-            font=("Consolas", 9),
-        ).pack(fill=tk.X)
+        tk.Frame(govde, bg=RENK["kenarlik"], height=1).pack(fill=tk.X)
 
-        self.fis_alanlar_frame = tk.Frame(govde, bg="#FFFDF9")
-        self.fis_alanlar_frame.pack(fill=tk.X, pady=6)
+        self.fis_alanlar_frame = tk.Frame(govde, bg=RENK["beyaz"])
+        self.fis_alanlar_frame.pack(fill=tk.X, pady=8)
         self.fis_alanlar_frame.grid_columnconfigure(1, weight=1)
 
         self.fis_deger_etiketleri = {}
@@ -217,76 +224,62 @@ class RezervasyonYonetimiSayfasi(Sayfa):
             tk.Label(
                 self.fis_alanlar_frame,
                 text=baslik,
-                bg="#FFFDF9",
+                bg=RENK["beyaz"],
                 fg=RENK["ikincil"],
-                font=("Segoe UI", 9),
+                font=FONT_KUCUK,
                 anchor="w",
-            ).grid(row=idx, column=0, sticky="w", pady=2)
+            ).grid(row=idx, column=0, sticky="w", pady=3)
 
             deger_lbl = tk.Label(
                 self.fis_alanlar_frame,
                 text="-",
-                bg="#FFFDF9",
+                bg=RENK["beyaz"],
                 fg=RENK["metin"],
-                font=("Segoe UI", 9, "bold"),
+                font=FONT_KUCUK_KALIN,
                 anchor="e",
             )
-            deger_lbl.grid(row=idx, column=1, sticky="e", pady=2)
+            deger_lbl.grid(row=idx, column=1, sticky="e", pady=3)
             self.fis_deger_etiketleri[anahtar] = deger_lbl
 
-        tk.Label(
-            govde,
-            text="------------------------------------------",
-            bg="#FFFDF9",
-            fg="#CBD5E1",
-            font=("Consolas", 9),
-        ).pack(fill=tk.X)
+        tk.Frame(govde, bg=RENK["kenarlik"], height=1).pack(fill=tk.X)
 
-        toplam_satir = tk.Frame(govde, bg="#F8F3E8", padx=10, pady=8)
-        toplam_satir.pack(fill=tk.X, pady=(6, 10))
+        toplam_satir = tk.Frame(govde, bg=RENK["bronz_bg"], padx=12, pady=10)
+        toplam_satir.pack(fill=tk.X, pady=(10, 12))
         tk.Label(
             toplam_satir,
             text="TOPLAM TUTAR",
-            bg="#F8F3E8",
+            bg=RENK["bronz_bg"],
             fg=RENK["metin"],
-            font=("Segoe UI", 9, "bold"),
+            font=FONT_KUCUK_KALIN,
         ).pack(side=tk.LEFT)
         self.fis_toplam_lbl = tk.Label(
             toplam_satir,
             text="0 ₺",
-            bg="#F8F3E8",
-            fg="#0F766E",
+            bg=RENK["bronz_bg"],
+            fg=RENK["marka"],
             font=("Segoe UI", 12, "bold"),
         )
         self.fis_toplam_lbl.pack(side=tk.RIGHT)
 
-        alt_btnler = tk.Frame(govde, bg="#FFFDF9")
+        alt_btnler = tk.Frame(govde, bg=RENK["beyaz"])
         alt_btnler.pack(fill=tk.X)
 
-        self.fis_guncelle_btn = tk.Button(
+        self.fis_guncelle_btn = buton_olustur(
             alt_btnler,
-            text="✎ Güncelle",
+            text="Güncelle",
             command=self._fisten_guncelle,
-            bg=RENK["mavi"],
-            fg="white",
-            relief=tk.FLAT,
-            pady=6,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
+            stil="birincil",
+            pady=7,
         )
-        self.fis_guncelle_btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 4))
+        self.fis_guncelle_btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 5))
 
-        tk.Button(
+        buton_olustur(
             alt_btnler,
             text="Kapat",
             command=self._fisi_kapat,
-            bg="#E2E8F0",
-            fg=RENK["metin"],
-            relief=tk.FLAT,
-            pady=6,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
-        ).pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(4, 0))
+            stil="ikincil",
+            pady=7,
+        ).pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(5, 0))
 
     def _fis_surukle_basla(self, event):
         self._surukle_bas_x = event.x_root
@@ -312,10 +305,10 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self.fis_baslik_lbl.config(text=f"✦ REZERVASYON FİŞİ  •  {rez.no}")
 
         if rez.aktif_mi():
-            self.fis_durum_lbl.config(text="● AKTİF REZERVASYON", bg=RENK["musait_bg"], fg="#065F46")
+            self.fis_durum_lbl.config(text="● AKTİF REZERVASYON", bg=RENK["musait_bg"], fg=RENK["musait"])
             self.fis_guncelle_btn.config(state=tk.NORMAL)
         else:
-            self.fis_durum_lbl.config(text="● İPTAL EDİLDİ", bg=RENK["dolu_bg"], fg="#991B1B")
+            self.fis_durum_lbl.config(text="● İPTAL EDİLDİ", bg=RENK["dolu_bg"], fg=RENK["dolu"])
             self.fis_guncelle_btn.config(state=tk.DISABLED)
 
         try:
@@ -336,7 +329,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
 
         if not self.fis_paneli.winfo_manager():
             sayfa_w = self.winfo_width()
-            x0 = max(24, sayfa_w - 375) if sayfa_w > 420 else 24
+            x0 = max(24, sayfa_w - 385) if sayfa_w > 420 else 24
             self.fis_paneli.place(x=x0, y=58)
         self.fis_paneli.lift()
 
@@ -386,12 +379,32 @@ class RezervasyonYonetimiSayfasi(Sayfa):
 
         pencere = tk.Toplevel(self)
         pencere.title(f"Rezervasyon Güncelle — {rez.no}")
-        pencere.geometry("360x260")
+        pencere.geometry("400x325")
+        pencere.resizable(False, False)
         pencere.configure(bg=RENK["beyaz"])
         pencere.transient(self.winfo_toplevel())
         pencere.grab_set()
 
-        kutu = tk.Frame(pencere, bg=RENK["beyaz"], padx=18, pady=14)
+        ust_bilgi = tk.Frame(pencere, bg=RENK["beyaz"])
+        ust_bilgi.pack(fill=tk.X, padx=24, pady=(20, 8))
+        tk.Label(
+            ust_bilgi,
+            text="Rezervasyon Bilgilerini Güncelle",
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            font=FONT_ALT_BASLIK,
+            anchor="w",
+        ).pack(anchor="w")
+        tk.Label(
+            ust_bilgi,
+            text=f"Fiş No: {rez.no}  •  Misafir: {rez.musteri.tam_ad}",
+            bg=RENK["beyaz"],
+            fg=RENK["ikincil"],
+            font=FONT_KUCUK,
+            anchor="w",
+        ).pack(anchor="w", pady=(2, 0))
+
+        kutu = tk.Frame(pencere, bg=RENK["beyaz"], padx=24, pady=8)
         kutu.pack(fill=tk.BOTH, expand=True)
 
         oda_e = form_alani(kutu, "Oda No:", 0, varsayilan=rez.oda_no, bg=RENK["beyaz"])
@@ -421,17 +434,13 @@ class RezervasyonYonetimiSayfasi(Sayfa):
             pencere.destroy()
             self.yenile()
 
-        tk.Button(
+        buton_olustur(
             pencere,
             text="Değişiklikleri Kaydet",
             command=kaydet,
-            bg="#0F766E",
-            fg="white",
-            relief=tk.FLAT,
-            pady=8,
-            font=("Segoe UI", 10, "bold"),
-            cursor="hand2",
-        ).pack(fill=tk.X, padx=18, pady=(0, 14))
+            stil="birincil",
+            pady=9,
+        ).pack(fill=tk.X, padx=24, pady=(4, 20))
 
     def _iptal_et(self):
         rez = self._secili_rez()

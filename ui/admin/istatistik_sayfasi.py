@@ -1,6 +1,20 @@
 import tkinter as tk
 
-from ui.ortak import RENK, Sayfa, Tablo, kart_olustur, para_formatla
+from ui.ortak import (
+    FONT_ALT_BASLIK,
+    FONT_ETIKET,
+    FONT_KALIN,
+    FONT_KUCUK_KALIN,
+    FONT_NORMAL,
+    FONT_SAYFA_BASLIK,
+    RENK,
+    Sayfa,
+    Tablo,
+    buton_olustur,
+    kart_cerceve,
+    kart_olustur,
+    para_formatla,
+)
 
 
 class IstatistikSayfasi(Sayfa):
@@ -12,84 +26,96 @@ class IstatistikSayfasi(Sayfa):
         self._build_ui()
 
     def _build_ui(self):
-        ust = tk.Frame(self, bg=RENK["acik_bg"], padx=20, pady=14)
-        ust.pack(fill=tk.X)
+        ust = tk.Frame(self, bg=RENK["acik_bg"])
+        ust.pack(fill=tk.X, padx=28, pady=(22, 14))
         tk.Label(
             ust,
             text="Gelir & İstatistikler",
             bg=RENK["acik_bg"],
             fg=RENK["metin"],
-            font=("Segoe UI", 15, "bold"),
+            font=FONT_SAYFA_BASLIK,
         ).pack(side=tk.LEFT)
 
-        tk.Button(
+        buton_olustur(
             ust,
-            text="↻ Yenile",
+            text="Yenile",
             command=self.yenile,
-            bg=RENK["panel_bg"],
-            fg="white",
-            relief=tk.FLAT,
-            padx=12,
-            pady=5,
-            font=("Segoe UI", 9, "bold"),
-            cursor="hand2",
+            stil="ikincil",
+            padx=14,
+            pady=6,
         ).pack(side=tk.RIGHT)
 
         # Üst KPI kartları
-        kpi_row = tk.Frame(self, bg=RENK["acik_bg"], padx=20)
-        kpi_row.pack(fill=tk.X, pady=(0, 10))
+        kpi_row = tk.Frame(self, bg=RENK["acik_bg"])
+        kpi_row.pack(fill=tk.X, padx=28, pady=(0, 14))
         for idx, (k, baslik, renk) in enumerate(
             (
-                ("gelir", "Toplam Aktif Gelir", "#0F766E"),
-                ("rez", "Rezervasyon (Aktif/İptal)", RENK["mavi"]),
-                ("pop_tip", "En Popüler Tip", RENK["altin"]),
-                ("pop_oda", "En Çok Rezerve Oda", RENK["mor"]),
+                ("gelir", "Toplam Aktif Gelir", RENK["marka"]),
+                ("rez", "Rezervasyon (Aktif/İptal)", RENK["marka_yumusak"]),
+                ("pop_tip", "En Popüler Tip", RENK["bronz"]),
+                ("pop_oda", "En Çok Rezerve Oda", RENK["panel_bg"]),
             )
         ):
             kart, lbl = kart_olustur(kpi_row, baslik, "-", renk)
-            kart.grid(row=0, column=idx, sticky="nsew", padx=5)
+            kart.grid(
+                row=0,
+                column=idx,
+                sticky="nsew",
+                padx=(0 if idx == 0 else 6, 0 if idx == 3 else 6),
+            )
             kpi_row.grid_columnconfigure(idx, weight=1)
             self.kartlar[k] = lbl
 
         # Orta: Tip ve Aylık gelir tabloları
-        orta = tk.Frame(self, bg=RENK["acik_bg"], padx=20)
-        orta.pack(fill=tk.BOTH, expand=True)
+        orta = tk.Frame(self, bg=RENK["acik_bg"])
+        orta.pack(fill=tk.BOTH, expand=True, padx=28)
 
         sol = tk.Frame(orta, bg=RENK["acik_bg"])
-        sol.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 8))
-        tk.Label(sol, text="Oda Tipine Göre Gelir", bg=RENK["acik_bg"], fg=RENK["metin"], font=("Segoe UI", 10, "bold")).pack(
-            anchor="w", pady=(0, 4)
+        sol.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
+        tk.Label(
+            sol,
+            text="Oda Tipine Göre Gelir",
+            bg=RENK["acik_bg"],
+            fg=RENK["metin"],
+            font=FONT_KALIN,
+        ).pack(anchor="w", pady=(0, 6))
+        self.tip_tablo = Tablo(
+            sol,
+            sutunlar=[("tip", "Oda Tipi"), ("gelir", "Toplam Gelir")],
+            genislikler=[150, 120],
+            yukseklik=5,
         )
-        self.tip_tablo = Tablo(sol, sutunlar=[("tip", "Oda Tipi"), ("gelir", "Toplam Gelir")], genislikler=[150, 120], yukseklik=5)
         self.tip_tablo.pack(fill=tk.BOTH, expand=True)
 
         sag = tk.Frame(orta, bg=RENK["acik_bg"])
-        sag.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(8, 0))
-        tk.Label(sag, text="Aylık Gelir Dağılımı", bg=RENK["acik_bg"], fg=RENK["metin"], font=("Segoe UI", 10, "bold")).pack(
-            anchor="w", pady=(0, 4)
+        sag.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(10, 0))
+        tk.Label(
+            sag,
+            text="Aylık Gelir Dağılımı",
+            bg=RENK["acik_bg"],
+            fg=RENK["metin"],
+            font=FONT_KALIN,
+        ).pack(anchor="w", pady=(0, 6))
+        self.ay_tablo = Tablo(
+            sag,
+            sutunlar=[("ay", "Ay (YYYY-AA)"), ("gelir", "Toplam Gelir")],
+            genislikler=[120, 130],
+            yukseklik=5,
         )
-        self.ay_tablo = Tablo(sag, sutunlar=[("ay", "Ay (YYYY-AA)"), ("gelir", "Toplam Gelir")], genislikler=[120, 130], yukseklik=5)
         self.ay_tablo.pack(fill=tk.BOTH, expand=True)
 
         # Alt: Saf Tkinter çubuk grafik
-        grafik_kutu = tk.Frame(
-            self,
-            bg=RENK["beyaz"],
-            highlightbackground=RENK["kenarlik"],
-            highlightthickness=1,
-            padx=12,
-            pady=10,
-        )
-        grafik_kutu.pack(fill=tk.BOTH, expand=True, padx=20, pady=12)
+        grafik_kutu = kart_cerceve(self, padx=18, pady=14)
+        grafik_kutu.pack(fill=tk.BOTH, expand=True, padx=28, pady=(14, 20))
         tk.Label(
             grafik_kutu,
             text="Oda Tipine Göre Gelir Grafiği",
             bg=RENK["beyaz"],
             fg=RENK["metin"],
-            font=("Segoe UI", 10, "bold"),
-        ).pack(anchor="w", pady=(0, 4))
+            font=FONT_ALT_BASLIK,
+        ).pack(anchor="w", pady=(0, 8))
 
-        self.grafik_canvas = tk.Canvas(grafik_kutu, height=160, bg=RENK["beyaz"], highlightthickness=0)
+        self.grafik_canvas = tk.Canvas(grafik_kutu, height=175, bg=RENK["beyaz"], highlightthickness=0)
         self.grafik_canvas.pack(fill=tk.BOTH, expand=True)
         self.grafik_canvas.bind("<Configure>", lambda _e: self._grafik_ciz())
         self._son_tip_gelir = {}
@@ -101,29 +127,44 @@ class IstatistikSayfasi(Sayfa):
         h = max(120, c.winfo_height())
 
         if not self._son_tip_gelir:
-            c.create_text(w * 0.5, h * 0.5, text="Grafik için henüz aktif rezervasyon geliri bulunmuyor.", fill=RENK["ikincil"], font=("Segoe UI", 10))
+            c.create_text(
+                w * 0.5,
+                h * 0.5,
+                text="Grafik için henüz aktif rezervasyon geliri bulunmuyor.",
+                fill=RENK["ikincil"],
+                font=FONT_NORMAL,
+            )
             return
 
-        renkler = [RENK["altin"], RENK["mavi"], "#0F766E", RENK["mor"]]
+        renkler = [RENK["marka"], RENK["marka_yumusak"], RENK["bronz"], RENK["panel_bg"]]
         items = list(self._son_tip_gelir.items())
         max_val = max(v for _, v in items) or 1
-        pad_x, pad_top, pad_bot = 36, 20, 28
+        pad_x, pad_top, pad_bot = 36, 24, 30
         usable_h = max(30, h - pad_top - pad_bot)
         slot_w = (w - 2 * pad_x) / len(items)
-        bar_w = min(70, slot_w * 0.55)
+        bar_w = min(72, slot_w * 0.52)
+        y_taban = h - pad_bot
 
-        c.create_line(pad_x, h - pad_bot, w - pad_x, h - pad_bot, fill="#CBD5E1", width=2)
+        # 3 adımlı yatay referans çizgileri
+        for adim in (1, 2, 3):
+            gy = y_taban - (adim / 3.0) * usable_h
+            c.create_line(pad_x, gy, w - pad_x, gy, fill="#E5E7EB", dash=(3, 3), width=1)
+
+        c.create_line(pad_x, y_taban, w - pad_x, y_taban, fill="#D1D5DB", width=1)
         for idx, (etiket, deger) in enumerate(items):
             cx = pad_x + (idx + 0.5) * slot_w
             bar_h = (deger / max_val) * usable_h
-            y1 = h - pad_bot
-            y0 = y1 - bar_h
+            y0 = y_taban - bar_h
             c.create_rectangle(
-                cx - bar_w * 0.5, y0, cx + bar_w * 0.5, y1,
-                fill=renkler[idx % len(renkler)], outline=""
+                cx - bar_w * 0.5,
+                y0,
+                cx + bar_w * 0.5,
+                y_taban,
+                fill=renkler[idx % len(renkler)],
+                outline="",
             )
-            c.create_text(cx, y0 - 8, text=para_formatla(deger), fill=RENK["metin"], font=("Segoe UI", 8, "bold"))
-            c.create_text(cx, y1 + 14, text=etiket, fill=RENK["ikincil"], font=("Segoe UI", 8, "bold"))
+            c.create_text(cx, y0 - 10, text=para_formatla(deger), fill=RENK["metin"], font=FONT_ETIKET)
+            c.create_text(cx, y_taban + 15, text=etiket, fill=RENK["ikincil"], font=FONT_KUCUK_KALIN)
 
     def yenile(self):
         ist = self.app.istatistik

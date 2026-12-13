@@ -4,7 +4,18 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 import chatbot
-from ui.ortak import FONT_ALT_BASLIK, FONT_KALIN, FONT_KUCUK, FONT_NORMAL, RENK
+from ui.ortak import (
+    FONT_ALT_BASLIK,
+    FONT_ETIKET,
+    FONT_KALIN,
+    FONT_KUCUK,
+    FONT_KUCUK_KALIN,
+    FONT_NORMAL,
+    RENK,
+    buton_olustur,
+    girdi_olustur,
+    hover_bagla,
+)
 
 
 class ChatbotPanel(tk.Frame):
@@ -19,8 +30,8 @@ class ChatbotPanel(tk.Frame):
         super().__init__(
             ebeveyn,
             bg=RENK["beyaz"],
-            highlightbackground=RENK["altin"],
-            highlightthickness=2,
+            highlightbackground=RENK["kenarlik_koyu"],
+            highlightthickness=1,
         )
         self.otel = otel
         self.on_kapat = on_kapat
@@ -43,50 +54,74 @@ class ChatbotPanel(tk.Frame):
 
     def _build_ui(self):
         # Üst başlık çubuğu
-        ust = tk.Frame(self, bg=RENK["koyu_bg"], padx=10, pady=8)
+        ust = tk.Frame(self, bg=RENK["marka"], padx=14, pady=10)
         ust.pack(fill=tk.X)
 
         tk.Label(
             ust,
             text="✦ Otel Asistanı",
-            bg=RENK["koyu_bg"],
-            fg=RENK["altin_parlak"],
+            bg=RENK["marka"],
+            fg="#FFFFFF",
             font=FONT_ALT_BASLIK,
         ).pack(side=tk.LEFT)
 
-        tk.Button(
+        btn_kapat = tk.Button(
             ust,
             text="✕",
             command=self._kapat,
-            bg=RENK["panel_bg"],
-            fg="#E2E8F0",
+            bg=RENK["marka"],
+            fg="#E5E7EB",
+            activebackground=RENK["marka_hover"],
+            activeforeground="#FFFFFF",
             relief=tk.FLAT,
+            bd=0,
             padx=8,
+            pady=2,
+            font=FONT_KALIN,
             cursor="hand2",
-        ).pack(side=tk.RIGHT)
+        )
+        btn_kapat.pack(side=tk.RIGHT)
+        hover_bagla(
+            btn_kapat,
+            RENK["marka"],
+            RENK["marka_hover"],
+            normal_fg="#E5E7EB",
+            hover_fg="#FFFFFF",
+        )
 
         self.btn_form = tk.Button(
             ust,
             text="İletişim Bırak",
             command=self._form_ac_kapat,
-            bg=RENK["altin"],
-            fg=RENK["koyu_bg"],
+            bg=RENK["marka_yumusak"],
+            fg="#FFFFFF",
+            activebackground=RENK["kart_koyu"],
+            activeforeground="#FFFFFF",
             relief=tk.FLAT,
+            bd=0,
             padx=10,
-            pady=2,
-            font=("Segoe UI", 8, "bold"),
+            pady=3,
+            font=FONT_ETIKET,
             cursor="hand2",
         )
         self.btn_form.pack(side=tk.RIGHT, padx=(0, 6))
+        hover_bagla(
+            self.btn_form,
+            RENK["marka_yumusak"],
+            RENK["kart_koyu"],
+            normal_fg="#FFFFFF",
+            hover_fg="#FFFFFF",
+        )
 
         if not chatbot.hazir_mi():
             tk.Label(
                 self,
                 text="Not: .env dosyasında GOOGLE_API_KEY / GEMINI_API_KEY tanımlı değil.",
-                bg="#FEF3C7",
-                fg="#92400E",
-                font=("Segoe UI", 8),
-                pady=4,
+                bg=RENK["uyari_bg"],
+                fg=RENK["uyari"],
+                font=FONT_KUCUK,
+                padx=10,
+                pady=5,
             ).pack(fill=tk.X)
 
         # Sohbet alanı (tk.Text yerine güvenli Canvas + Frame baloncuk listesi)
@@ -94,7 +129,7 @@ class ChatbotPanel(tk.Frame):
         self.sohbet_frame.pack(fill=tk.BOTH, expand=True)
 
         liste_kutu = tk.Frame(self.sohbet_frame, bg=RENK["acik_bg"])
-        liste_kutu.pack(fill=tk.BOTH, expand=True, padx=8, pady=(8, 4))
+        liste_kutu.pack(fill=tk.BOTH, expand=True)
 
         self.sohbet_canvas = tk.Canvas(
             liste_kutu,
@@ -104,8 +139,8 @@ class ChatbotPanel(tk.Frame):
         )
         kaydirma = ttk.Scrollbar(liste_kutu, orient=tk.VERTICAL, command=self.sohbet_canvas.yview)
         self.sohbet_canvas.configure(yscrollcommand=kaydirma.set)
-        self.sohbet_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        kaydirma.pack(side=tk.RIGHT, fill=tk.Y)
+        self.sohbet_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0), pady=6)
+        kaydirma.pack(side=tk.RIGHT, fill=tk.Y, pady=6, padx=(0, 2))
 
         self.mesajlar_frame = tk.Frame(self.sohbet_canvas, bg=RENK["acik_bg"])
         self._canvas_win = self.sohbet_canvas.create_window(
@@ -117,37 +152,35 @@ class ChatbotPanel(tk.Frame):
         self.durum_lbl = tk.Label(
             self.sohbet_frame,
             text="",
-            bg=RENK["beyaz"],
+            bg=RENK["acik_bg"],
             fg=RENK["ikincil"],
             font=("Segoe UI", 8, "italic"),
             anchor="w",
-            padx=10,
+            padx=12,
         )
         self.durum_lbl.pack(fill=tk.X)
 
-        alt = tk.Frame(self.sohbet_frame, bg=RENK["beyaz"], padx=8, pady=8)
+        tk.Frame(self.sohbet_frame, height=1, bg=RENK["kenarlik"]).pack(fill=tk.X)
+
+        alt = tk.Frame(self.sohbet_frame, bg=RENK["beyaz"], padx=10, pady=8)
         alt.pack(fill=tk.X)
 
-        self.girdi = tk.Entry(alt, font=FONT_NORMAL, relief=tk.SOLID, bd=1)
-        self.girdi.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5, padx=(0, 6))
+        self.girdi = girdi_olustur(alt, font=FONT_NORMAL)
+        self.girdi.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=6, padx=(0, 8))
         self.girdi.bind("<Return>", lambda _e: self._gonder())
 
-        self.btn_gonder = tk.Button(
+        self.btn_gonder = buton_olustur(
             alt,
             text="Gönder",
             command=self._gonder,
-            bg=RENK["panel_bg"],
-            fg=RENK["beyaz"],
-            relief=tk.FLAT,
+            stil="birincil",
             padx=14,
             pady=6,
-            font=FONT_KALIN,
-            cursor="hand2",
         )
         self.btn_gonder.pack(side=tk.RIGHT)
 
         # Basit iletişim formu (başlangıçta gizli)
-        self.form_frame = tk.Frame(self, bg=RENK["beyaz"], padx=12, pady=10)
+        self.form_frame = tk.Frame(self, bg=RENK["beyaz"], padx=14, pady=12)
         self._build_iletisim_formu(self.form_frame)
 
     def _build_iletisim_formu(self, ebeveyn):
@@ -156,7 +189,7 @@ class ChatbotPanel(tk.Frame):
             text="Geri Dönüş İçin İletişim Bilgileri",
             bg=RENK["beyaz"],
             fg=RENK["metin"],
-            font=FONT_KALIN,
+            font=FONT_ALT_BASLIK,
         ).pack(anchor="w", pady=(0, 8))
 
         self.ad_entry = self._alan_ekle(ebeveyn, "Ad")
@@ -171,30 +204,37 @@ class ChatbotPanel(tk.Frame):
             variable=self.onay_var,
             bg=RENK["beyaz"],
             fg=RENK["metin"],
+            activebackground=RENK["beyaz"],
+            activeforeground=RENK["metin"],
+            selectcolor=RENK["beyaz"],
+            highlightthickness=0,
+            bd=0,
             justify=tk.LEFT,
             anchor="w",
             font=("Segoe UI", 8),
-        ).pack(fill=tk.X, pady=(10, 10))
+            cursor="hand2",
+        ).pack(fill=tk.X, pady=(10, 12))
 
-        self.btn_kaydet = tk.Button(
+        self.btn_kaydet = buton_olustur(
             ebeveyn,
             text="Kaydet ve Gönder",
             command=self._musteri_bilgisi_gonder,
-            bg="#0F766E",
-            fg=RENK["beyaz"],
-            relief=tk.FLAT,
-            pady=8,
+            stil="birincil",
+            pady=9,
             font=FONT_KALIN,
-            cursor="hand2",
         )
         self.btn_kaydet.pack(fill=tk.X)
 
     def _alan_ekle(self, ebeveyn, etiket):
-        tk.Label(ebeveyn, text=etiket, bg=RENK["beyaz"], fg=RENK["ikincil"], font=FONT_KUCUK).pack(
-            anchor="w", pady=(4, 2)
-        )
-        entry = tk.Entry(ebeveyn, font=FONT_NORMAL, relief=tk.SOLID, bd=1)
-        entry.pack(fill=tk.X, ipady=4)
+        tk.Label(
+            ebeveyn,
+            text=etiket,
+            bg=RENK["beyaz"],
+            fg=RENK["ikincil"],
+            font=FONT_KUCUK_KALIN,
+        ).pack(anchor="w", pady=(6, 2))
+        entry = girdi_olustur(ebeveyn, font=FONT_NORMAL)
+        entry.pack(fill=tk.X, ipady=5)
         return entry
 
     def _on_mesajlar_configure(self, _event=None):
@@ -240,9 +280,9 @@ class ChatbotPanel(tk.Frame):
             self.btn_form.config(text="İletişim Bırak")
 
     def _mesaj_ekle(self, gonderen, metin, kullanici_mi=False):
-        kutu_bg = "#E6F4F1" if kullanici_mi else RENK["beyaz"]
-        baslik_renk = "#0F766E" if kullanici_mi else "#92400E"
-        kenar = "#99F6E4" if kullanici_mi else RENK["kenarlik"]
+        kutu_bg = RENK["marka_acik"] if kullanici_mi else RENK["beyaz"]
+        baslik_renk = RENK["marka"] if kullanici_mi else RENK["bronz_hover"]
+        kenar = "#A7F3D0" if kullanici_mi else RENK["kenarlik"]
 
         kart = tk.Frame(
             self.mesajlar_frame,

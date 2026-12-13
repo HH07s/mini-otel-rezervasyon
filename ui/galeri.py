@@ -5,7 +5,7 @@ import time
 import tkinter as tk
 
 import config
-from ui.ortak import RENK
+from ui.ortak import RENK, buton_olustur
 
 GALERI_BASLIKLARI = [
     "Sonsuzluk Havuzu & Deniz Manzarası",
@@ -23,17 +23,19 @@ GALERI_BASLIKLARI = [
 
 
 class HeroBanner(tk.Frame):
-    """Üst kapak alanı: yumuşak drift + kübik ease-in-out geçişli fotoğraf arka planı ve yüzen eylem çubuğu."""
+    """Üst kapak alanı: yumuşak drift + kübik ease-in-out geçişli fotoğraf arka planı ve gömülü arama kartı."""
 
-    def __init__(self, ebeveyn, on_scroll_rez=None, on_scroll_galeri=None):
-        super().__init__(ebeveyn, height=460, bg="#0F172A")
+    def __init__(self, ebeveyn, arama_karti_olustur=None, on_scroll_rez=None, on_scroll_galeri=None):
+        super().__init__(ebeveyn, height=460, bg=RENK["koyu_bg"])
         self.pack_propagate(False)
+        self.arama_karti_olustur = arama_karti_olustur
         self.on_scroll_rez = on_scroll_rez
         self.on_scroll_galeri = on_scroll_galeri
 
         self.width = 1260
         self.height = 460
         self.images = []
+        self.arama_widget = None
         self.index = 0
         self.next_index = 0
         self.direction = 1
@@ -51,7 +53,7 @@ class HeroBanner(tk.Frame):
 
     def _load_images(self):
         hero_dir = os.path.join(config.PROJE_KLASORU, "assets", "hero")
-        paths = sorted(glob.glob(os.path.join(hero_dir, "hero_*.png")))
+        paths = sorted(glob.glob(os.path.join(hero_dir, "*.png")))
         for p in paths:
             try:
                 self.images.append(tk.PhotoImage(file=p))
@@ -63,14 +65,14 @@ class HeroBanner(tk.Frame):
             self,
             width=self.width,
             height=self.height,
-            bg="#1E293B",
+            bg=RENK["panel_bg"],
             highlightthickness=0,
         )
         self.canvas.pack(fill=tk.BOTH, expand=True)
 
         # İki katmanlı arka plan görüntüsü (yumuşak kaydırmalı geçiş için)
         self.bg_fallback = self.canvas.create_rectangle(
-            0, 0, self.width, self.height, fill="#1E293B", outline="", tags="hero_bg"
+            0, 0, self.width, self.height, fill=RENK["panel_bg"], outline="", tags="hero_bg"
         )
         self.img_curr_id = self.canvas.create_image(
             self.width * 0.5, self.height * 0.5, anchor=tk.CENTER, tags="hero_bg"
@@ -81,87 +83,96 @@ class HeroBanner(tk.Frame):
         if self.images:
             self.canvas.itemconfigure(self.img_curr_id, image=self.images[0])
 
-        # Kapak yazıları (daima arka planın üstünde).
-        # Açık renkli fotoğraflarda da okunsunlar diye her yazının arkasına koyu bir
-        # gölge kopyası çizilir (hero görsellerinin ortası da hafif karartılmıştır).
+        # Kapak yazıları (daima arka planın üstünde, net kontrast gölgeli)
+        baslik_ozellikleri = (
+            ("✦  GRAND HORIZON RESORT & SPA  ✦", 62, ("Segoe UI", 10, "bold"), RENK["bronz_acik"], 1),
+            ("Denizin Kıyısında Seçkin Bir Kaçış", 108, ("Segoe UI", 26, "bold"), "#FFFFFF", 2),
+            (
+                "Özel plaj, sonsuzluk havuzu ve 3D kat planı ile dilediğiniz odayı anında seçin",
+                146,
+                ("Segoe UI", 10),
+                "#E5E7EB",
+                1,
+            ),
+        )
+
         self._golgeler = []
-        for metin, y, font in (
-            ("✦  GRAND HORIZON RESORT & SPA  ✦", 122, ("Segoe UI", 11, "bold")),
-            ("Denizin Kıyısında Huzurlu Bir Tatil", 172, ("Segoe UI", 28, "bold")),
-            ("Seçkin konaklama, özel plaj ve interaktif kat planı ile anında oda seçimi", 218, ("Segoe UI", 11)),
-        ):
-            kayma = 2 if font[1] >= 20 else 1   # büyük başlıkta 2 px, küçük yazılarda 1 px gölge
+        for metin, y, font, _renk, kayma in baslik_ozellikleri:
             golge = self.canvas.create_text(
-                self.width * 0.5 + kayma, y + kayma, text=metin, fill="#0B1220", font=font, tags="hero_ui"
+                self.width * 0.5 + kayma,
+                y + kayma,
+                text=metin,
+                fill="#0B1220",
+                font=font,
+                tags="hero_ui",
             )
-            self._golgeler.append((golge, kayma))
+            self._golgeler.append((golge, kayma, y))
 
         self.lbl_eyebrow = self.canvas.create_text(
             self.width * 0.5,
-            122,
-            text="✦  GRAND HORIZON RESORT & SPA  ✦",
-            fill=RENK["altin_parlak"],
-            font=("Segoe UI", 11, "bold"),
+            62,
+            text=baslik_ozellikleri[0][0],
+            fill=baslik_ozellikleri[0][3],
+            font=baslik_ozellikleri[0][2],
             tags="hero_ui",
         )
         self.lbl_title = self.canvas.create_text(
             self.width * 0.5,
-            172,
-            text="Denizin Kıyısında Huzurlu Bir Tatil",
-            fill="#FFFFFF",
-            font=("Segoe UI", 28, "bold"),
+            108,
+            text=baslik_ozellikleri[1][0],
+            fill=baslik_ozellikleri[1][3],
+            font=baslik_ozellikleri[1][2],
             tags="hero_ui",
         )
         self.lbl_sub = self.canvas.create_text(
             self.width * 0.5,
-            218,
-            text="Seçkin konaklama, özel plaj ve interaktif kat planı ile anında oda seçimi",
-            fill="#E2E8F0",
-            font=("Segoe UI", 11),
+            146,
+            text=baslik_ozellikleri[2][0],
+            fill=baslik_ozellikleri[2][3],
+            font=baslik_ozellikleri[2][2],
             tags="hero_ui",
         )
 
-        # Yüzen eylem / hızlı arama barı
-        bar = tk.Frame(
-            self.canvas,
-            bg="#0F172A",
-            highlightbackground=RENK["altin"],
-            highlightthickness=1,
-            padx=14,
-            pady=12,
-        )
-        tk.Button(
-            bar,
-            text="🔍 Müsait Oda Ara & Rezervasyon",
-            command=self._trigger_rez,
-            bg=RENK["altin"],
-            fg="#0F172A",
-            activebackground=RENK["altin_parlak"],
-            relief=tk.FLAT,
-            padx=18,
-            pady=9,
-            font=("Segoe UI", 10, "bold"),
-            cursor="hand2",
-        ).pack(side=tk.LEFT, padx=(0, 10))
-
-        tk.Button(
-            bar,
-            text="🖼️ Otelimizi Gez",
-            command=self._trigger_galeri,
-            bg="#1E293B",
-            fg="#F8FAFC",
-            activebackground="#334155",
-            activeforeground="white",
-            relief=tk.FLAT,
-            padx=18,
-            pady=9,
-            font=("Segoe UI", 10, "bold"),
-            cursor="hand2",
-        ).pack(side=tk.LEFT)
-
-        self.bar_win = self.canvas.create_window(
-            self.width * 0.5, 294, window=bar, anchor=tk.CENTER, tags="hero_ui"
-        )
+        # Gömülü yüzen arama kartı (veya geriye dönük basit eylem barı)
+        if self.arama_karti_olustur is not None:
+            self.arama_widget = self.arama_karti_olustur(self.canvas)
+            self.bar_win = self.canvas.create_window(
+                self.width * 0.5,
+                290,
+                window=self.arama_widget,
+                anchor=tk.CENTER,
+                width=min(920, max(760, self.width - 100)),
+                tags="hero_ui",
+            )
+        else:
+            bar = tk.Frame(
+                self.canvas,
+                bg=RENK["koyu_bg"],
+                highlightbackground=RENK["bronz"],
+                highlightthickness=1,
+                padx=14,
+                pady=12,
+            )
+            buton_olustur(
+                bar,
+                text="Müsait Oda Ara & Rezervasyon",
+                command=self._trigger_rez,
+                stil="birincil",
+                padx=18,
+                pady=9,
+            ).pack(side=tk.LEFT, padx=(0, 10))
+            buton_olustur(
+                bar,
+                text="Otelimizi Gez",
+                command=self._trigger_galeri,
+                stil="koyu",
+                padx=18,
+                pady=9,
+            ).pack(side=tk.LEFT)
+            self.arama_widget = bar
+            self.bar_win = self.canvas.create_window(
+                self.width * 0.5, 290, window=bar, anchor=tk.CENTER, tags="hero_ui"
+            )
 
         # Sol / Sağ sakin gezinme okları
         self.btn_prev = self.canvas.create_text(
@@ -178,7 +189,13 @@ class HeroBanner(tk.Frame):
         say = max(1, len(self.images))
         for i in range(say):
             did = self.canvas.create_oval(
-                0, 0, 10, 10, fill=RENK["altin_parlak"] if i == 0 else "#64748B", outline="", tags="hero_ui"
+                0,
+                0,
+                10,
+                10,
+                fill=RENK["bronz_acik"] if i == 0 else "#9CA3AF",
+                outline="",
+                tags="hero_ui",
             )
             self.canvas.tag_bind(did, "<Button-1>", lambda _e, idx=i: self.go_to(idx))
             self.dot_ids.append(did)
@@ -206,19 +223,23 @@ class HeroBanner(tk.Frame):
             r = 5 if i == self.index else 3.5
             self.canvas.coords(did, cx - r, cy - r, cx + r, cy + r)
             self.canvas.itemconfigure(
-                did, fill=RENK["altin_parlak"] if i == self.index else "#94A3B8"
+                did, fill=RENK["bronz_acik"] if i == self.index else "#9CA3AF"
             )
 
     def _on_resize(self, event):
         self.width = max(400, event.width)
         self.height = max(320, event.height)
         self.canvas.coords(self.bg_fallback, 0, 0, self.width, self.height)
-        self.canvas.coords(self.lbl_eyebrow, self.width * 0.5, 118)
-        self.canvas.coords(self.lbl_title, self.width * 0.5, 168)
-        self.canvas.coords(self.lbl_sub, self.width * 0.5, 214)
-        for (golge, kayma), y in zip(self._golgeler, (118, 168, 214)):
+        self.canvas.coords(self.lbl_eyebrow, self.width * 0.5, 62)
+        self.canvas.coords(self.lbl_title, self.width * 0.5, 108)
+        self.canvas.coords(self.lbl_sub, self.width * 0.5, 146)
+        for golge, kayma, y in self._golgeler:
             self.canvas.coords(golge, self.width * 0.5 + kayma, y + kayma)
         self.canvas.coords(self.bar_win, self.width * 0.5, 290)
+        if self.arama_karti_olustur is not None:
+            self.canvas.itemconfigure(
+                self.bar_win, width=min(920, max(740, self.width - 100))
+            )
         self.canvas.coords(self.btn_prev, 30, self.height * 0.5)
         self.canvas.coords(self.btn_next, self.width - 30, self.height * 0.5)
         self._layout_dots()
@@ -366,20 +387,20 @@ class GaleriCarousel(tk.Frame):
 
         # Kart çerçeveleri ve görseller (önce küçükler, en üstte ortadaki büyük kart)
         self.left_frame = self.canvas.create_rectangle(
-            0, 0, 10, 10, fill="#CBD5E1", outline="#94A3B8", width=1, tags="gal_side"
+            0, 0, 10, 10, fill=RENK["kenarlik"], outline=RENK["kenarlik_koyu"], width=1, tags="gal_side"
         )
         self.left_img = self.canvas.create_image(0, 0, anchor=tk.CENTER, tags="gal_side")
 
         self.right_frame = self.canvas.create_rectangle(
-            0, 0, 10, 10, fill="#CBD5E1", outline="#94A3B8", width=1, tags="gal_side"
+            0, 0, 10, 10, fill=RENK["kenarlik"], outline=RENK["kenarlik_koyu"], width=1, tags="gal_side"
         )
         self.right_img = self.canvas.create_image(0, 0, anchor=tk.CENTER, tags="gal_side")
 
         self.center_shadow = self.canvas.create_rectangle(
-            0, 0, 10, 10, fill="#CBD5E1", outline="", tags="gal_center"
+            0, 0, 10, 10, fill=RENK["kenarlik_koyu"], outline="", tags="gal_center"
         )
         self.center_frame = self.canvas.create_rectangle(
-            0, 0, 10, 10, fill="#FFFFFF", outline=RENK["altin"], width=3, tags="gal_center"
+            0, 0, 10, 10, fill=RENK["beyaz"], outline=RENK["bronz"], width=3, tags="gal_center"
         )
         self.center_img = self.canvas.create_image(0, 0, anchor=tk.CENTER, tags="gal_center")
 
@@ -393,9 +414,13 @@ class GaleriCarousel(tk.Frame):
         )
 
         # Oklar
-        self.btn_left = self.canvas.create_oval(0, 0, 34, 34, fill="#0F172A", outline=RENK["altin"], tags="gal_ui")
+        self.btn_left = self.canvas.create_oval(
+            0, 0, 34, 34, fill=RENK["koyu_bg"], outline=RENK["bronz"], tags="gal_ui"
+        )
         self.txt_left = self.canvas.create_text(0, 0, text="‹", fill="#F8FAFC", font=("Segoe UI", 15, "bold"), tags="gal_ui")
-        self.btn_right = self.canvas.create_oval(0, 0, 34, 34, fill="#0F172A", outline=RENK["altin"], tags="gal_ui")
+        self.btn_right = self.canvas.create_oval(
+            0, 0, 34, 34, fill=RENK["koyu_bg"], outline=RENK["bronz"], tags="gal_ui"
+        )
         self.txt_right = self.canvas.create_text(0, 0, text="›", fill="#F8FAFC", font=("Segoe UI", 15, "bold"), tags="gal_ui")
 
         for item in (self.left_frame, self.left_img, self.btn_left, self.txt_left):

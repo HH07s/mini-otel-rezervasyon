@@ -4,34 +4,64 @@ from tkinter import ttk
 
 import config
 
-# Lüks Butik Otel Tema Renkleri (Royal Gold & Marble uyumlu)
+# Minimalist Lüks Butik Otel Tasarım Sistemi (Sıcak Taş + Derin Zümrüt + Sıcak Bronz)
 RENK = {
-    "koyu_bg": "#0F172A",
-    "panel_bg": "#1E293B",
-    "kart_koyu": "#334155",
-    "altin": "#C9A25B",
-    "altin_parlak": "#D4AF5A",
-    "altin_yazi": "#FEF3C7",
-    "acik_bg": "#F8F6F1",
+    # Ana zemin ve yüzeyler
     "beyaz": "#FFFFFF",
-    "kenarlik": "#E2DDD5",
-    "metin": "#1E293B",
-    "ikincil": "#64748B",
-    "musait": "#10B981",
-    "musait_bg": "#D1FAE5",
-    "dolu": "#DC2626",
+    "acik_bg": "#F7F7F5",       # Sıcak taş / kırık beyaz sayfa zemini
+    "yuzey": "#F3F4F2",         # İkincil yumuşak yüzey, pill / readonly arka planı
+    "yuzey_hover": "#E9ECE9",   # İkincil / hayalet buton hover
+    "kenarlik": "#E5E7EB",      # İnce yumuşak kart ve ayırıcı çizgisi
+    "kenarlik_koyu": "#D1D5DB", # Form girdisi ve belirgin çerçeve çizgisi
+
+    # Metin hiyerarşisi
+    "metin": "#18181B",         # Derin antrasit ana metin
+    "ikincil": "#6B7280",       # Yumuşak gri açıklama / etiket metni
+    "silik": "#9CA3AF",         # İnce alt bilgi metni
+
+    # Marka vurgu renkleri (Derin Zümrüt + Sınırlı Sıcak Bronz)
+    "marka": "#1B4332",         # Ana vurgu rengi (birincil butonlar, aktif sekmeler)
+    "marka_hover": "#143326",   # Ana vurgu hover
+    "marka_acik": "#ECFDF5",    # Çok açık zümrüt (aktif menü/rozet arka planı)
+    "marka_yumusak": "#2D6A4F", # İkincil zümrüt (grafik / ikincil vurgu)
+    "bronz": "#B08D57",         # Sıcak kum / bronz (sınırlı lüks vurgular)
+    "bronz_hover": "#967646",
+    "bronz_acik": "#C9A978",
+    "bronz_bg": "#F8F4EC",
+
+    # Koyu yüzeyler (footer, 3D konteyner, koyu başlık barları)
+    "koyu_bg": "#141D1A",
+    "panel_bg": "#1B2A24",
+    "kart_koyu": "#263931",
+
+    # Durum renkleri (yumuşak, göz yormayan tonlar)
+    "musait": "#15803D",
+    "musait_bg": "#DCFCE7",
+    "dolu": "#B91C1C",
+    "dolu_hover": "#991B1B",
     "dolu_bg": "#FEE2E2",
-    "yetersiz": "#64748B",
-    "yetersiz_bg": "#E2E8F0",
-    "mavi": "#0284C7",
-    "mor": "#7C3AED",
+    "uyari": "#B45309",
+    "uyari_bg": "#FEF3C7",
+    "yetersiz": "#6B7280",
+    "yetersiz_bg": "#F3F4F6",
+
+    # Geriye dönük uyumluluk anahtarları (ui/sahne3d.py vb.)
+    "altin": "#B08D57",
+    "altin_parlak": "#C9A978",
+    "altin_yazi": "#F5EBD6",
+    "mavi": "#2D6A4F",
+    "mor": "#4A5D54",
 }
 
+FONT_HERO = ("Segoe UI", 26, "bold")
+FONT_SAYFA_BASLIK = ("Segoe UI", 18, "bold")
 FONT_BASLIK = ("Segoe UI", 14, "bold")
 FONT_ALT_BASLIK = ("Segoe UI", 11, "bold")
 FONT_NORMAL = ("Segoe UI", 10)
 FONT_KALIN = ("Segoe UI", 10, "bold")
 FONT_KUCUK = ("Segoe UI", 9)
+FONT_KUCUK_KALIN = ("Segoe UI", 9, "bold")
+FONT_ETIKET = ("Segoe UI", 8, "bold")
 
 
 def stil_ayarla(root):
@@ -47,26 +77,26 @@ def stil_ayarla(root):
         background=RENK["beyaz"],
         foreground=RENK["metin"],
         fieldbackground=RENK["beyaz"],
-        rowheight=28,
+        rowheight=32,
         font=("Segoe UI", 9),
         borderwidth=0,
     )
     stil.configure(
         "Treeview.Heading",
-        background=RENK["panel_bg"],
-        foreground="#F8FAFC",
+        background=RENK["yuzey"],
+        foreground=RENK["metin"],
         font=("Segoe UI", 9, "bold"),
         relief="flat",
-        padding=(6, 6),
+        padding=(8, 8),
     )
     stil.map(
         "Treeview",
-        background=[("selected", RENK["altin"])],
-        foreground=[("selected", "#0F172A")],
+        background=[("selected", RENK["marka_acik"])],
+        foreground=[("selected", RENK["marka"])],
     )
     stil.map(
         "Treeview.Heading",
-        background=[("active", RENK["kart_koyu"])],
+        background=[("active", RENK["yuzey_hover"])],
     )
 
     stil.configure(
@@ -74,14 +104,215 @@ def stil_ayarla(root):
         fieldbackground=RENK["beyaz"],
         background=RENK["beyaz"],
         foreground=RENK["metin"],
-        padding=4,
+        bordercolor=RENK["kenarlik_koyu"],
+        padding=5,
     )
     stil.configure(
         "Otel.Horizontal.TProgressbar",
-        troughcolor="#E2E8F0",
-        background=RENK["altin"],
-        thickness=20,
+        troughcolor=RENK["kenarlik"],
+        background=RENK["marka"],
+        thickness=12,
+        borderwidth=0,
     )
+    stil.configure(
+        "Vertical.TScrollbar",
+        troughcolor=RENK["acik_bg"],
+        background=RENK["kenarlik_koyu"],
+        borderwidth=0,
+        arrowsize=12,
+    )
+    stil.map(
+        "Vertical.TScrollbar",
+        background=[("active", RENK["ikincil"])],
+    )
+
+
+def hover_bagla(
+    widget,
+    normal_bg,
+    hover_bg,
+    normal_fg=None,
+    hover_fg=None,
+    normal_border=None,
+    hover_border=None,
+):
+    """Widget'a güvenli Enter/Leave hover renk geçişi bağlar."""
+    widget._hover_cfg = {
+        "normal_bg": normal_bg,
+        "hover_bg": hover_bg,
+        "normal_fg": normal_fg,
+        "hover_fg": hover_fg,
+        "normal_border": normal_border,
+        "hover_border": hover_border,
+    }
+    if getattr(widget, "_hover_bagli", False):
+        return
+
+    def _uygula(giris):
+        try:
+            if not widget.winfo_exists():
+                return
+            if "state" in widget.keys() and str(widget.cget("state")) == "disabled":
+                return
+            cfg = getattr(widget, "_hover_cfg", None)
+            if not cfg:
+                return
+            ayar = {"bg": cfg["hover_bg"] if giris else cfg["normal_bg"]}
+            fg_hedef = cfg["hover_fg"] if giris else cfg["normal_fg"]
+            if fg_hedef is not None:
+                ayar["fg"] = fg_hedef
+            border_hedef = cfg["hover_border"] if giris else cfg["normal_border"]
+            if border_hedef is not None:
+                ayar["highlightbackground"] = border_hedef
+            widget.configure(**ayar)
+        except tk.TclError:
+            pass
+
+    widget.bind("<Enter>", lambda _e: _uygula(True), add="+")
+    widget.bind("<Leave>", lambda _e: _uygula(False), add="+")
+    widget._hover_bagli = True
+
+
+def buton_olustur(ebeveyn, text, command, stil="birincil", padx=16, pady=8, font=None, bg=None, **kwargs):
+    """Tasarım sistemine uygun hover destekli standart tk.Button oluşturur."""
+    stiller = {
+        "birincil": {
+            "bg": RENK["marka"],
+            "fg": "#FFFFFF",
+            "hover_bg": RENK["marka_hover"],
+            "hover_fg": "#FFFFFF",
+            "disabledforeground": "#D1D5DB",
+        },
+        "ikincil": {
+            "bg": RENK["beyaz"],
+            "fg": RENK["metin"],
+            "hover_bg": RENK["yuzey"],
+            "hover_fg": RENK["metin"],
+            "highlightthickness": 1,
+            "highlightbackground": RENK["kenarlik_koyu"],
+            "highlightcolor": RENK["marka"],
+            "disabledforeground": RENK["silik"],
+        },
+        "hayalet": {
+            "bg": bg or RENK["beyaz"],
+            "fg": RENK["metin"],
+            "hover_bg": RENK["yuzey"],
+            "hover_fg": RENK["marka"],
+            "disabledforeground": RENK["silik"],
+        },
+        "bronz": {
+            "bg": RENK["bronz"],
+            "fg": "#FFFFFF",
+            "hover_bg": RENK["bronz_hover"],
+            "hover_fg": "#FFFFFF",
+            "disabledforeground": "#E5E7EB",
+        },
+        "tehlike": {
+            "bg": RENK["dolu"],
+            "fg": "#FFFFFF",
+            "hover_bg": RENK["dolu_hover"],
+            "hover_fg": "#FFFFFF",
+            "disabledforeground": "#FCA5A5",
+        },
+        "tehlike_acik": {
+            "bg": RENK["dolu_bg"],
+            "fg": RENK["dolu"],
+            "hover_bg": "#FECACA",
+            "hover_fg": RENK["dolu"],
+            "disabledforeground": RENK["silik"],
+        },
+        "koyu": {
+            "bg": RENK["panel_bg"],
+            "fg": "#FFFFFF",
+            "hover_bg": RENK["kart_koyu"],
+            "hover_fg": "#FFFFFF",
+            "disabledforeground": "#9CA3AF",
+        },
+    }
+    secilen = stiller.get(stil, stiller["birincil"])
+    normal_bg = bg if (bg is not None and stil == "hayalet") else secilen["bg"]
+    if bg is not None and stil != "hayalet":
+        normal_bg = bg
+    normal_fg = secilen["fg"]
+    hover_bg = secilen["hover_bg"]
+    hover_fg = secilen.get("hover_fg", normal_fg)
+
+    btn_kwargs = {
+        "text": text,
+        "command": command,
+        "bg": normal_bg,
+        "fg": normal_fg,
+        "activebackground": hover_bg,
+        "activeforeground": hover_fg,
+        "disabledforeground": secilen.get("disabledforeground", RENK["silik"]),
+        "relief": tk.FLAT,
+        "bd": 0,
+        "cursor": "hand2",
+        "padx": padx,
+        "pady": pady,
+        "font": font or FONT_KUCUK_KALIN,
+    }
+    for anahtar in ("highlightthickness", "highlightbackground", "highlightcolor"):
+        if anahtar in secilen:
+            btn_kwargs[anahtar] = secilen[anahtar]
+    btn_kwargs.update(kwargs)
+
+    btn = tk.Button(ebeveyn, **btn_kwargs)
+    hover_bagla(btn, normal_bg, hover_bg, normal_fg=normal_fg, hover_fg=hover_fg)
+    return btn
+
+
+def girdi_olustur(ebeveyn, textvariable=None, show="", width=None, font=None, readonly=False, **kwargs):
+    """Temiz 1px çerçeveli modern tk.Entry oluşturur."""
+    girdi_kwargs = {
+        "relief": tk.FLAT,
+        "bd": 0,
+        "highlightthickness": 1,
+        "highlightbackground": RENK["kenarlik_koyu"],
+        "highlightcolor": RENK["marka"],
+        "bg": RENK["beyaz"],
+        "fg": RENK["metin"],
+        "insertbackground": RENK["marka"],
+        "font": font or FONT_NORMAL,
+        "show": show,
+    }
+    if textvariable is not None:
+        girdi_kwargs["textvariable"] = textvariable
+    if width is not None:
+        girdi_kwargs["width"] = width
+    girdi_kwargs.update(kwargs)
+
+    girdi = tk.Entry(ebeveyn, **girdi_kwargs)
+    if readonly:
+        girdi.configure(state="readonly", readonlybackground=RENK["yuzey"])
+    return girdi
+
+
+def kart_cerceve(ebeveyn, bg=None, padx=20, pady=18, kenar_renk=None, **kwargs):
+    """Yumuşak kenarlıklı minimalist beyaz kart çerçevesi oluşturur."""
+    frame_kwargs = {
+        "bg": bg or RENK["beyaz"],
+        "highlightthickness": 1,
+        "highlightbackground": kenar_renk or RENK["kenarlik"],
+        "padx": padx,
+        "pady": pady,
+    }
+    frame_kwargs.update(kwargs)
+    return tk.Frame(ebeveyn, **frame_kwargs)
+
+
+def mousewheel_birimi(event):
+    """Linux, Windows ve macOS fare tekerleği olayını (-1, 0, 1) olarak normalize eder."""
+    if getattr(event, "num", None) == 4:
+        return -1
+    if getattr(event, "num", None) == 5:
+        return 1
+    delta = getattr(event, "delta", 0) or 0
+    if delta > 0:
+        return -1
+    if delta < 0:
+        return 1
+    return 0
 
 
 def para_formatla(tutar):
@@ -132,33 +363,55 @@ class OdaGaleri(tk.Frame):
 
         # Görsel yokken de alanın boyutu değişmesin diye sabit piksel boyutlu çerçeve
         cerceve = tk.Frame(
-            self, width=genislik, height=yukseklik, bg=RENK["acik_bg"],
-            highlightthickness=1, highlightbackground=RENK["kenarlik"],
+            self,
+            width=genislik,
+            height=yukseklik,
+            bg=RENK["yuzey"],
+            highlightthickness=1,
+            highlightbackground=RENK["kenarlik"],
         )
         cerceve.pack()
         cerceve.pack_propagate(False)
 
         self.gorsel_etiketi = tk.Label(
-            cerceve, bg=RENK["acik_bg"], fg=RENK["ikincil"], font=FONT_KUCUK, wraplength=genislik - 40
+            cerceve,
+            bg=RENK["yuzey"],
+            fg=RENK["ikincil"],
+            font=FONT_KUCUK,
+            wraplength=genislik - 40,
         )
         self.gorsel_etiketi.pack(fill="both", expand=True)
 
         gezinme = tk.Frame(self, bg=bg)
         gezinme.pack(fill="x", pady=(8, 0))
 
-        buton_stili = dict(
-            bg=RENK["panel_bg"], fg="#F8FAFC", activebackground=RENK["kart_koyu"],
-            activeforeground="white", disabledforeground="#64748B",
-            relief=tk.FLAT, padx=12 if kucult == 1 else 6, pady=4 if kucult == 1 else 1,
-            font=("Segoe UI", 9 if kucult == 1 else 8, "bold"), cursor="hand2",
+        btn_padx = 12 if kucult == 1 else 8
+        btn_pady = 4 if kucult == 1 else 2
+        btn_font = FONT_KUCUK_KALIN if kucult == 1 else FONT_ETIKET
+
+        self.geri_buton = buton_olustur(
+            gezinme,
+            text="‹ Önceki",
+            command=self.onceki,
+            stil="ikincil",
+            padx=btn_padx,
+            pady=btn_pady,
+            font=btn_font,
         )
-        self.geri_buton = tk.Button(gezinme, text="‹ Önceki", command=self.onceki, **buton_stili)
         self.geri_buton.pack(side="left")
 
-        self.sayac_etiketi = tk.Label(gezinme, text="", bg=bg, fg=RENK["metin"], font=FONT_KUCUK)
+        self.sayac_etiketi = tk.Label(gezinme, text="", bg=bg, fg=RENK["ikincil"], font=FONT_KUCUK)
         self.sayac_etiketi.pack(side="left", expand=True)
 
-        self.ileri_buton = tk.Button(gezinme, text="Sonraki ›", command=self.sonraki, **buton_stili)
+        self.ileri_buton = buton_olustur(
+            gezinme,
+            text="Sonraki ›",
+            command=self.sonraki,
+            stil="ikincil",
+            padx=btn_padx,
+            pady=btn_pady,
+            font=btn_font,
+        )
         self.ileri_buton.pack(side="right")
 
         self.temizle()
@@ -241,7 +494,14 @@ class Tablo(tk.Frame):
     """Dikey kaydırma çubuklu, string iid tabanlı güvenli Treeview tablosu."""
 
     def __init__(self, ebeveyn, sutunlar, genislikler=None, yukseklik=10):
-        super().__init__(ebeveyn, bg=RENK["beyaz"], bd=1, relief=tk.SOLID)
+        super().__init__(
+            ebeveyn,
+            bg=RENK["beyaz"],
+            highlightthickness=1,
+            highlightbackground=RENK["kenarlik"],
+            bd=0,
+            relief=tk.FLAT,
+        )
 
         sutun_idleri = [c[0] for c in sutunlar]
         self.tree = ttk.Treeview(
@@ -289,52 +549,50 @@ class Tablo(tk.Frame):
         self.tree.bind("<<TreeviewSelect>>", lambda _e: callback())
 
 
-def form_alani(ebeveyn, etiket, satir, varsayilan="", gizli=False, bg=RENK["beyaz"]):
+def form_alani(ebeveyn, etiket, satir, varsayilan="", gizli=False, bg=None):
     """Etiket + Entry çifti oluşturur ve Entry widget'ını döndürür."""
+    bg = bg or RENK["beyaz"]
     tk.Label(
         ebeveyn,
         text=etiket,
         bg=bg,
         fg=RENK["metin"],
-        font=FONT_KUCUK,
+        font=FONT_KUCUK_KALIN,
         anchor="w",
-    ).grid(row=satir, column=0, sticky="w", padx=(0, 8), pady=4)
+    ).grid(row=satir, column=0, sticky="w", padx=(0, 10), pady=5)
 
-    girdi = tk.Entry(
+    girdi = girdi_olustur(
         ebeveyn,
-        font=FONT_NORMAL,
-        bg="#FFFFFF",
-        fg=RENK["metin"],
-        relief=tk.SOLID,
-        bd=1,
         show="*" if gizli else "",
+        bg=RENK["beyaz"],
     )
     if varsayilan:
         girdi.insert(0, str(varsayilan))
-    girdi.grid(row=satir, column=1, sticky="ew", pady=4, ipady=3)
+    girdi.grid(row=satir, column=1, sticky="ew", pady=5, ipady=5)
     ebeveyn.grid_columnconfigure(1, weight=1)
     return girdi
 
 
-def kart_olustur(ebeveyn, baslik, deger="0", renk=RENK["altin"]):
+def kart_olustur(ebeveyn, baslik, deger="0", renk=None):
     """Yönetici özet ve istatistik ekranları için KPI kartı oluşturur; değer Label'ını döner."""
+    renk = renk or RENK["marka"]
     kart = tk.Frame(
         ebeveyn,
         bg=RENK["beyaz"],
         highlightbackground=RENK["kenarlik"],
         highlightthickness=1,
-        padx=14,
-        pady=12,
+        padx=18,
+        pady=16,
     )
-    serit = tk.Frame(kart, bg=renk, height=4)
-    serit.pack(fill=tk.X, side=tk.TOP, pady=(0, 8))
+    serit = tk.Frame(kart, bg=renk, height=3)
+    serit.pack(fill=tk.X, side=tk.TOP, pady=(0, 10))
 
     tk.Label(
         kart,
         text=baslik,
         bg=RENK["beyaz"],
         fg=RENK["ikincil"],
-        font=("Segoe UI", 9, "bold"),
+        font=FONT_ETIKET,
         anchor="w",
     ).pack(fill=tk.X)
 
@@ -343,7 +601,7 @@ def kart_olustur(ebeveyn, baslik, deger="0", renk=RENK["altin"]):
         text=str(deger),
         bg=RENK["beyaz"],
         fg=RENK["metin"],
-        font=("Segoe UI", 17, "bold"),
+        font=("Segoe UI", 18, "bold"),
         anchor="w",
     )
     deger_lbl.pack(fill=tk.X, pady=(4, 0))
