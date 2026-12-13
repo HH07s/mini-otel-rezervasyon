@@ -516,30 +516,36 @@ class MusteriPaneli(Sayfa):
             w = getattr(w, "master", None)
         return False
 
+    @staticmethod
+    def _mousewheel_birimi(event):
+        if getattr(event, "num", None) == 4:
+            return -1
+        if getattr(event, "num", None) == 5:
+            return 1
+        delta = getattr(event, "delta", 0)
+        if not delta:
+            return 0
+        if abs(delta) >= 120:
+            return int(-1 * (delta / 120))
+        return -1 if delta > 0 else 1
+
     def _on_global_mousewheel(self, event):
         # Başka bir sayfadaysak (admin vb.) web sayfasını kaydırma
         if getattr(self.app, "aktif_sayfa_adi", None) != "musteri":
             return
+        birim = self._mousewheel_birimi(event)
+        if not birim:
+            return
         # Fare AI asistan paneli üzerindeyse sohbet alanını kaydır, arka planı kaydırma
         if self._chatbot_acik and self.chatbot_panel is not None and self._widget_in_subtree(event.widget, self.chatbot_panel):
-            if getattr(event, "num", None) == 4:
-                self.chatbot_panel.kaydir(-1)
-            elif getattr(event, "num", None) == 5:
-                self.chatbot_panel.kaydir(1)
-            elif getattr(event, "delta", 0):
-                self.chatbot_panel.kaydir(int(-1 * (event.delta / 120)))
+            self.chatbot_panel.kaydir(birim)
             return
         # Fare kat planı 3D canvas'ı üzerindeyse page scroll yapma (3D zoom çalışsın)
         if self._cekmece_acik and self._widget_in_subtree(event.widget, self.viewport.canvas):
             return
         if getattr(event, "num", None) in (4, 5) and self._widget_in_subtree(event.widget, self.oda_tablo):
             return
-        if getattr(event, "num", None) == 4:
-            self.page_canvas.yview_scroll(-1, "units")
-        elif getattr(event, "num", None) == 5:
-            self.page_canvas.yview_scroll(1, "units")
-        elif getattr(event, "delta", 0):
-            self.page_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        self.page_canvas.yview_scroll(birim, "units")
 
     def smooth_scroll_to(self, hedef_widget):
         self.update_idletasks()

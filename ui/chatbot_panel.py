@@ -25,6 +25,7 @@ class ChatbotPanel(tk.Frame):
         self.otel = otel
         self.on_kapat = on_kapat
         self._bekliyor = False
+        self._kayit_suruyor = False
         self._form_acik = False
         self._kuyruk = queue.Queue()
         self._poll_id = None
@@ -307,7 +308,7 @@ class ChatbotPanel(tk.Frame):
             elif tip == "kayit_hata":
                 self._kayit_hatali(veri)
 
-        if self._bekliyor or self.btn_kaydet["state"] == tk.DISABLED:
+        if self.winfo_exists() and (self._bekliyor or self._kayit_suruyor):
             self._poll_id = self.after(50, self._kuyruk_kontrol)
 
     def _gonder(self):
@@ -339,6 +340,8 @@ class ChatbotPanel(tk.Frame):
         self._bekliyor = False
 
     def _musteri_bilgisi_gonder(self):
+        if self._kayit_suruyor:
+            return
         if not self.onay_var.get():
             messagebox.showwarning("Onay Gerekli", "Lütfen önce iletişim kaydı onay kutusunu işaretleyin.")
             return
@@ -348,6 +351,7 @@ class ChatbotPanel(tk.Frame):
         telefon = self.tel_entry.get()
         ozet = self.ozet_entry.get().strip()
 
+        self._kayit_suruyor = True
         self.btn_kaydet.config(state=tk.DISABLED, text="Gönderiliyor...")
         self._kuyruk_dinle_baslat()
 
@@ -361,6 +365,7 @@ class ChatbotPanel(tk.Frame):
         threading.Thread(target=calistir, daemon=True).start()
 
     def _kayit_basarili(self, sonuc):
+        self._kayit_suruyor = False
         if not self.winfo_exists():
             return
         self.btn_kaydet.config(state=tk.NORMAL, text="Kaydet ve Gönder")
@@ -372,10 +377,13 @@ class ChatbotPanel(tk.Frame):
 
         mesaj = f"Talebiniz kaydedildi.\n{sonuc['telegram_mesaj']}"
         messagebox.showinfo("Kayıt Tamamlandı", mesaj)
+        if not self.winfo_exists():
+            return
         self._form_ac_kapat()
         self._mesaj_ekle("Asistan", mesaj, kullanici_mi=False)
 
     def _kayit_hatali(self, hata_mesaji):
+        self._kayit_suruyor = False
         if not self.winfo_exists():
             return
         self.btn_kaydet.config(state=tk.NORMAL, text="Kaydet ve Gönder")

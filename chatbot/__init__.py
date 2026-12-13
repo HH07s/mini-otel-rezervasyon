@@ -1,5 +1,7 @@
 """Otel Müşteri Destek Asistanı — LangChain + Chroma + Gemini RAG ve Telegram bildirimi."""
 
+from __future__ import annotations
+
 from datetime import datetime
 import json
 import os
