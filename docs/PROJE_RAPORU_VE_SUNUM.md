@@ -72,7 +72,7 @@ Aşağıdaki tablo, proje yönergesindeki Müşteri ve Yönetici gereksinimlerin
 | M3 | İki rezervasyon aralığının `[giris, cikis)` yarı açık kuralına göre çakışmasını engelleme | `Otel` (`core/otel.py`) | `tarihler_cakisiyor_mu()`, `oda_musait_mi()` |
 | M4 | Rezervasyon onayından önce gece sayısı ve toplam tutarı önizleme | `Otel` (`core/otel.py`) | `rezervasyon_onizle(oda_no, giris, cikis, kisi)`, `ucret_hesapla()` |
 | M5 | Benzersiz `RZ-XXXX` numarasıyla rezervasyon oluşturma ve JSON'a kaydetme | `Otel` + `VeriDeposu` | `rezervasyon_olustur()`, `_yeni_rez_no()`, `_kaydet()` |
-| M6 | Rezervasyon numarasıyla sorgulama yapma | `Otel` (`core/otel.py`) | `rezervasyon_bul(rez_no)` |
+| M6 | Rezervasyon numarasıyla sorgulama yapma | `Otel` (`core/otel.py`) | `hesap_ile_rezervasyon_bul(kullanici, rez_no)` → `rezervasyon_bul(rez_no)` |
 | M7 | Aktif rezervasyonu iptal etme ve odayı tekrar müsait hâle getirme | `Otel` + `Rezervasyon` | `rezervasyon_iptal(rez_no)`, `Rezervasyon.iptal_et()`, `hesap_ile_rezervasyon_iptal()` (yalnızca kendi rezervasyonu) |
 | M8 | Müşteri hesabı açma / giriş yapma; rezervasyon bilgilerini hesaptan alma | `HesapServisi` + `Kullanici` | `kayit_ol()`, `giris_yap()`, `hesap_ile_rezervasyon_olustur()` (hesap başına en fazla 3 aktif rezervasyon) |
 | M9 | Ad, soyad ve telefon biçimini doğrulama | `dogrulama` + `Otel` | `ad_dogrula()`, `telefon_dogrula()` (`rezervasyon_olustur` içinde de çağrılır) |
@@ -691,7 +691,7 @@ Rezervasyonu tamamlarken müşteriye bir onay penceresi gösterilir: seçilen od
 
 ![Rezervasyonlarım, sorgulama ve iptal](ekran_goruntuleri/06_rezervasyonlarim_sorgu_iptal.jpg)
 
-*Şekil 8.6 — Rezervasyonlarım: sorgulama ve iptal.* Giriş yapmış müşteri kendi rezervasyonlarını tabloda görür. Bir rezervasyon seçildiğinde rezervasyon numarası, durum, müşteri bilgileri (ad soyad, telefon), oda bilgileri (numara, tip, kapasite, gecelik fiyat), tarihler, gece sayısı ve toplam tutar gösterilir. "Seçili Rezervasyonu İptal Et" butonu yalnızca aktif ve tarihi geçmemiş rezervasyonlarda çalışır; onay alındıktan sonra rezervasyonun durumu `İptal` olur ve oda o tarihler için tekrar müsait hâle gelir (Şema 4.5).
+*Şekil 8.6 — Rezervasyonlarım: sorgulama ve iptal.* Giriş yapmış müşteri kendi rezervasyonlarını tabloda görür. "Rezervasyon No ile Sorgula" kutusuna numara (ör. `RZ-0002`) yazılarak da sorgulama yapılabilir; numara büyük/küçük harf farkı gözetmeden aranır ve yalnızca müşterinin kendi kayıtlarında bulunur. Olmayan bir numara ile başka bir müşteriye ait numara aynı "hesabınızda bulunamadı" mesajını verir; böylece başkalarının rezervasyon numaraları tahmin edilip doğrulanamaz. Bir rezervasyon seçildiğinde rezervasyon numarası, durum, müşteri bilgileri (ad soyad, telefon), oda bilgileri (numara, tip, kapasite, gecelik fiyat), tarihler, gece sayısı ve toplam tutar gösterilir. "Seçili Rezervasyonu İptal Et" butonu yalnızca aktif ve tarihi geçmemiş rezervasyonlarda çalışır; onay alındıktan sonra rezervasyonun durumu `İptal` olur ve oda o tarihler için tekrar müsait hâle gelir (Şema 4.5).
 
 Müşteri panelinde ayrıca otel temaları, oda galerisi, misafir yorumları (yalnızca konaklamasını tamamlamış misafirler yorum yazabilir), Kampanyalar sayfası ve "Otel Asistanı" sohbet paneli bulunur. Üst menüden Türkçe/İngilizce dil ve gündüz/gece tema seçimi yapılabilir. Bunlar yönergedeki temel gereksinimlerin üzerine eklenen ek özelliklerdir.
 

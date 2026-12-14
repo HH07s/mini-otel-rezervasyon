@@ -8,7 +8,7 @@ import os
 import tempfile
 
 import config
-from core.hatalar import DogrulamaHatasi, SinirHatasi, YetkiHatasi
+from core.hatalar import BulunamadiHatasi, DogrulamaHatasi, SinirHatasi, YetkiHatasi
 from core.hesap import HesapServisi
 from core.otel import Otel
 from core.veri_deposu import VeriDeposu
@@ -173,8 +173,38 @@ def rezervasyon_kurali_testleri():
                    lambda: otel.hesap_ile_rezervasyon_olustur(ayse, 102, ileri(6), ileri(8), 1), Exception)
 
 
+def rezervasyon_no_sorgu_testleri():
+    print("\n--- Rezervasyon numarasıyla sorgulama ---")
+    with tempfile.TemporaryDirectory() as klasor:
+        depo = VeriDeposu(klasor)
+        otel = Otel(depo)
+        hesap = HesapServisi(depo)
+        ali = hesap.kayit_ol("Ali", "Yılmaz", "05321234567", "gizli123", "gizli123")
+        ayse = hesap.kayit_ol("Ayşe", "Demir", "05001112233", "gizli123", "gizli123")
+        rez_ali = otel.hesap_ile_rezervasyon_olustur(ali, 101, ileri(5), ileri(7), 1)
+        rez_ayse = otel.hesap_ile_rezervasyon_olustur(ayse, 102, ileri(5), ileri(7), 1)
+
+        kontrol("Kendi rezervasyonu numarayla bulunur",
+                otel.hesap_ile_rezervasyon_bul(ali, rez_ali.no).no, rez_ali.no)
+        kontrol("Küçük harf ve boşlukla yazılan numara da bulunur",
+                otel.hesap_ile_rezervasyon_bul(ali, "  " + rez_ali.no.lower() + " ").no, rez_ali.no)
+        hata_bekle("Başkasının rezervasyonu sorgulanamaz",
+                   lambda: otel.hesap_ile_rezervasyon_bul(ali, rez_ayse.no), BulunamadiHatasi, "hesabınızda bulunamadı")
+        hata_bekle("Olmayan numara aynı mesajı verir (numara tahmini engellenir)",
+                   lambda: otel.hesap_ile_rezervasyon_bul(ali, "RZ-9999"), BulunamadiHatasi, "hesabınızda bulunamadı")
+        hata_bekle("Boş numara reddedilir",
+                   lambda: otel.hesap_ile_rezervasyon_bul(ali, "   "), DogrulamaHatasi)
+        hata_bekle("Giriş yapmadan sorgulanamaz",
+                   lambda: otel.hesap_ile_rezervasyon_bul(None, rez_ali.no), YetkiHatasi)
+
+        otel.hesap_ile_rezervasyon_iptal(ali, rez_ali.no)
+        kontrol("İptal edilen rezervasyon da sorgulanabilir (durumu görünür)",
+                otel.hesap_ile_rezervasyon_bul(ali, rez_ali.no).durum, config.DURUM_IPTAL)
+
+
 if __name__ == "__main__":
     kayit_testleri()
     giris_testleri()
     rezervasyon_kurali_testleri()
+    rezervasyon_no_sorgu_testleri()
     print(f"\n=== TOPLAM: {gecen_test}/{toplam_test} test geçti ===")

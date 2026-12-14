@@ -790,6 +790,30 @@ class MusteriPaneli(Sayfa):
         )
         self.rezlerim_baslik_lbl.pack(fill=tk.X, pady=(0, 10))
 
+        # Rezervasyon numarasıyla sorgulama (yönerge: "rezervasyon numarası üzerinden
+        # sorgulayabilmeli"). Bulunan kayıt tabloda seçilir ve detayı aşağıda gösterilir.
+        sorgu_satir = tk.Frame(self.rezlerim_girisli, bg=RENK["beyaz"])
+        sorgu_satir.pack(fill=tk.X, pady=(0, 10))
+        tk.Label(
+            sorgu_satir,
+            text=t("sorgu_no_etiket"),
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            font=FONT_KALIN,
+        ).pack(side=tk.LEFT, padx=(0, 8))
+        self.sorgu_entry = girdi_olustur(sorgu_satir, width=16)
+        self.sorgu_entry.pack(side=tk.LEFT, ipady=5)
+        self.sorgu_entry.bind("<Return>", lambda _e: self._rez_no_ile_sorgula())
+        buton_olustur(
+            sorgu_satir,
+            text=t("sorgu_no_btn"),
+            command=self._rez_no_ile_sorgula,
+            stil="birincil",
+            padx=16,
+            pady=5,
+            font=FONT_KALIN,
+        ).pack(side=tk.LEFT, padx=(8, 0))
+
         self.rez_tablo = Tablo(
             self.rezlerim_girisli,
             sutunlar=[
@@ -2882,6 +2906,21 @@ class MusteriPaneli(Sayfa):
         )
         iptal_edilebilir = rez.aktif_mi() and rez.cikis > date.today()
         self.btn_iptal.config(state=tk.NORMAL if iptal_edilebilir else tk.DISABLED)
+
+    def _rez_no_ile_sorgula(self):
+        """Girilen rezervasyon numarasını hesabın kayıtlarında arar ve tabloda seçer."""
+        try:
+            rez = self.app.otel.hesap_ile_rezervasyon_bul(
+                self.app.hesap.aktif_kullanici, self.sorgu_entry.get()
+            )
+        except OtelHatasi as e:
+            messagebox.showerror("Rezervasyon Sorgulama", str(e))
+            return
+        self.sorgu_entry.delete(0, tk.END)
+        self.sorgu_entry.insert(0, rez.no)
+        self.rez_tablo.tree.selection_set(rez.no)
+        self.rez_tablo.tree.see(rez.no)
+        self._rez_secildi()
 
     def _rez_iptal_et(self):
         if self.sorgulanan_rez is None:
