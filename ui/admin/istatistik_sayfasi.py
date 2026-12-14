@@ -13,12 +13,14 @@ from ui.ortak import (
     FONT_NORMAL,
     FONT_SAYFA_BASLIK,
     RENK,
+    Buton,
     Sayfa,
     Tablo,
     buton_olustur,
     hover_bagla,
     kart_cerceve,
     kart_olustur,
+    canvas_kaydir,
     mousewheel_birimi,
     para_formatla,
 )
@@ -134,6 +136,7 @@ class IstatistikSayfasi(Sayfa):
         self.page_canvas.bind_all("<MouseWheel>", self._on_mousewheel, add="+")
         self.page_canvas.bind_all("<Button-4>", self._on_mousewheel, add="+")
         self.page_canvas.bind_all("<Button-5>", self._on_mousewheel, add="+")
+        self.page_canvas.bind_all("<TouchpadScroll>", self._on_mousewheel, add="+")
 
         # 1. Executive Header Bar
         ust = tk.Frame(self.icerik, bg=RENK["acik_bg"])
@@ -175,7 +178,7 @@ class IstatistikSayfasi(Sayfa):
         sekme_cerceve.pack(side=tk.LEFT)
 
         for key, etiket in self.GORUNUMLER:
-            btn = tk.Button(
+            btn = Buton(
                 sekme_cerceve,
                 text=etiket,
                 command=lambda k=key: self._gorunum_sec(k),
@@ -270,7 +273,7 @@ class IstatistikSayfasi(Sayfa):
             return
         try:
             if self.page_canvas.winfo_exists():
-                self.page_canvas.yview_scroll(birim, "units")
+                canvas_kaydir(self.page_canvas, event)
         except tk.TclError:
             pass
 
