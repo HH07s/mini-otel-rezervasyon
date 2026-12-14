@@ -380,7 +380,7 @@ mini-otel-rezervasyon/
     ├── test_algoritma.py        # 100 rezervasyon motoru testi
     ├── test_servisler.py        # 99 servis / doğrulama / dosya testi
     ├── test_senaryolar.py       # 17 uçtan uca senaryo
-    ├── test_hesap.py            # 39 müşteri hesabı testi
+    ├── test_hesap.py            # 46 müşteri hesabı testi
     └── test_giris_arkaplan.py   # 7 arayüz arka plan testi
 ```
 
@@ -965,7 +965,7 @@ Ayrıca dosya katmanında `FileNotFoundError` ve `JSONDecodeError` yakalanır (B
 | `python3 -m test.test_hesap` | Müşteri hesabı: kayıt, giriş, tuzlu şifre, telefon biçimi, hesap başına rezervasyon sınırı, başkasının rezervasyonunu iptal edememe | **46 / 46 test geçti** |
 | `python3 -m unittest test.test_giris_arkaplan` | Giriş ekranlarının iki fazlı arka plan animasyonu, görsellerin bulunması, eksik görselde ve Pillow kurulu değilken çökmeden çalışma (Tkinter) | **7 / 7 test geçti** |
 
-**Toplam Doğrulanan Otomatik Test:** **262 / 262 geçti (`100 + 99 + 17 + 39 + 7`, `0` hata, `0` atlanan test)**. *(Çekirdek testleri arayüzden bağımsız çalışır; aynı senaryoların arayüzdeki karşılıkları Bölüm 8 ve 9'daki ekran görüntülerinde gösterilmiştir.)*
+**Toplam Doğrulanan Otomatik Test:** **269 / 269 geçti (`100 + 99 + 17 + 46 + 7`, `0` hata, `0` atlanan test)**. *(Çekirdek testleri arayüzden bağımsız çalışır; aynı senaryoların arayüzdeki karşılıkları Bölüm 8 ve 9'daki ekran görüntülerinde gösterilmiştir.)*
 
 ### 10.2 Sistem Doğrulama Tablosu (17 Senaryo — `PROJE_PLANI.md` Bölüm 10)
 
