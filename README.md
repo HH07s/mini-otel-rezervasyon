@@ -27,7 +27,7 @@ pip install -r requirements.txt
 | `Pillow` | Giriş ekranı arka plan görsellerinin ölçeklenmesi | `tk.PhotoImage` ile gösterilir |
 | `langchain*`, `python-dotenv` | "Otel Asistanı" sohbet paneli (Google Gemini) | Asistan devre dışı kalır |
 
-Otel asistanı için `.env.example` dosyasını `.env` olarak kopyalayıp kendi Gemini API anahtarınızı girin. Ayrıntılı kurulum: [KURULUM_VE_GEREKSINIMLER.md](KURULUM_VE_GEREKSINIMLER.md).
+Otel asistanı için `.env.example` dosyasını `.env` olarak kopyalayıp kendi Gemini API anahtarınızı girin.
 
 ## Giriş bilgileri
 
@@ -92,14 +92,12 @@ Testler geçici klasörlerde çalışır, `data/` içindeki dosyalara dokunmaz.
 - [Proje raporu, son sürüm (PDF)](Proje_Raporu_Final.pdf)
 - [Sunum (PowerPoint)](docs/Sunum.pptx)
 - [Hata kontrolleri ve test raporu (PDF)](docs/Hata_Kontrolleri_ve_Test_Sistemi_Raporu.pdf)
-- [Proje planı](PROJE_PLANI.md) ve [ekip kuralları](EKIP_KURALLARI.md)
+- [Proje planı](PROJE_PLANI.md)
 
 ## Ekip
 
-| Kişi | Sorumluluk |
-|---|---|
-| **Selim** | Rezervasyon motoru (`core/otel.py`: uygun oda arama, tarih çakışması, ücret, rezervasyon oluşturma/iptal/güncelleme/arama), algoritma testleri, akış şemaları |
-| **Barış** | Arayüz (`ui/`), veri katmanı (`models/`, `core/veri_deposu.py`, `core/dogrulama.py`, `core/hatalar.py`), oda işlemleri, görseller |
-| **Erdem** | Yönetici girişi (`core/yetki.py`), istatistikler (`core/istatistik.py`), test senaryoları, test raporu |
+- Mustafa Selim Tütüncü
+- Barış Efe Aktürk
+- Erdem Güclü
 
 Oda, kapak ve galeri görselleri Google Gemini ile yapay zekâ kullanılarak üretilmiştir.
