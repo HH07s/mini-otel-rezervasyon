@@ -238,6 +238,18 @@ def olusturma_testleri():
                lambda: otel.rezervasyon_olustur(Musteri("Ayşe", "Yılmaz", ""),
                                                 101, ileri(3), ileri(5), 1),
                DogrulamaHatasi)
+    hata_bekle("Telefon harf içeriyor -> DogrulamaHatasi",
+               lambda: otel.rezervasyon_olustur(Musteri("Ayşe", "Yılmaz", "abc"),
+                                                101, ileri(3), ileri(5), 1),
+               DogrulamaHatasi)
+    hata_bekle("Telefon çok kısa -> DogrulamaHatasi",
+               lambda: otel.rezervasyon_olustur(Musteri("Ayşe", "Yılmaz", "12345"),
+                                                101, ileri(3), ileri(5), 1),
+               DogrulamaHatasi)
+    hata_bekle("Ad rakam içeriyor -> DogrulamaHatasi",
+               lambda: otel.rezervasyon_olustur(Musteri("Ay5e", "Yılmaz", "05551112233"),
+                                                101, ileri(3), ileri(5), 1),
+               DogrulamaHatasi)
     hata_bekle("Çıkış = giriş -> DogrulamaHatasi",
                lambda: otel.rezervasyon_olustur(musteri, 101, ileri(3), ileri(3), 1),
                DogrulamaHatasi)
