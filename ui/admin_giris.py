@@ -1,7 +1,10 @@
+import os
 import tkinter as tk
 from tkinter import messagebox
 
+import config
 from core.hatalar import OtelHatasi
+from ui.giris_arkaplan import GirisArkaPlan
 from ui.ortak import (
     FONT_ETIKET,
     FONT_KUCUK,
@@ -20,9 +23,19 @@ class AdminGiris(Sayfa):
     """Yönetici kimlik doğrulama ekranı (YetkiServisi üzerinden SHA-256 + 30 sn kilit)."""
 
     def __init__(self, ebeveyn, app):
-        super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
+        super().__init__(ebeveyn, app, bg=RENK["koyu_bg"])
+
+        self._arkaplan = GirisArkaPlan(
+            self,
+            eskiz_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "admin_eskiz.png"),
+            renkli_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "admin_blueprint.png"),
+            zemin_rengi=RENK["koyu_bg"],
+            vurgu_rengi=RENK["bronz_acik"],
+        )
+        self._arkaplan.place(x=0, y=0, relwidth=1.0, relheight=1.0)
 
         kart = kart_cerceve(self, bg=RENK["beyaz"], padx=0, pady=0)
+        kart.configure(highlightbackground=RENK["bronz"], highlightthickness=1)
         kart.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
 
         # Üstte ince 3px zümrüt vurgu şeridi
@@ -112,6 +125,8 @@ class AdminGiris(Sayfa):
             font=FONT_KUCUK_KALIN,
         ).pack(fill=tk.X)
 
+        kart.lift()
+
     def giris_yap(self):
         kullanici = self.kullanici_entry.get()
         sifre = self.sifre_entry.get()
@@ -131,3 +146,7 @@ class AdminGiris(Sayfa):
         self.durum_lbl.config(text="")
         self.sifre_entry.delete(0, tk.END)
         self.kullanici_entry.focus_set()
+        self._arkaplan.baslat()
+
+    def gizlendi(self):
+        self._arkaplan.durdur()

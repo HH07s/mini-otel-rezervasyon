@@ -20,6 +20,7 @@ ODA_TIPLERI = ["Tek Kişilik", "Çift Kişilik", "Aile Odası", "Suit"]
 # Oda Görselleri (assets/odalar/<önek>_1.png ... <önek>_4.png)
 # Aynı tipteki odalar aynı görselleri paylaşır.
 GORSEL_KLASORU = os.path.join(PROJE_KLASORU, "assets", "odalar")
+GIRIS_GORSEL_KLASORU = os.path.join(PROJE_KLASORU, "assets", "giris")
 ODA_GORSEL_ONEKLERI = {
     "Tek Kişilik": "tek",
     "Çift Kişilik": "cift",

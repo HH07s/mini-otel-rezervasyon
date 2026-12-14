@@ -1,7 +1,10 @@
+import os
 import tkinter as tk
 from tkinter import messagebox
 
+import config
 from core.hatalar import OtelHatasi
+from ui.giris_arkaplan import GirisArkaPlan
 from ui.ortak import (
     FONT_BASLIK,
     FONT_ETIKET,
@@ -30,59 +33,76 @@ class MusteriGiris(Sayfa):
     def __init__(self, ebeveyn, app):
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
 
-        dis = tk.Frame(self, bg=RENK["acik_bg"])
+        self._arkaplan = GirisArkaPlan(
+            self,
+            eskiz_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "musteri_eskiz.png"),
+            renkli_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "musteri_renkli.png"),
+            zemin_rengi=RENK["acik_bg"],
+            vurgu_rengi=RENK["bronz"],
+        )
+        self._arkaplan.place(x=0, y=0, relwidth=1.0, relheight=1.0)
+
+        dis = kart_cerceve(self, bg=RENK["beyaz"], padx=0, pady=0)
         dis.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
 
+        # Üstte ince 3px zümrüt vurgu şeridi
+        tk.Frame(dis, bg=RENK["marka"], height=3).pack(fill=tk.X)
+
+        ic = tk.Frame(dis, bg=RENK["beyaz"], padx=26, pady=22)
+        ic.pack(fill=tk.BOTH, expand=True)
+
         tk.Label(
-            dis,
+            ic,
             text="✦  MİSAFİR PORTALI",
-            bg=RENK["acik_bg"],
+            bg=RENK["beyaz"],
             fg=RENK["bronz"],
             font=FONT_ETIKET,
         ).pack()
 
         tk.Label(
-            dis,
+            ic,
             text="Müşteri Hesabı",
-            bg=RENK["acik_bg"],
+            bg=RENK["beyaz"],
             fg=RENK["metin"],
             font=FONT_SAYFA_BASLIK,
-        ).pack(pady=(4, 2))
+        ).pack(pady=(3, 2))
 
         tk.Label(
-            dis,
+            ic,
             text="Rezervasyon yapmak ve rezervasyonlarınızı yönetmek için giriş yapın veya yeni hesap oluşturun.",
-            bg=RENK["acik_bg"],
+            bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_NORMAL,
-        ).pack(pady=(0, 20))
+        ).pack(pady=(0, 14))
 
-        kartlar = tk.Frame(dis, bg=RENK["acik_bg"])
+        kartlar = tk.Frame(ic, bg=RENK["beyaz"])
         kartlar.pack()
 
         self.giris_kart = self._giris_kartini_kur(kartlar)
         self.kayit_kart = self._kayit_kartini_kur(kartlar)
 
         buton_olustur(
-            dis,
+            ic,
             text="← Ana Sayfaya Dön",
             command=lambda: app.goster("musteri"),
             stil="hayalet",
-            bg=RENK["acik_bg"],
+            bg=RENK["beyaz"],
             padx=14,
-            pady=7,
+            pady=6,
             font=FONT_KUCUK_KALIN,
-        ).pack(pady=(18, 0))
+        ).pack(pady=(12, 0))
+
+        dis.lift()
 
     # ------------------------------------------------------------------
     # Form kurulumu
     # ------------------------------------------------------------------
     def _kart(self, ebeveyn, baslik, aciklama):
-        kart = kart_cerceve(ebeveyn, bg=KART_BG, padx=30, pady=26)
-        kart.pack(side=tk.LEFT, fill=tk.Y, padx=12)
+        kart = kart_cerceve(ebeveyn, bg=KART_BG, padx=24, pady=18)
+        kart.pack(side=tk.LEFT, fill=tk.Y, padx=8)
         tk.Label(kart, text=baslik, bg=KART_BG, fg=RENK["metin"], font=FONT_BASLIK).pack(anchor="w")
         tk.Label(kart, text=aciklama, bg=KART_BG, fg=ETIKET_RENK, font=FONT_KUCUK).pack(
-            anchor="w", pady=(3, 16)
+            anchor="w", pady=(2, 12)
         )
         return kart
 
@@ -96,7 +116,7 @@ class MusteriGiris(Sayfa):
             anchor="w",
         ).pack(fill=tk.X)
         entry = girdi_olustur(kart, show="*" if gizli else "", width=width, font=FONT_NORMAL)
-        entry.pack(fill=tk.X, pady=(4, 12), ipady=6)
+        entry.pack(fill=tk.X, pady=(3, 9), ipady=5)
         return entry
 
     def _giris_kartini_kur(self, ebeveyn):
@@ -227,3 +247,7 @@ class MusteriGiris(Sayfa):
         self.giris_durum.config(text="")
         self.kayit_durum.config(text="")
         self.giris_odakla()
+        self._arkaplan.baslat()
+
+    def gizlendi(self):
+        self._arkaplan.durdur()
