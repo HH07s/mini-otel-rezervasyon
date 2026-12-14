@@ -88,7 +88,7 @@ Testler geçici klasörlerde çalışır, `data/` içindeki dosyalara dokunmaz.
 
 ## Belgeler
 
-- [Proje raporu (kaynak metin)](docs/PROJE_RAPORU_VE_SUNUM.md): gereksinimler, akış şemaları, algoritma, sınıf yapısı, dosya yapısı, arayüz, hata kontrolleri, testler
+- Proje raporu: [PDF](docs/PROJE_RAPORU_VE_SUNUM.pdf) · [kaynak metin](docs/PROJE_RAPORU_VE_SUNUM.md): gereksinimler, akış şemaları, algoritma, sınıf yapısı, dosya yapısı, arayüz, hata kontrolleri, testler
 - [Proje raporu, son sürüm (PDF)](Proje_Raporu_Final.pdf)
 - [Sunum (PowerPoint)](docs/Sunum.pptx)
 - [Hata kontrolleri ve test raporu (PDF)](docs/Hata_Kontrolleri_ve_Test_Sistemi_Raporu.pdf)

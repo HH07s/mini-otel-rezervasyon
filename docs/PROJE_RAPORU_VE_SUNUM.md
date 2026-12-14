@@ -380,7 +380,7 @@ mini-otel-rezervasyon/
     ├── test_algoritma.py        # 100 rezervasyon motoru testi
     ├── test_servisler.py        # 99 servis / doğrulama / dosya testi
     ├── test_senaryolar.py       # 17 uçtan uca senaryo
-    ├── test_hesap.py            # 39 müşteri hesabı testi
+    ├── test_hesap.py            # 46 müşteri hesabı testi
     └── test_giris_arkaplan.py   # 7 arayüz arka plan testi
 ```
 
@@ -965,7 +965,7 @@ Ayrıca dosya katmanında `FileNotFoundError` ve `JSONDecodeError` yakalanır (B
 | `python3 -m test.test_hesap` | Müşteri hesabı: kayıt, giriş, tuzlu şifre, telefon biçimi, hesap başına rezervasyon sınırı, başkasının rezervasyonunu iptal edememe | **46 / 46 test geçti** |
 | `python3 -m unittest test.test_giris_arkaplan` | Giriş ekranlarının iki fazlı arka plan animasyonu, görsellerin bulunması, eksik görselde ve Pillow kurulu değilken çökmeden çalışma (Tkinter) | **7 / 7 test geçti** |
 
-**Toplam Doğrulanan Otomatik Test:** **262 / 262 geçti (`100 + 99 + 17 + 39 + 7`, `0` hata, `0` atlanan test)**. *(Çekirdek testleri arayüzden bağımsız çalışır; aynı senaryoların arayüzdeki karşılıkları Bölüm 8 ve 9'daki ekran görüntülerinde gösterilmiştir.)*
+**Toplam Doğrulanan Otomatik Test:** **269 / 269 geçti (`100 + 99 + 17 + 46 + 7`, `0` hata, `0` atlanan test)**. *(Çekirdek testleri arayüzden bağımsız çalışır; aynı senaryoların arayüzdeki karşılıkları Bölüm 8 ve 9'daki ekran görüntülerinde gösterilmiştir.)*
 
 ### 10.2 Sistem Doğrulama Tablosu (17 Senaryo — `PROJE_PLANI.md` Bölüm 10)
 
@@ -1082,42 +1082,43 @@ Aşağıdaki tablo yönergede ve `PROJE_PLANI.md` Bölüm 10'da yer alan 17 krit
 
 ## B.3 Adım Adım Canlı Demo Senaryosu
 
-*(Not: Arayüz entegrasyonu tamamlandıktan sonra uygulama üzerinden aşağıdaki sırayla uygulanır; demo öncesi `data/rezervasyonlar.json` temiz başlangıç durumunda `[]` olmalıdır.)*
+*(Not: Sayılar, demo öncesinde `data/rezervasyonlar.json` dosyası temiz başlangıç durumunda (`[]`) iken geçerlidir; repodaki sürüm bu durumdadır. Program her açılışta doğrudan **Müşteri Vitrini** ile başlar. Tarihler 15 Aralık 2026 sunum günü içindir; giriş tarihi bugünden önce olamaz.)*
 
-### Adım 1 — Rezervasyon Oluşturma (Müşteri Paneli)
-1. **Ana Ekran**dan **"Müşteri Paneli"** butonuna tıkla.
-2. **"Oda Ara & Rezervasyon"** sekmesinde:
+### Adım 1 — Müşteri Hesabı ve Rezervasyon Oluşturma
+1. Üst menüden **"Kayıt Ol"**a tıkla; ad, soyad, telefon (örn. `05321234567`) ve iki kez şifre girip **"Hesap Oluştur"**a bas. Şifrenin tuzlu SHA-256 özeti olarak saklandığını söyle.
+2. Logoya tıklayıp vitrine dön. Arama kartında:
    - Giriş: `15.12.2026`
-   - Çıkış: `18.12.2026`
+   - Çıkış: `18.12.2026` (kartta **"3 Gece"** yazısının kendiliğinden çıktığını göster)
    - Kişi: `2`
-   girip **"Ara"** butonuna bas.
-3. Sonuç tablosunda Oda `201` (`Çift Kişilik`, 2 kişi, `2700 TL`) seç.
-4. Müşteri bilgilerini (`Ad`, `Soyad`, `Telefon`, örn. `05321234567`) girip **"Devam"** butonuna bas.
-5. Açılan onay penceresinde (**`rezervasyon_onizle`**) **3 gece × 2700 TL = 8100 TL** hesabını jüriye göster ve onayla.
+   girip **"Oda Bul"** butonuna bas.
+3. 3D kat planında **2. Kat**ı seç: yeşil odalar müsait, gri odalar kişi sayısına yetmiyor. Oda **`201`**e tıkla (`Çift Kişilik`, 2 kişi, `2.700 TL`).
+4. **"Rezervasyonu Tamamla"**ya bas. Ad, soyad ve telefonun hesaptan geldiğini, elle girilmediğini vurgula.
+5. Açılan onay penceresinde (**`rezervasyon_onizle`**) **3 gece × 2.700 TL = 8.100 TL** hesabını jüriye göster ve onayla.
 6. Üretilen **`RZ-0001`** numarasını not et.
 
 ### Adım 2 — Çakışma Denemesi ve Çıkış Günü Kuralı
-1. Aynı sekmede tarihleri `16.12.2026 – 19.12.2026` (2 kişi) yapıp tekrar **"Ara"** butonuna bas.
-2. **Beklenen:** Oda `201`'in listede **görünmediğini** göster (`15–18` ile `16–19` çakışıyor).
-3. Ardından giriş tarihini çıkış günü olan **`18.12.2026 – 20.12.2026`** yapıp **"Ara"** butonuna bas.
-4. **Beklenen:** Oda `201`'in **müsait olarak listelendiğini** göster (`[giris, cikis)` yarı açık aralık kanıtı).
+1. Arama kartında tarihleri `16.12.2026 – 19.12.2026` (2 kişi) yapıp **"Oda Bul"**a bas.
+2. **Beklenen:** Kat planında Oda `201` **kırmızı (Dolu)** görünür ve tıklanamaz (`15–18` ile `16–19` çakışıyor).
+3. Ardından giriş tarihini çıkış günü olan **`18.12.2026 – 20.12.2026`** yapıp tekrar ara.
+4. **Beklenen:** Oda `201` **yeşil (Müsait)** görünür (`[giris, cikis)` yarı açık aralık kanıtı; çıkış günü oda boşalır).
 
-### Adım 3 — Rezervasyon İptali ve Yeniden Müsaitlik
-1. **"Sorgula / İptal"** sekmesine geç, **`RZ-0001`** yazıp **"Sorgula"** butonuna bas; müşteri, oda ve `8100 TL` bilgilerini göster.
-2. **"İptal Et"** butonuna basıp onay ver (`durum = "İptal"`).
-3. Tekrar **"Oda Ara & Rezervasyon"** sekmesine dönüp `16.12.2026 – 19.12.2026` araması yap; Oda `201`'in **yeniden müsait hâle geldiğini** kanıtla.
-4. *(Admin demosu için dolu oda ve gelir göstermek amacıyla `15.12.2026 – 18.12.2026` tarihine Oda `201` için yeni bir aktif `RZ-0002` rezervasyonu oluştur.)*
+### Adım 3 — Rezervasyon Sorgulama, İptal ve Yeniden Müsaitlik
+1. Vitrindeki **"Rezervasyonlarım"**a geç. Hesaba ait rezervasyonlar tabloda listelenir; **"Rezervasyon No ile Sorgula"** kutusuna `RZ-0001` yazıp sorgula ve müşteri, oda ve `8.100 TL` bilgilerini göster.
+2. **"Seçili Rezervasyonu İptal Et"**e basıp onay ver (`durum = "İptal"`). Kaydın silinmediğini, yalnızca durumunun değiştiğini söyle.
+3. Vitrine dönüp `16.12.2026 – 19.12.2026` araması yap; Oda `201`'in **yeniden yeşil (müsait)** olduğunu göster.
+4. *(Yönetici demosunda dolu oda ve gelir göstermek için `15.12.2026 – 18.12.2026` tarihine Oda `201` için yeni bir rezervasyon yap: `RZ-0002`.)*
+5. *(İsteğe bağlı: Aynı hesapla 3 aktif rezervasyondan sonra dördüncüsünün reddedildiğini göster; hesap başına sınır 3'tür.)*
 
-### Adım 4 — Admin Giriş, Doluluk & Gelir Kontrolü
-1. **"Ana Sayfaya Dön"** → **"Yönetici Girişi"** ekranına geç.
-2. Önce bilerek **1 kez yanlış şifre** gir → `YetkiHatasi` mesajının gösterildiğini ve panelin açılmadığını göster *(3 kez yanlışta 30 sn kilitlendiğini sözlü vurgula)*.
-3. Doğru kullanıcı adı (`admin`) ve şifreyle giriş yap (`data/admin.json` SHA-256 doğrulaması).
-4. **Özet** ve **Doluluk** sayfalarında tarihi `16.12.2026` seç:
+### Adım 4 — Yönetici Girişi, Doluluk ve Gelir Kontrolü
+1. Üst menüden **"Yönetici Girişi"**ne geç.
+2. Önce bilerek **1 kez yanlış şifre** gir → formda kırmızı **"Kullanıcı adı veya şifre hatalı."** yazısının çıktığını ve panelin açılmadığını göster *(3 kez yanlışta 30 sn kilitlendiğini sözlü vurgula)*.
+3. `admin` / `1234` ile giriş yap (`data/admin.json` SHA-256 doğrulaması).
+4. **Genel Özet**te tarih kutusuna `16.12.2026` yazıp **"Güncelle"**ye bas; **Doluluk Durumu** takviminde de 16 Aralık'a tıkla:
    - `20` odadan `1`'inin dolu (`201`), `19`'unun boş olduğunu ve doluluk oranının **`%5.0`** hesaplandığını göster.
 5. **Gelir & İstatistik** sayfasında:
    - Toplam rezervasyon: `2`, Aktif: `1`, İptal: `1`
-   - Toplam gelir: **`8100 TL`** (iptal edilen `RZ-0001` tutarının **dahil edilmediğini** vurgula!).
-6. **"Çıkış"** butonuna basarak `app.admin_girisli` bayrağının sıfırlandığını ve geri dönüşte tekrar şifre istendiğini göster.
+   - Toplam aktif gelir: **`8.100 TL`** (iptal edilen `RZ-0001` tutarının **dahil edilmediğini** vurgula!).
+6. **"Çıkış Yap"**a basınca vitrine dönüldüğünü ve tekrar **"Yönetici Girişi"**ne gidildiğinde şifre istendiğini göster (`app.admin_girisli` sıfırlanır).
 
 ---
 
