@@ -1096,7 +1096,12 @@ class MusteriPaneli(Sayfa):
                 bilgi["pos"] = [hedef_x, hedef_y]
 
     def _tema_ikonu_ciz(self, canvas, slug):
-        ikon_yolu = os.path.join(config.PROJE_KLASORU, "assets", "icons", f"{slug}.png")
+        # Kenar yumuşatmalı hazır ikonlar (gece modunda koyu zemine uygun renkli sürüm).
+        # Dosya yoksa aşağıdaki canvas çizimine düşülür.
+        ikon_klasoru = os.path.join(config.PROJE_KLASORU, "assets", "icons")
+        if gece_modu_mu():
+            ikon_klasoru = os.path.join(ikon_klasoru, "gece")
+        ikon_yolu = os.path.join(ikon_klasoru, f"{slug}.png")
         if os.path.exists(ikon_yolu):
             try:
                 img = tk.PhotoImage(file=ikon_yolu)
