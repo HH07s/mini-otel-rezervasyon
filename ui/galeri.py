@@ -1,5 +1,4 @@
 import glob
-import math
 import os
 import time
 import tkinter as tk
@@ -23,7 +22,10 @@ GALERI_BASLIKLARI = [
 
 
 class HeroBanner(tk.Frame):
-    """Üst kapak alanı: yumuşak drift + kübik ease-in-out geçişli fotoğraf arka planı ve gömülü arama kartı."""
+    """Üst kapak alanı: kübik ease-in-out geçişli fotoğraf arka planı ve gömülü arama kartı."""
+
+    KARE_MS = 26       # geçiş sırasında kare aralığı (~38 fps)
+    BEKLEME_MS = 200   # slayt beklerken döngünün uyanma aralığı (çizim yapılmaz)
 
     def __init__(self, ebeveyn, arama_karti_olustur=None, on_scroll_rez=None, on_scroll_galeri=None):
         super().__init__(ebeveyn, height=460, bg=RENK["koyu_bg"])
@@ -295,6 +297,14 @@ class HeroBanner(tk.Frame):
         self.trans_frame = 0
         self.canvas.itemconfigure(self.img_next_id, image=self._gorsel_getir(hedef), state="normal")
         self.canvas.tag_raise("hero_ui")
+        # Bekleme modunda döngü seyrek uyanır; geçiş hemen akıcı hızda başlasın.
+        if self._running:
+            if self._anim_id is not None:
+                try:
+                    self.after_cancel(self._anim_id)
+                except tk.TclError:
+                    pass
+            self._anim_id = self.after(self.KARE_MS, self._animate)
 
     def _on_destroy(self, event):
         if event.widget is self:
@@ -341,20 +351,16 @@ class HeroBanner(tk.Frame):
                     self.canvas.itemconfigure(self.img_next_id, state="hidden")
                     self._layout_dots()
             else:
-                # Beklerken çok sakin Ken Burns yatay drift (kenar taşması olmadan)
-                elapsed = now - self.last_switch
-                curr_img = self._gorsel_getir(self.index)
-                max_drift = (
-                    max(0.0, min(14.0, (curr_img.width() - self.width) * 0.5 - 2.0))
-                    if curr_img is not None
-                    else 0.0
-                )
-                drift = math.sin(elapsed * 0.65) * max_drift
-                self.canvas.coords(self.img_curr_id, self.width * 0.5 + drift, self.height * 0.5)
-                if elapsed >= self.hold_seconds:
+                # Beklerken resim sabit durur, hiçbir şey çizilmez. (Eskiden burada her
+                # karede resmi kaydıran bir "Ken Burns" efekti vardı; büyük resmi saniyede
+                # ~38 kez yeniden çizdirdiği için müşteri sayfası boştayken bir işlemci
+                # çekirdeğini %100 meşgul ediyordu.)
+                if now - self.last_switch >= self.hold_seconds:
                     self._start_transition((self.index + 1) % len(self.images), 1)
+                    return  # _start_transition döngüyü KARE_MS sonrasına kurdu
 
-        self._anim_id = self.after(26, self._animate)
+        bekleme = self.KARE_MS if self.transitioning else self.BEKLEME_MS
+        self._anim_id = self.after(bekleme, self._animate)
 
 
 class GaleriCarousel(tk.Frame):

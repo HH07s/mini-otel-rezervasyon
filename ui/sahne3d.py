@@ -1,4 +1,5 @@
 import math
+import time
 import tkinter as tk
 from datetime import date, timedelta
 
@@ -152,6 +153,10 @@ class HotelViewport3D(tk.Frame):
         self.floor_buttons = {}
         self._anim_id = None
         self._running = False
+        # Gereksiz çizimi atlamak için son çizilen karenin özeti
+        self._son_imza = None
+        self._son_cizim = 0.0
+        self._son_fare = None
 
         self._build_layout()
         self._init_canvas_pools()
@@ -1556,6 +1561,7 @@ class HotelViewport3D(tk.Frame):
     def baslat(self):
         if not self._running:
             self._running = True
+            self._son_imza = None  # ilk karede mutlaka çiz
             self._animate()
 
     def durdur(self):
@@ -1730,9 +1736,36 @@ class HotelViewport3D(tk.Frame):
             if yakin or self._transition["frames"] >= self._transition["max_frames"]:
                 self.finish_transition()
 
-        self._render()
-        self._update_hover()
+        # Sahne değişmediyse (kamera duruyor, fare oynamıyor) yeniden çizme.
+        # Böylece durgun sahne işlemciyi neredeyse hiç kullanmaz. Oda durumları
+        # gibi imzaya girmeyen değişiklikler için saniyede bir yine de çizilir.
+        simdi = time.perf_counter()
+        imza = self._sahne_imzasi()
+        cizildi = False
+        if imza != self._son_imza or simdi - self._son_cizim >= 1.0:
+            self._render()
+            self._son_imza = imza
+            self._son_cizim = simdi
+            cizildi = True
+        fare = (self.mouse_x, self.mouse_y)
+        if cizildi or fare != self._son_fare:
+            self._update_hover()
+            self._son_fare = fare
         self._anim_id = self.after(28, self._animate)
+
+    def _sahne_imzasi(self):
+        """Ekrandaki görüntüyü belirleyen durumun yuvarlanmış özeti.
+
+        Kamera değerleri lerp ile hedefe sonsuza kadar çok küçük adımlarla yaklaştığı
+        için yuvarlanır; gözle görülmeyecek farklar yeniden çizim tetiklemez.
+        """
+        return (
+            round(self.yaw, 4), round(self.pitch, 4), round(self.zoom, 3), round(self.fov, 2),
+            round(self.target_x, 3), round(self.target_y, 3), round(self.target_z, 3),
+            self.width, self.height, self.mode, self.active_floor, self.detail_room,
+            self.hovered_room_no, self.search_kisi, self.search_giris, self.search_cikis,
+            self.dragging, bool(self._transition),
+        )
 
     def _render(self):
         cy = math.cos(self.yaw)
