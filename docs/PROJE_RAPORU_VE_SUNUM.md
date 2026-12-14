@@ -11,7 +11,7 @@
 
 # BÖLÜM A: PROJE RAPORU (11 BÖLÜM)
 
-## 1. Giriş *(Ortak Bölüm — Taslak)*
+## 1. Giriş
 
 ### 1.1 Projenin Amacı ve Kapsamı
 **Mini Otel Rezervasyon Sistemi**, küçük ve orta ölçekli bir otelin oda envanterini, müşteri rezervasyon süreçlerini, günlük doluluk takibini ve gelir istatistiklerini dijital ortamda hatasız yönetmek amacıyla Python programlama dili ve Nesne Yönelimli Programlama (OOP) ilkeleriyle geliştirilmiş bir masaüstü uygulamasıdır.
@@ -19,6 +19,8 @@
 Sistem kapsamı iki temel modülden oluşur:
 - **Çekirdek / Servis Katmanı (`models/`, `core/`):** Oda ve rezervasyon varlıklarını modeller, tarih çakışması ve kapasite kurallarını denetler, JSON tabanlı kalıcı depolamayı yönetir, yönetici kimlik doğrulamasını (SHA-256 + brute-force kilidi) ve dinamik doluluk/gelir istatistiklerini hesaplar.
 - **Grafik Arayüz Katmanı (`ui/`):** Müşteri ve Yönetici ekranlarını görsel olarak birbirinden ayırarak kullanıcıdan girdi alır, iş mantığı servislerini çağırır ve özel hataları kullanıcı dostu uyarı mesajlarıyla gösterir.
+
+Temel gereksinimlerin üzerine şu ek özellikler geliştirilmiştir: müşteri hesabı (kayıt / giriş, tuzlu SHA-256 şifre), seçilen tarihe göre renklenen interaktif 3D kat planı, takvimden tarih seçme, misafir yorumları, kampanyalar sayfası, Türkçe/İngilizce dil ve gündüz/gece tema desteği, `matplotlib` ile gelir ve doluluk grafikleri ve Gemini tabanlı otel asistanı (sohbet paneli).
 
 ### 1.2 Çözülen Problem
 Geleneksel veya dosya/tablo bazlı manuel rezervasyon takibinde en sık karşılaşılan problemler şunlardır:
@@ -33,14 +35,14 @@ Bu proje, tüm iş kurallarını arayüzden tamamen bağımsız `core/` katmanı
 ### 1.3 Kullanıcı Rolleri
 | Rol | Erişim Yetkisi | Temel İşlemler |
 |---|---|---|
-| **Müşteri** | Şifresiz (açık müşteri paneli) | Oda listesi ve tip filtreleme, tarih ve kişi sayısına göre uygun oda arama, ücret önizleme ve rezervasyon oluşturma, rezervasyon numarası (`RZ-XXXX`) ile sorgulama ve iptal etme |
+| **Müşteri** | Odaları görmek ve uygun oda aramak serbest; rezervasyon, sorgulama ve iptal için telefon + şifre ile müşteri hesabı | Oda listesi ve tip filtreleme, tarih ve kişi sayısına göre uygun oda arama, ücret önizleme ve rezervasyon oluşturma, kendi rezervasyonlarını (`RZ-XXXX`) sorgulama ve iptal etme, konaklama sonrası yorum yazma |
 | **Yönetici (Admin)** | Kullanıcı adı + SHA-256 şifre doğrulamalı panel | Günlük özet kartları, oda ekleme/güncelleme/silme (CRUD), rezervasyon arama/güncelleme/iptal, rezervasyonlardan türetilen müşteri listesi, günlük doluluk oranı ve gelir/istatistik analizi |
 
 ---
 
-## 2. Kullanılan Teknolojiler *(Ortak Bölüm — Taslak)*
+## 2. Kullanılan Teknolojiler
 
-Proje, başka bilgisayarlarda harici paket kurulumu gerektirmeden (`pip install` bağımlılığı olmadan) doğrudan çalışabilmesi amacıyla **Python 3 standart kütüphanesi** üzerine inşa edilmiştir:
+Projenin temel işlevleri (rezervasyon motoru, dosya işlemleri, yönetici ve müşteri panelleri) yalnızca **Python 3 standart kütüphanesi** ile çalışır; bu sayede program başka bir bilgisayarda `pip install` yapılmadan da açılır. Tabloda *opsiyonel* olarak işaretlenen paketler `requirements.txt` ile kurulabilir; kurulu değillerse ilgili ek özellik devre dışı kalır, program çökmez.
 
 | Teknoloji / Modül | Kullanım Amacı | Projedeki Yeri |
 |---|---|---|
@@ -51,11 +53,14 @@ Proje, başka bilgisayarlarda harici paket kurulumu gerektirmeden (`pip install`
 | **`hashlib`** | Yönetici şifrelerinin düz metin yerine SHA-256 özeti (`hexdigest`) olarak saklanması ve doğrulanması | `core/yetki.py`, `core/veri_deposu.py`, `data/admin.json` |
 | **`time` ve `math`** | 3 hatalı giriş sonrası 30 saniyelik kilit zaman damgası (`time.time()`) ve kalan sürenin yukarı yuvarlanması (`math.ceil`) | `core/yetki.py` |
 | **`os`** | `config.py` içinde `__file__` üzerinden mutlak dosya yolu üretimi (farklı çalışma dizinlerinden başlatma desteği) | `config.py`, `core/veri_deposu.py` |
-| **`matplotlib` *(Opsiyonel Bonus)*** | Yönetici gelir/istatistik ekranında görsel grafik çizimi (`FigureCanvasTkAgg`) | `ui/admin/istatistik_sayfasi.py` *(planlanan)* |
+| **`secrets`** | Müşteri şifreleri için rastgele tuz üretimi (`token_hex`) | `core/hesap.py` |
+| **`matplotlib` *(opsiyonel)*** | Gelir ve istatistik ekranında aylık gelir, oda tipi dağılımı ve doluluk grafikleri (`FigureCanvasTkAgg`); kurulu değilse veriler tablo olarak gösterilir | `ui/admin/istatistik_sayfasi.py` |
+| **`Pillow` *(opsiyonel)*** | Giriş ekranlarındaki arka plan görsellerinin pencere boyutuna göre ölçeklenmesi | `ui/giris_arkaplan.py` |
+| **LangChain + Chroma + Google Gemini, `python-dotenv` *(opsiyonel)*** | "Otel Asistanı" sohbet paneli: otel bilgi dokümanları üzerinden soru yanıtlama (RAG); API anahtarı `.env` dosyasından okunur | `chatbot/`, `ui/chatbot_panel.py` |
 
 ---
 
-## 3. Gereksinim Analizi *(Ortak Bölüm — Taslak)*
+## 3. Gereksinim Analizi
 
 Aşağıdaki tablo, proje yönergesindeki Müşteri ve Yönetici gereksinimlerinin kod tabanında hangi sınıf ve metotlar tarafından karşılandığını göstermektedir:
 
@@ -68,7 +73,9 @@ Aşağıdaki tablo, proje yönergesindeki Müşteri ve Yönetici gereksinimlerin
 | M4 | Rezervasyon onayından önce gece sayısı ve toplam tutarı önizleme | `Otel` (`core/otel.py`) | `rezervasyon_onizle(oda_no, giris, cikis, kisi)`, `ucret_hesapla()` |
 | M5 | Benzersiz `RZ-XXXX` numarasıyla rezervasyon oluşturma ve JSON'a kaydetme | `Otel` + `VeriDeposu` | `rezervasyon_olustur()`, `_yeni_rez_no()`, `_kaydet()` |
 | M6 | Rezervasyon numarasıyla sorgulama yapma | `Otel` (`core/otel.py`) | `rezervasyon_bul(rez_no)` |
-| M7 | Aktif rezervasyonu iptal etme ve odayı tekrar müsait hâle getirme | `Otel` + `Rezervasyon` | `rezervasyon_iptal(rez_no)`, `Rezervasyon.iptal_et()` |
+| M7 | Aktif rezervasyonu iptal etme ve odayı tekrar müsait hâle getirme | `Otel` + `Rezervasyon` | `rezervasyon_iptal(rez_no)`, `Rezervasyon.iptal_et()`, `hesap_ile_rezervasyon_iptal()` (yalnızca kendi rezervasyonu) |
+| M8 | Müşteri hesabı açma / giriş yapma; rezervasyon bilgilerini hesaptan alma | `HesapServisi` + `Kullanici` | `kayit_ol()`, `giris_yap()`, `hesap_ile_rezervasyon_olustur()` (hesap başına en fazla 3 aktif rezervasyon) |
+| M9 | Ad, soyad ve telefon biçimini doğrulama | `dogrulama` + `Otel` | `ad_dogrula()`, `telefon_dogrula()` (`rezervasyon_olustur` içinde de çağrılır) |
 
 ### 3.2 Yönetici (Admin) İşlemleri Gereksinimleri
 | # | Gereksinim | Karşılayan Sınıf / Modül | İlgili Metot / Fonksiyon |
@@ -335,44 +342,55 @@ flowchart TD
 
 ---
 
-## 5. Yazılım Tasarımı ve Kod Organizasyonu *(Barış — Taslak Özet + Eklenti Alanı)*
-
-> [!NOTE]
-> Bu bölüm Barış'ın sorumluluğundadır. Mevcut kod tabanındaki gerçek sınıf ve klasör yapısı aşağıda özetlenmiştir; Barış'ın sınıf diyagramı ve veri yapısı gerekçelendirme notları `[Barış Eklentisi]` alanlarına eklenecektir.
+## 5. Yazılım Tasarımı ve Kod Organizasyonu
 
 ### 5.1 Katmanlı Mimari ve Bağımlılık Yönü (`ui → core → models`)
 Proje, sorumlulukların ayrılması (Separation of Concerns) prensibine göre üç katmanlı olarak tasarlanmıştır:
-- **`models/` (`Oda`, `Musteri`, `Rezervasyon`):** Veriyi temsil eden varlık sınıflarıdır. Sözlük dönüşümleri (`to_dict`, `from_dict`) ve temel nesne metotları (`aktif_mi`, `iptal_et`, `tarihte_konakliyor_mu`) burada yer alır.
-- **`core/` (`Otel`, `IstatistikServisi`, `YetkiServisi`, `VeriDeposu`, `dogrulama`, `hatalar`):** Tüm iş mantığı, doğrulamalar, dosya okuma/yazma ve istatistik hesapları buradadır. Hiçbir `core/` modülü `tkinter` import etmez.
+- **`models/` (`Oda`, `Musteri`, `Rezervasyon`, `Kullanici`):** Veriyi temsil eden varlık sınıflarıdır. Sözlük dönüşümleri (`to_dict`, `from_dict`) ve temel nesne metotları (`aktif_mi`, `iptal_et`, `tarihte_konakliyor_mu`) burada yer alır.
+- **`core/` (`Otel`, `IstatistikServisi`, `YetkiServisi`, `HesapServisi`, `VeriDeposu`, `dogrulama`, `hatalar`):** Tüm iş mantığı, doğrulamalar, dosya okuma/yazma ve istatistik hesapları buradadır. Hiçbir `core/` modülü `tkinter` import etmez.
 - **`ui/` (`App`, `AnaEkran`, `MusteriPaneli`, `AdminGiris`, `AdminPaneli` ve alt sayfalar):** Yalnızca arayüz bileşenlerini yönetir; `Otel`, `IstatistikServisi` ve `YetkiServisi` metotlarını çağırır ve `OtelHatasi` istisnalarını yakalayarak `messagebox` ile gösterir.
 
-### 5.2 Mevcut Klasör ve Dosya Organizasyonu
+### 5.2 Klasör ve Dosya Organizasyonu
 ```text
 mini-otel-rezervasyon/
-├── main.py                      # Uygulama başlangıç noktası
-├── config.py                    # Sabitler: dosya yolları (__file__ tabanlı), formatlar, oda tipleri, durumlar
+├── main.py                      # Başlangıç: VeriDeposu ve servisleri bir kez oluşturur, App'i açar
+├── config.py                    # Sabitler: dosya yolları (__file__ tabanlı), formatlar, oda tipleri, sınırlar
+├── requirements.txt             # Opsiyonel paketler (matplotlib, Pillow, sohbet asistanı)
 ├── data/
 │   ├── odalar.json              # 20 başlangıç odası
-│   ├── rezervasyonlar.json      # Rezervasyon kayıtları (gömülü müşteri bilgisi ile)
-│   └── admin.json               # Yönetici kullanıcı adı ve SHA-256 şifre özeti
+│   ├── rezervasyonlar.json      # Rezervasyonlar (gömülü müşteri bilgisi ile)
+│   ├── admin.json               # Yönetici kullanıcı adı ve SHA-256 şifre özeti
+│   ├── kullanicilar.json        # Müşteri hesapları (tuzlu şifre özeti; depoya eklenmez)
+│   └── yorumlar.json            # Misafir yorumları
 ├── models/
-│   ├── oda.py                   # class Oda
-│   ├── musteri.py               # class Musteri
-│   └── rezervasyon.py           # class Rezervasyon
+│   ├── oda.py, musteri.py, rezervasyon.py, kullanici.py
 ├── core/
-│   ├── hatalar.py               # OtelHatasi ve 6 alt istisna sınıfı
-│   ├── dogrulama.py             # Saf girdi doğrulama fonksiyonları
-│   ├── veri_deposu.py           # class VeriDeposu (JSON I/O)
-│   ├── otel.py                  # class Otel (oda & rezervasyon iş mantığı)
+│   ├── hatalar.py               # OtelHatasi ve 7 alt hata sınıfı
+│   ├── dogrulama.py             # Girdi doğrulama fonksiyonları
+│   ├── veri_deposu.py           # class VeriDeposu (JSON okuma/yazma)
+│   ├── otel.py                  # class Otel (oda ve rezervasyon iş mantığı)
 │   ├── istatistik.py            # class IstatistikServisi
-│   └── yetki.py                 # class YetkiServisi
-├── ui/                          # Tkinter ekranları (iskelet dosyalar)
-│   ├── app.py, ortak.py, ana_ekran.py, musteri_paneli.py, admin_giris.py
-│   └── admin/ (admin_paneli.py, ozet_sayfasi.py, oda_yonetimi.py, rezervasyon_yonetimi.py, musteri_listesi.py, doluluk_sayfasi.py, istatistik_sayfasi.py)
+│   ├── yetki.py                 # class YetkiServisi (yönetici girişi)
+│   └── hesap.py                 # class HesapServisi (müşteri hesapları)
+├── chatbot/                     # Otel asistanı (opsiyonel)
+├── ui/
+│   ├── app.py                   # App(tk.Tk): pencere, üst menü, sayfa geçişleri
+│   ├── ortak.py                 # Renkler, fontlar, Sayfa, Tablo, EtiketButon, TakvimSecici
+│   ├── ana_ekran.py             # Ana giriş ekranı
+│   ├── musteri_paneli.py        # Müşteri paneli
+│   ├── musteri_giris.py         # Müşteri giriş / kayıt
+│   ├── admin_giris.py           # Yönetici girişi
+│   ├── sahne3d.py, galeri.py    # 3D kat planı, kapak ve galeri
+│   ├── kampanyalar.py, chatbot_panel.py, giris_arkaplan.py, ceviriler.py
+│   └── admin/                   # admin_paneli + ozet, oda_yonetimi, rezervasyon_yonetimi,
+│                                #   musteri_listesi, doluluk_sayfasi, istatistik_sayfasi
+├── docs/                        # Rapor, akış şemaları, ekran görüntüleri
 └── test/
-    ├── test_algoritma.py        # 97 çekirdek algoritma ve rezervasyon testi
-    ├── test_servisler.py        # 99 YetkiServisi, IstatistikServisi, dogrulama, VeriDeposu testi
-    └── test_senaryolar.py       # 17 uçtan uca sistem senaryosu (PROJE_PLANI.md Bölüm 10)
+    ├── test_algoritma.py        # 100 rezervasyon motoru testi
+    ├── test_servisler.py        # 99 servis / doğrulama / dosya testi
+    ├── test_senaryolar.py       # 17 uçtan uca senaryo
+    ├── test_hesap.py            # 39 müşteri hesabı testi
+    └── test_giris_arkaplan.py   # 7 arayüz arka plan testi
 ```
 
 ### 5.3 Temel Sınıf İlişkileri Diyagramı
@@ -385,11 +403,38 @@ Oda ◄──── Rezervasyon ────► Musteri
    VeriDeposu ──► data/*.json
 
 YetkiServisi ──► VeriDeposu ──► data/admin.json
+HesapServisi ──► VeriDeposu ──► data/kullanicilar.json   (Kullanici ──► Musteri)
 
 App(tk.Tk) ──► Sayfa(tk.Frame) ◄── AnaEkran, MusteriPaneli, AdminGiris, AdminPaneli, ...
 ```
 
-`[Barış Eklentisi: Detaylı UML Sınıf Diyagramı (özellikler, metot imzaları, @classmethod/@staticmethod/@property kullanımları) ve Liste / Sözlük / Küme veri yapılarının tercih nedenleri buraya eklenecek.]`
+### 5.4 Sınıflar, Özellikler ve Metotlar
+
+| Sınıf (dosya) | Tuttuğu veri (özellikler) | Önemli metotlar | Kullanılan OOP öğeleri |
+|---|---|---|---|
+| `Oda` (`models/oda.py`) | `no`, `tip`, `kapasite`, `fiyat` | `to_dict()`, `from_dict(d)` | `@classmethod` ile sözlükten nesne üretme |
+| `Musteri` (`models/musteri.py`) | `ad`, `soyad`, `telefon` | `tam_ad`, `to_dict()`, `from_dict(d)` | `@property` (`tam_ad` hesaplanan özellik) |
+| `Rezervasyon` (`models/rezervasyon.py`) | `no`, `musteri` (bir `Musteri` nesnesi), `oda_no`, `giris`, `cikis` (`date`), `kisi`, `gece`, `toplam`, `durum`, `olusturma` | `aktif_mi()`, `iptal_et()`, `tarihte_konakliyor_mu(tarih)`, `to_dict()`, `from_dict(d)` | Bileşim (composition): rezervasyonun içinde müşteri nesnesi |
+| `Kullanici` (`models/kullanici.py`) | `ad`, `soyad`, `telefon`, `sifre_ozeti`, `tuz`, `olusturma` | `tam_ad`, `musteri()`, `to_dict()`, `from_dict(d)` | `@property`, `@classmethod` |
+| `Otel` (`core/otel.py`) | `depo`, `odalar` (liste), `rezervasyonlar` (liste) | Oda: `oda_bul`, `oda_ekle`, `oda_guncelle`, `oda_sil`. Rezervasyon: `uygun_odalari_bul`, `oda_musait_mi`, `rezervasyon_onizle`, `rezervasyon_olustur`, `rezervasyon_iptal`, `rezervasyon_guncelle`, `rezervasyon_ara`, `musterileri_getir` | `@staticmethod` (`tarihler_cakisiyor_mu`, `gece_sayisi`, `ucret_hesapla`): nesne durumuna ihtiyaç duymayan saf hesaplar |
+| `IstatistikServisi` (`core/istatistik.py`) | `otel` | `dolu_odalar`, `bos_odalar`, `doluluk_orani`, `oteldeki_musteriler`, `rez_sayilari`, `toplam_gelir`, `ozet`, `tipe_gore_gelir`, `aylik_gelir` | Veriyi kopyalamaz; her çağrıda `Otel`'in güncel listelerinden hesaplar |
+| `YetkiServisi` (`core/yetki.py`) | Yönetici bilgisi, `hatali_giris_sayisi`, `kilit_bitis_zamani` | `giris_yap`, `kilitli_mi`, `kalan_kilit_suresi` | Kapsülleme: deneme sayacı dışarıdan değiştirilemez |
+| `HesapServisi` (`core/hesap.py`) | `kullanicilar` (liste), `aktif_kullanici` | `kayit_ol`, `giris_yap`, `cikis_yap`, `sifre_ozeti` | Tuzlu SHA-256 ile şifre saklama |
+| `VeriDeposu` (`core/veri_deposu.py`) | JSON dosya yolları | `odalari_yukle/kaydet`, `rezervasyonlari_yukle/kaydet`, `kullanicilari_yukle/kaydet`, `admin_bilgisi_yukle`, `yorumlari_yukle/kaydet` | Dosya işlemleri tek sınıfta toplanmıştır; diğer sınıflar dosya yolunu bilmez |
+| `OtelHatasi` ve 7 alt sınıfı (`core/hatalar.py`) | Hata mesajı | — | Kalıtım: hepsi `OtelHatasi`'ndan türer, arayüz tek `except OtelHatasi` ile hepsini yakalar |
+| `App` (`ui/app.py`), `Sayfa` ve alt sayfalar | Pencere, sayfa sözlüğü, oturum durumu (`admin_girisli`) | `goster(sayfa_adi)`, `yenile()`, `gizlendi()` | Kalıtım: `App(tk.Tk)`, `Sayfa(tk.Frame)`; her ekran `Sayfa`'dan türer ve `yenile()`'yi kendine göre yazar (çok biçimlilik) |
+
+**Bağımlılık yönü:** `ui → core → models`. `core/` hiçbir yerde `tkinter` kullanmaz; bu sayede iş kuralları arayüz açılmadan konsoldan test edilebilmiştir (Bölüm 10). Arayüz, iş kuralı içermez: bir işlem yapılacağında `Otel` veya servis metodunu çağırır, hata gelirse mesaj olarak gösterir.
+
+### 5.5 Veri Yapıları ve Tercih Nedenleri
+
+| Veri yapısı | Nerede | Neden tercih edildi |
+|---|---|---|
+| **Liste** (`list`) | `Otel.odalar`, `Otel.rezervasyonlar`, `HesapServisi.kullanicilar`, `uygun_odalari_bul` sonucu | Kayıtların sırası korunur, JSON'daki diziye doğrudan karşılık gelir, `for` ile dolaşmak ve `sort(key=...)` ile fiyata göre sıralamak kolaydır. 20 oda ve yüzlerce rezervasyon için doğrusal tarama yeterince hızlıdır. |
+| **Sözlük** (`dict`) | `to_dict()` / `from_dict()` dönüşümleri, `rezervasyon_onizle` sonucu, `ozet()` sonucu, `tipe_gore_gelir` ve `aylik_gelir` gruplamaları, `App.sayfalar` | Alan adıyla erişim sağlar (`kayit["oda_no"]`). JSON nesneleri Python'da sözlük olarak okunur. Gruplama istatistiklerinde anahtar olarak oda tipi veya `"2026-12"` gibi ay kullanılır, toplamlar değer olarak birikir. `App.sayfalar` sözlüğü sayfa adından sayfa nesnesine anında ulaşır. |
+| **Küme** (`set`) | Toplam müşteri sayısı, dolu oda numaraları | Aynı müşterinin birden fazla rezervasyonu olsa bile bir kez sayılması için tekrarları otomatik eler. |
+| **`date` nesnesi** | `Rezervasyon.giris`, `Rezervasyon.cikis` | Tarihler metin olarak değil `datetime.date` olarak tutulur; `<` ile karşılaştırma ve `cikis - giris` ile gün farkı doğrudan yapılabilir. Dosyaya yazarken `YYYY-AA-GG` metnine çevrilir. |
+| **Nesne** (sınıf örnekleri) | `Oda`, `Rezervasyon`, `Musteri`, `Kullanici` | Bir kaydın verisi ve o veriyle ilgili davranış (`aktif_mi`, `iptal_et`) bir arada durur; `rez["durum"] == "Aktif"` gibi tekrar eden kontroller yerine `rez.aktif_mi()` yazılır. |
 
 ---
 
@@ -512,16 +557,15 @@ $$\text{Doluluk Oranı (\%)} = \begin{cases} 0.0 & \text{eğer } N_{\text{toplam
 
 ---
 
-## 7. Dosya Yapısı ve Veri Saklama *(Barış — Taslak Özet + Eklenti Alanı)*
-
-> [!NOTE]
-> Bu bölüm Barış'ın sorumluluğundadır. Mevcut JSON şemaları ve `VeriDeposu` davranışları aşağıda özetlenmiştir; Barış'ın detaylı açıklamaları `[Barış Eklentisi]` alanına eklenecektir.
+## 7. Dosya Yapısı ve Veri Saklama
 
 ### 7.1 `config.py` ve Mutlak Dosya Yolları
 Farklı bilgisayarlardan veya farklı çalışma dizinlerinden başlatıldığında dosya bulunamama hatasını önlemek için `config.py` içinde `os.path.dirname(os.path.abspath(__file__))` ile mutlak yollar üretilir:
 - `ODALAR_DOSYASI` → `data/odalar.json`
 - `REZERVASYONLAR_DOSYASI` → `data/rezervasyonlar.json`
 - `ADMIN_DOSYASI` → `data/admin.json`
+- `KULLANICILAR_DOSYASI` → `data/kullanicilar.json`
+- `YORUMLAR_DOSYASI` → `data/yorumlar.json`
 
 ### 7.2 JSON Dosya Şemaları ve Tasarım Kararları
 1. **`data/odalar.json` (20 Varsayılan Oda):**
@@ -563,44 +607,135 @@ Farklı bilgisayarlardan veya farklı çalışma dizinlerinden başlatıldığı
    }
    ```
 
+4. **`data/kullanicilar.json` (Müşteri Hesapları):**
+   ```json
+   [
+     {
+       "ad": "Deniz",
+       "soyad": "Örnek",
+       "telefon": "05551234567",
+       "sifre_ozeti": "9f2c…(64 karakter)",
+       "tuz": "a81d…(rastgele)",
+       "olusturma": "2026-12-14 19:47"
+     }
+   ]
+   ```
+   Şifrenin kendisi saklanmaz. Her hesap için rastgele bir `tuz` üretilir ve `sha256(tuz + sifre)` özeti tutulur; aynı şifreyi kullanan iki kişinin özetleri bile farklı olur. Bu dosya kişisel veri içerdiği için `.gitignore` ile depoya eklenmez; yoksa program boş listeyle başlar ve ilk kayıtta dosyayı oluşturur.
+
+5. **`data/yorumlar.json` (Misafir Yorumları):** Her yorumda `id` (`YR-0001`), `rez_no`, `yazar`, `oda_tipi`, `puan` (1–5), `yorum`, `tarih` ve isteğe bağlı görsel yolları bulunur. Yorum yalnızca konaklamasını tamamlamış, hesabıyla giriş yapmış misafir tarafından ve her konaklama için bir kez eklenebilir (`Otel.yorum_ekle`).
+
 ### 7.3 Okuma / Yazma Zamanları ve Bozuk Dosya Dayanıklılığı (`VeriDeposu`)
-- **Ne zaman okunur?** Program açılışında `Otel.__init__` ve `YetkiServisi.__init__` çağrıldığında.
+- **Ne zaman okunur?** Program açılışında `Otel.__init__`, `YetkiServisi.__init__` ve `HesapServisi.__init__` çağrıldığında.
 - **Ne zaman yazılır?** `Otel._kaydet()` aracılığıyla oda ekleme/güncelleme/silme ve rezervasyon oluşturma/iptal/güncelleme işlemlerinin hemen ardından (`ensure_ascii=False, indent=2`).
 - **Hata toleransı:** `VeriDeposu._json_oku()` metodu `FileNotFoundError`, `json.JSONDecodeError` ve `OSError` hatalarını yakalar; `odalar.json` yoksa/bozuksa 20 varsayılan odayı oluşturup kaydeder, `rezervasyonlar.json` bozuksa `[]`, `admin.json` bozuksa `VARSAYILAN_ADMIN` sözlüğünü döndürür.
 
-`[Barış Eklentisi: VeriDeposu metotlarının detaylı açıklaması ve veri kalıcılığı notları buraya eklenecek.]`
+### 7.4 `VeriDeposu` Metotları
+
+| Metot | Ne yapar | Dosya yoksa / bozuksa |
+|---|---|---|
+| `_json_oku(yol)` | Dosyayı UTF-8 olarak açar, `json.load` ile okur | `FileNotFoundError`, `JSONDecodeError`, `OSError` yakalanır, `None` döner |
+| `_json_yaz(yol, veri)` | Klasör yoksa oluşturur, `json.dump(..., ensure_ascii=False, indent=2)` ile yazar (Türkçe karakterler okunur kalır) | — |
+| `odalari_yukle()` | Her sözlüğü `Oda.from_dict` ile nesneye çevirir | 20 varsayılan oda oluşturulur ve dosyaya yazılır |
+| `rezervasyonlari_yukle()` | `Rezervasyon.from_dict` ile nesnelere çevirir; tarih metinleri `date` olur | Boş liste |
+| `kullanicilari_yukle()` | `Kullanici.from_dict` ile nesnelere çevirir | Boş liste |
+| `admin_bilgisi_yukle()` | Yönetici kullanıcı adı ve şifre özetini okur | Varsayılan yönetici (`admin`) bilgisi |
+| `yorumlari_yukle()` | Yorum sözlüklerini okur | Boş liste |
+| `..._kaydet(liste)` | Nesneleri `to_dict()` ile sözlüğe çevirip ilgili dosyaya yazar | — |
+
+**Kalıcılık akışı:** Program açılışında `Otel`, `HesapServisi` ve `YetkiServisi` kendi verilerini `VeriDeposu` üzerinden bir kez okur. Sonrasında bütün işlemler bellekteki listeler üzerinde yapılır ve her değişiklikten **hemen sonra** ilgili dosya baştan yazılır (`Otel._kaydet()`): rezervasyon oluşturma, iptal ve güncelleme; oda ekleme, güncelleme ve silme; hesap oluşturma; yorum ekleme. Bu nedenle program aniden kapansa bile son işlem dosyada kalır ve program yeniden açıldığında aynı veriler yüklenir. Örneğin yönetici bir odanın fiyatını değiştirdiğinde değişiklik yalnızca ekranda kalmaz, `odalar.json` dosyasına yazılır ve sonraki uygun oda aramalarında yeni fiyat kullanılır.
 
 ---
 
-## 8. Grafik Kullanıcı Arayüzü *(Ortak Bölüm — UI Entegrasyonu Sonrası)*
+## 8. Grafik Kullanıcı Arayüzü
 
-> [!IMPORTANT]
-> **Mevcut Durum Notu:** Bu rapor hazırlandığı anda `ui/` klasöründeki arayüz dosyaları (`app.py`, `ortak.py`, `ana_ekran.py`, `musteri_paneli.py`, `admin_giris.py`, `admin/*.py`) henüz boş iskelet hâlindedir. Arayüz geliştirilip `core/` katmanına bağlandığında aşağıdaki her ekranın ekran görüntüsü alınıp ilgili yer tutucuya eklenecektir.
+Arayüzün tamamı **Tkinter** ile hazırlanmıştır. Uygulama tek bir pencereden (`App`, `tk.Tk`) oluşur; ekranlar `Sayfa` (`tk.Frame`) sınıfından türeyen sayfalardır ve aynı pencere içinde üst üste durur. `App.goster(sayfa_adi)` istenen sayfayı `tkraise()` ile öne getirir; böylece kontrolsüz yeni pencere açılmaz. `Toplevel` yalnızca takvimden tarih seçme penceresi (`TakvimSecici`) ve küçük açılır pencereler için kullanılır.
 
-### 8.1 Ekran Akışı ve Sayfa Mimarisi (`PROJE_PLANI.md` Bölüm 6)
-- **Ana Ekran (`AnaEkran`):** Müşteri Paneli ve Yönetici Girişi arasında seçim sağlar.
-- **Müşteri Paneli (`MusteriPaneli` — `ttk.Notebook` ile 3 Sekme):**
-  1. **Odalar Sekmesi:** Oda tablosu (`No`, `Tip`, `Kapasite`, `Gecelik Fiyat`) ve tip filtresi (`Combobox`).
-  2. **Oda Ara & Rezervasyon Sekmesi:** `GG.AA.YYYY` giriş/çıkış alanları, kişi `Spinbox`, uygun oda tablosu, müşteri formu (`Ad`, `Soyad`, `Telefon`), önizleme onay penceresi ve üretilen `RZ-XXXX` numarası gösterimi.
-  3. **Sorgula / İptal Sekmesi:** Rezervasyon numarasıyla sorgulama ve onaylı iptal işlemi.
-- **Yönetici Giriş (`AdminGiris`) ve Yönetici Paneli (`AdminPaneli` — 6 Sayfa):**
-  1. **Özet (`ozet_sayfasi.py`):** Seçilen tarihe göre temel metrik kartları.
-  2. **Oda Yönetimi (`oda_yonetimi.py`):** Tablo + Ekle/Güncelle/Sil formu (`<<TreeviewSelect>>`).
-  3. **Rezervasyon Yönetimi (`rezervasyon_yonetimi.py`):** Arama kutusu, tablo, Detay/Güncelle/İptal işlemleri.
-  4. **Müşteriler (`musteri_listesi.py`):** Arama kutusu ve rezervasyonlardan türetilen müşteri tablosu.
-  5. **Doluluk (`doluluk_sayfasi.py`):** Dolu/boş oda tabloları, oteldeki müşteriler ve `ttk.Progressbar` doluluk çubuğu.
-  6. **Gelir & İstatistik (`istatistik_sayfasi.py`):** Toplam/aktif/iptal sayıları, toplam gelir, aylık/tip kırılımları ve (bonus) Matplotlib grafiği.
+Kullanılan başlıca Tkinter bileşenleri: `Frame`, `Label`, `Entry`, `Button` (macOS'ta renkleri göstermek için `Label` tabanlı `EtiketButon`), `ttk.Combobox` (oda tipi ve durum filtreleri), `Spinbox` (kişi sayısı), `ttk.Treeview` + `Scrollbar` (bütün tablolar, ortak `Tablo` sınıfı), `ttk.Progressbar` (doluluk çubuğu), `Canvas` (3D kat planı, kapak görseli, galeri) ve `messagebox` (başarı, uyarı, hata ve onay mesajları).
 
-`[Ekran Görüntüsü Alanı 8.1: Ana Ekran ve Müşteri Paneli (3 Sekme) ekran görüntüleri + kısa açıklamalar]`
+Ekranlar arası akış (Şema 4.1):
 
-`[Ekran Görüntüsü Alanı 8.2: Yönetici Giriş Ekranı ve Yönetici Paneli (6 Sayfa) ekran görüntüleri + kısa açıklamalar]`
+```text
+Ana Giriş Ekranı ─┬─► Müşteri Paneli ──► (Rezervasyon için) Müşteri Giriş / Kayıt
+                  │        ▲  logo
+                  │        └───────── her sayfadan ana ekrana dönüş
+                  └─► Yönetici Girişi ──(doğru şifre)──► Yönetici Paneli ──(Çıkış Yap)──► Ana Giriş Ekranı
+```
+
+> Ekran görüntüleri gerçek kişi bilgisi içermeyen örnek verilerle alınmıştır.
+
+### 8.1 Ana Giriş Ekranı (`ui/ana_ekran.py` — `AnaEkran`)
+
+![Ana Giriş Ekranı](ekran_goruntuleri/01_ana_giris_ekrani.jpg)
+
+*Şekil 8.1 — Ana Giriş Ekranı.* Program açıldığında kullanıcıyı bu ekran karşılar. "Müşteri Rezervasyon Portalı" butonu Müşteri Paneline, "Yönetici Paneli Girişi" butonu Yönetici Giriş ekranına götürür. Müşteri ve yönetici yolları burada ayrılır; müşteri panelinden yönetici paneline şifresiz geçilemez.
+
+### 8.2 Müşteri Paneli (`ui/musteri_paneli.py` — `MusteriPaneli`)
+
+![Müşteri Paneli](ekran_goruntuleri/02_musteri_paneli.jpg)
+
+*Şekil 8.2 — Müşteri Paneli ve arama kartı.* Müşteri giriş tarihi, çıkış tarihi (elle `GG.AA.YYYY` biçiminde ya da takvim simgesiyle) ve kişi sayısını girer; gece sayısı tarihlerden otomatik hesaplanıp yanında gösterilir, kullanıcıdan ayrıca istenmez. "Oda Bul" butonu uygun oda aramasını başlatır (Şema 4.2). Hatalı tarih veya kişi sayısında işlem yapılmaz, nedeni `messagebox` ile gösterilir.
+
+![Uygun oda arama ve 3D kat planı](ekran_goruntuleri/03_uygun_oda_arama_kat_plani.jpg)
+
+*Şekil 8.3 — Uygun oda arama sonucu ve 3D kat planı.* Arama sonucu, seçilen tarihlere göre renklendirilmiş bir kat planında gösterilir: yeşil odalar müsait, kırmızı odalar o tarihlerde dolu, gri odalar kapasite dışıdır. Soldaki butonlarla katlar arasında geçilir. Müsait bir odaya tıklanınca oda seçilir ve altta ücret özeti oluşur; dolu ya da kapasitesi yetmeyen odalar tıklanamaz. Üstteki şeritte tarih aralığı, gece sayısı, kişi sayısı ve uygun oda sayısı yazar.
+
+![Odalar listesi](ekran_goruntuleri/04_odalar_listesi.jpg)
+
+*Şekil 8.4 — Otelin odaları.* Müşteri otelde bulunan odaları oda numarası, oda tipi, kapasite ve gecelik fiyat bilgileriyle tabloda görür; oda tipi filtresiyle listeyi daraltabilir. Tablodan seçilen odanın fotoğrafları ve bilgileri sağda gösterilir.
+
+![Müşteri giriş ve kayıt](ekran_goruntuleri/05_musteri_giris_kayit.jpg)
+
+*Şekil 8.5 — Müşteri Giriş / Kayıt ekranı (`ui/musteri_giris.py`).* Rezervasyon bir müşteri hesabına bağlanır. Müşteri ad, soyad, telefon ve şifre ile kayıt olur ya da telefon ve şifre ile giriş yapar. Ad/soyad rakam içeremez, telefon 10–11 haneli olmalıdır, şifre en az 6 karakterdir. Rezervasyondaki ad, soyad ve telefon bilgileri bu hesaptan alınır. Şifre düz metin olarak değil, tuzlanmış SHA-256 özeti olarak saklanır.
+
+Rezervasyonu tamamlarken müşteriye bir onay penceresi gösterilir: seçilen oda ve tipi, giriş ve çıkış tarihleri, toplam gece sayısı, kişi sayısı, **gecelik fiyat** ve `gece × gecelik fiyat = toplam tutar` hesabı. Müşteri onaylarsa rezervasyon oluşturulur ve `RZ-0007` gibi benzersiz bir rezervasyon numarası verilir (Şema 4.4).
+
+![Rezervasyonlarım, sorgulama ve iptal](ekran_goruntuleri/06_rezervasyonlarim_sorgu_iptal.jpg)
+
+*Şekil 8.6 — Rezervasyonlarım: sorgulama ve iptal.* Giriş yapmış müşteri kendi rezervasyonlarını tabloda görür. Bir rezervasyon seçildiğinde rezervasyon numarası, durum, müşteri bilgileri (ad soyad, telefon), oda bilgileri (numara, tip, kapasite, gecelik fiyat), tarihler, gece sayısı ve toplam tutar gösterilir. "Seçili Rezervasyonu İptal Et" butonu yalnızca aktif ve tarihi geçmemiş rezervasyonlarda çalışır; onay alındıktan sonra rezervasyonun durumu `İptal` olur ve oda o tarihler için tekrar müsait hâle gelir (Şema 4.5).
+
+Müşteri panelinde ayrıca otel temaları, oda galerisi, misafir yorumları (yalnızca konaklamasını tamamlamış misafirler yorum yazabilir), Kampanyalar sayfası ve "Otel Asistanı" sohbet paneli bulunur. Üst menüden Türkçe/İngilizce dil ve gündüz/gece tema seçimi yapılabilir. Bunlar yönergedeki temel gereksinimlerin üzerine eklenen ek özelliklerdir.
+
+### 8.3 Yönetici Giriş Ekranı (`ui/admin_giris.py` — `AdminGiris`)
+
+![Yönetici girişi](ekran_goruntuleri/07_yonetici_giris.jpg)
+
+*Şekil 8.7 — Yönetici Giriş ekranı.* Yönetici paneline yalnızca bu ekrandan, kullanıcı adı ve şifre ile girilir. `App.goster("admin")` çağrısı, giriş yapılmamışsa kullanıcıyı otomatik olarak bu ekrana yönlendirir.
+
+![Hatalı yönetici şifresi](ekran_goruntuleri/08_yonetici_giris_hatali_sifre.jpg)
+
+*Şekil 8.8 — Hatalı şifre denemesi.* Bilgiler yanlışsa panel açılmaz ve "Kullanıcı adı veya şifre hatalı." mesajı gösterilir. Üç hatalı denemeden sonra giriş 30 saniye kilitlenir (Şema 4.6).
+
+### 8.4 Yönetici Paneli (`ui/admin/` — `AdminPaneli` ve 6 alt sayfa)
+
+Yönetici paneli müşteri panelinden görsel olarak ayrılmış bir dashboard'dur: solda menü (Genel Özet, Oda Yönetimi, Rezervasyonlar, Müşteriler, Doluluk Durumu, Gelir & İstatistik) ve en altta "Çıkış Yap" butonu bulunur. Çıkış yapılınca `admin_girisli = False` olur ve ana giriş ekranına dönülür. Ekranlardaki bütün sayılar kod içinde sabit yazılmamıştır; her açılışta `IstatistikServisi` tarafından oda ve rezervasyon kayıtlarından hesaplanır.
+
+![Genel özet](ekran_goruntuleri/09_yonetici_ozet.jpg)
+
+*Şekil 8.9 — Genel Özet (`ozet_sayfasi.py`).* Toplam oda sayısı, seçilen tarihteki dolu ve boş oda sayısı, doluluk oranı, aktif rezervasyon sayısı, tekil müşteri sayısı ve toplam gelir (iptaller hariç) özet kartlarında gösterilir. Tarih kutusuna başka bir gün yazılıp "Güncelle"ye basılınca kartlar o güne göre yeniden hesaplanır. Altta o günkü giriş/çıkış hareketleri ve son rezervasyonlar listelenir.
+
+![Oda yönetimi](ekran_goruntuleri/10_yonetici_odalar.jpg)
+
+*Şekil 8.10 — Oda Yönetimi (`oda_yonetimi.py`).* Bütün odalar tabloda listelenir; arama kutusu ve oda tipi filtresi vardır. Sağdaki formla yeni oda eklenir (oda no, tip, kapasite, gecelik fiyat), seçili oda güncellenir veya silinir. Aynı numaralı ikinci oda eklenemez; aktif rezervasyonu olan oda silinmek istenirse işlem yapılmaz ve yöneticiye uyarı verilir. Yapılan her değişiklik `odalar.json` dosyasına hemen yazılır; örneğin fiyat değişikliği program kapatılıp açıldığında da korunur.
+
+![Rezervasyon yönetimi](ekran_goruntuleri/11_yonetici_rezervasyonlar.jpg)
+
+*Şekil 8.11 — Rezervasyon Yönetimi (`rezervasyon_yonetimi.py`).* Bütün rezervasyonlar tabloda rezervasyon no, müşteri adı, oda no, giriş ve çıkış tarihi, kişi sayısı, toplam ücret ve durum sütunlarıyla gösterilir. Rezervasyon no, müşteri adı, telefon veya oda numarasıyla arama yapılabilir (Türkçe İ/ı harflerine duyarlı arama). Seçilen rezervasyonun detayı görüntülenir, odası/tarihleri/kişi sayısı güncellenebilir veya rezervasyon iptal edilebilir. Güncellemede oda uygunluğu ve tarih çakışması yeniden kontrol edilir (`rezervasyon_guncelle`, bkz. 6.1.5).
+
+![Müşteriler](ekran_goruntuleri/12_yonetici_musteriler.jpg)
+
+*Şekil 8.12 — Müşteriler (`musteri_listesi.py`).* Rezervasyon yapmış müşteriler ad, soyad, telefon, rezervasyon no, oda no ve konaklama tarihleriyle listelenir; ada, telefona, rezervasyon veya oda numarasına göre aranabilir.
+
+![Doluluk durumu](ekran_goruntuleri/13_yonetici_doluluk.jpg)
+
+*Şekil 8.13 — Doluluk Durumu (`doluluk_sayfasi.py`).* Aylık takvimde her günün doluluk oranı renkle gösterilir. Bir güne tıklanınca o tarihte dolu ve boş odalar, otelde konaklayan müşteriler ve doluluk oranı (ör. 20 odadan 3'ü doluysa %15) görüntülenir.
+
+![Gelir ve istatistik](ekran_goruntuleri/14_yonetici_istatistik.jpg)
+
+*Şekil 8.14 — Gelir & İstatistik (`istatistik_sayfasi.py`).* Toplam aktif gelir, toplam / aktif / iptal rezervasyon sayıları, ortalama gecelik fiyat, onay/iptal oranı, en çok tercih edilen oda tipi, aylık gelir, oda tipine göre gelir ve 30 günlük doluluk eğilimi gösterilir. İptal edilen rezervasyonlar gelire dahil edilmez. `matplotlib` kuruluysa bu veriler grafik olarak çizilir; kurulu değilse program çökmez, aynı veriler tablo hâlinde gösterilir (bu ekran görüntüsü matplotlib kurulu olmayan bir bilgisayarda alınmıştır).
 
 ---
 
-## 9. Hata Kontrolleri *(Barış — Taslak Özet + Eklenti Alanı)*
-
-> [!NOTE]
-> Bu bölüm Barış'ın sorumluluğundadır. `core/hatalar.py` istisna hiyerarşisi ve `core/dogrulama.py` fonksiyonları aşağıda özetlenmiştir; arayüz hata ekran görüntüleri ve ek açıklamalar `[Barış Eklentisi]` alanına eklenecektir.
+## 9. Hata Kontrolleri
 
 ### 9.1 Özel İstisna Hiyerarşisi (`core/hatalar.py`)
 `core/` katmanı hiçbir zaman `print` veya `messagebox` kullanmaz; kural ihlalinde aşağıdaki özel istisna sınıflarından birini fırlatır:
@@ -612,7 +747,8 @@ OtelHatasi (Exception)  ──► Tüm proje hatalarının ortak taban sınıfı
 ├── KapasiteHatasi      ──► Kişi sayısı oda kapasitesini aşıyor / aktif rezervasyonun altına düşürme
 ├── CakismaHatasi       ──► Seçilen tarih aralığında oda başka aktif rezervasyonla dolu
 ├── OdaSilinemezHatasi  ──► Gelecek veya devam eden aktif rezervasyonu bulunan oda silinmek isteniyor
-└── YetkiHatasi         ──► Yanlış yönetici bilgisi veya 3 hatalı denemede 30 sn hesap kilidi
+├── YetkiHatasi         ──► Yanlış yönetici bilgisi, 3 hatalı denemede 30 sn kilit, başkasının rezervasyonunu iptal etme
+└── SinirHatasi         ──► Bir hesapla aynı anda 3'ten fazla aktif rezervasyon
 ```
 
 UI katmanında tek bir `try: ... except OtelHatasi as e: messagebox.showerror("Hata", str(e))` bloğu ile tüm iş kuralları yakalanır; program hiçbir kullanıcı girdisinde çökmez.
@@ -627,7 +763,45 @@ UI katmanında tek bir `try: ... except OtelHatasi as e: messagebox.showerror("H
 | `telefon_dogrula(metin)` | Yalnızca ASCII rakamlardan oluşan 10–11 haneli telefon numarasını doğrular | `DogrulamaHatasi` |
 | `ad_dogrula(metin, alan_adi)` | Rakam içermediğini ve en az bir harf içerdiğini doğrular | `DogrulamaHatasi` |
 
-`[Barış Eklentisi: Hata yakalama akışı açıklaması ve arayüzdeki messagebox.showerror ekran görüntüleri buraya eklenecek.]`
+### 9.3 Hataların Yakalanması ve Kullanıcıya Gösterilmesi
+
+Hata kontrolü iki katmanda yapılır:
+
+1. **Arayüz katmanı** girilen metni uygun türe çevirir: `tarih_coz` ile tarih, `pozitif_tamsayi` ile kişi sayısı, `pozitif_sayi` ile fiyat. Kişi sayısına "iki" yazılması veya `31.02.2026` gibi var olmayan bir tarih burada yakalanır.
+2. **Çekirdek katman** (`Otel`, `YetkiServisi`, `HesapServisi`) iş kurallarını kontrol eder: çıkış girişten sonra mı, oda var mı, kapasite yetiyor mu, tarihler çakışıyor mu, rezervasyon zaten iptal mi, oda silinebilir mi. Arayüzde kontrol edilmiş olsa bile kurallar burada **yeniden** kontrol edilir; böylece motor hangi ekrandan çağrılırsa çağrılsın kurala aykırı kayıt oluşmaz.
+
+Her iki katman da hata durumunda `OtelHatasi` alt sınıflarından birini fırlatır. Arayüzdeki her işlem aynı kalıbı kullanır:
+
+```python
+try:
+    rez = self.app.otel.hesap_ile_rezervasyon_olustur(kullanici, oda_no, giris, cikis, kisi)
+except OtelHatasi as e:
+    messagebox.showerror("Rezervasyon Hatası", str(e))
+    return
+messagebox.showinfo("Rezervasyon Oluşturuldu", f"Rezervasyon numaranız: {rez.no}")
+```
+
+Bütün özel hatalar `OtelHatasi`'ndan türediği için tek bir `except` bloğu hepsini yakalar; hata mesajı, hatayı fırlatan yerde Türkçe ve nedeni açıklayacak şekilde yazılmıştır. İşlem yarıda kesilir, veri değişmez, program kapanmaz.
+
+| Kullanıcı hatası | Fırlatılan hata | Kullanıcının gördüğü mesaj |
+|---|---|---|
+| Kişi sayısına "iki" yazmak | `DogrulamaHatasi` | "Kişi sayısı geçerli bir tam sayı olmalıdır." |
+| Negatif / 0 kişi | `DogrulamaHatasi` | "Kişi sayısı pozitif bir tam sayı olmalıdır." |
+| `31.02.2026` gibi geçersiz tarih | `DogrulamaHatasi` | "Geçersiz tarih: '31.02.2026'. Lütfen GG.AA.YYYY formatında girin…" |
+| Çıkış tarihi girişten önce | `DogrulamaHatasi` | "Çıkış tarihi giriş tarihinden sonra olmalıdır." |
+| Kapasiteden fazla kişi | `KapasiteHatasi` | "Oda 201 en fazla 2 kişiliktir (3 kişi girildi)." |
+| Dolu odaya çakışan tarihte rezervasyon | `CakismaHatasi` | "Oda 201 seçilen tarihlerde başka bir rezervasyonla dolu." |
+| Olmayan oda / rezervasyon numarası | `BulunamadiHatasi` | "RZ-9999 numaralı rezervasyon bulunamadı." |
+| Aktif rezervasyonu olan odayı silmek | `OdaSilinemezHatasi` | "Oda 101 silinemez: RZ-0001 numaralı aktif rezervasyon bulunuyor." |
+| Aynı numaralı ikinci oda | `DogrulamaHatasi` | "101 numaralı oda zaten mevcut." |
+| Yanlış yönetici şifresi | `YetkiHatasi` | "Kullanıcı adı veya şifre hatalı." (3. denemede 30 sn kilit) |
+| Hesap başına 3'ten fazla aktif rezervasyon | `SinirHatasi` | "Bir hesapla aynı anda en fazla 3 aktif rezervasyon yapılabilir…" |
+
+Ayrıca dosya katmanında `FileNotFoundError` ve `JSONDecodeError` yakalanır (Bölüm 7.4); veri dosyası silinmiş veya bozulmuş olsa da program açılır. İsteğe bağlı kütüphaneler (`matplotlib`, `Pillow`, sohbet asistanı paketleri) kurulu değilse `ImportError` yakalanır ve ilgili özellik devre dışı kalır, uygulamanın geri kalanı çalışmaya devam eder.
+
+![Hatalı yönetici şifresi](ekran_goruntuleri/08_yonetici_giris_hatali_sifre.jpg)
+
+*Şekil 9.1 — Yanlış yönetici şifresi girildiğinde panel açılmaz ve hata nedeni gösterilir.*
 
 ---
 
@@ -638,11 +812,14 @@ UI katmanında tek bir `try: ... except OtelHatasi as e: messagebox.showerror("H
 
 | Komut | Kapsam | Sonuç |
 |---|---|---|
-| `python3 -m test.test_algoritma` | Tarih çakışması (6 senaryo), gece/ücret hesabı, `oda_musait_mi`, `uygun_odalari_bul`, `_yeni_rez_no`, `rezervasyon_olustur/onizle/iptal/guncelle/ara`, `musterileri_getir`, Türkçe `İ/I` ve kenar durumlar | **97 / 97 test geçti** |
+| `python3 -m test.test_algoritma` | Tarih çakışması (6 senaryo), gece/ücret hesabı, `oda_musait_mi`, `uygun_odalari_bul`, `_yeni_rez_no`, `rezervasyon_olustur/onizle/iptal/guncelle/ara`, `musterileri_getir`, Türkçe `İ/I` ve kenar durumlar | **100 / 100 test geçti** |
 | `python3 -m test.test_servisler` | `YetkiServisi` (SHA-256, 3 deneme 30 sn kilit, kilitliyken doğru şifre reddi, süre sonu sıfırlama, `admin.json` eksik/bozuk), `IstatistikServisi` (20 odada 15 dolu = %75.0, 0 odada `ZeroDivisionError` koruması, iptaller hariç gelir, silinmiş oda koruması), `dogrulama`, `VeriDeposu` entegrasyonu | **99 / 99 test geçti** |
 | `python3 -m test.test_senaryolar` | `PROJE_PLANI.md` Bölüm 10'daki 17 uçtan uca senaryonun gerçek çekirdek ve dosya katmanı üzerinden doğrulanması | **17 / 17 senaryo geçti** |
 
-**Toplam Doğrulanan Otomatik Test:** **213 / 213 geçti (`97 + 99 + 17`, `0` hata, `0` atlanan test)**. *(UI entegrasyonu tamamlandıktan sonra aynı 17 senaryo arayüz ekranları üzerinden de ayrıca doğrulanacaktır.)*
+| `python3 -m test.test_hesap` | Müşteri hesabı: kayıt, giriş, tuzlu şifre, telefon biçimi, hesap başına rezervasyon sınırı, başkasının rezervasyonunu iptal edememe | **39 / 39 test geçti** |
+| `python3 -m unittest test.test_giris_arkaplan` | Giriş ekranlarının iki fazlı arka plan animasyonu, görsellerin bulunması, eksik görselde ve Pillow kurulu değilken çökmeden çalışma (Tkinter) | **7 / 7 test geçti** |
+
+**Toplam Doğrulanan Otomatik Test:** **262 / 262 geçti (`100 + 99 + 17 + 39 + 7`, `0` hata, `0` atlanan test)**. *(Çekirdek testleri arayüzden bağımsız çalışır; aynı senaryoların arayüzdeki karşılıkları Bölüm 8 ve 9'daki ekran görüntülerinde gösterilmiştir.)*
 
 ### 10.2 Sistem Doğrulama Tablosu (17 Senaryo — `PROJE_PLANI.md` Bölüm 10)
 
@@ -650,46 +827,51 @@ Aşağıdaki tablo yönergede ve `PROJE_PLANI.md` Bölüm 10'da yer alan 17 krit
 
 | # | Senaryo | Beklenen | Gerçekleşen | Geçti mi |
 |---|---|---|---|---|
-| **1** | Kişi sayısına `"abc"` yaz | `DogrulamaHatasi`, çökme yok | `DogrulamaHatasi: Kişi sayısı geçerli bir tam sayı olmalıdır.` | **GEÇTİ** *(UI bekliyor)* |
-| **2** | Kişi = `0` veya `-2` | `DogrulamaHatasi` | `dogrulama` ve `Otel` `0`/`-2` için `DogrulamaHatasi` fırlattı | **GEÇTİ** *(UI bekliyor)* |
-| **3** | Tarih `"31.02.2026"` veya `"2026/11/10"` | `"Geçersiz tarih"` (`DogrulamaHatasi`) | Her iki tarih reddedildi (`Geçersiz tarih: '31.02.2026'. ...` / `Geçersiz tarih: '2026/11/10'. ...`) | **GEÇTİ** *(UI bekliyor)* |
-| **4** | Çıkış = giriş veya çıkış < giriş | `DogrulamaHatasi` | Arama ve oluşturma aynı/ters tarihleri reddetti | **GEÇTİ** *(UI bekliyor)* |
-| **5** | `10–15` doluyken `12–17` | Oda listede görünmez, oluşturma `CakismaHatasi` verir | Oda `201` listede yok, oluşturma `CakismaHatasi` ile reddedildi | **GEÇTİ** *(UI bekliyor)* |
-| **6** | `10–15` doluyken `15–18` | İzin verilir (çıkış günü giriş) | Oda `201` uygun göründü ve `RZ-0002` oluşturuldu | **GEÇTİ** *(UI bekliyor)* |
-| **7** | Rezervasyonu iptal et, aynı tarihe ara | İptal başarılı, oda tekrar görünür | İptal sonrası oda `201` uygun listesinde tekrar göründü | **GEÇTİ** *(UI bekliyor)* |
-| **8** | Kapasite `2` odaya `3` kişi | `KapasiteHatasi` ile reddedilir | `KapasiteHatasi: Oda 201 en fazla 2 kişiliktir (3 kişi girildi).` | **GEÇTİ** *(UI bekliyor)* |
-| **9** | Olmayan rez no `"RZ-9999"` sorgula | `BulunamadiHatasi` (`"Bulunamadı"`) | `BulunamadiHatasi: RZ-9999 numaralı rezervasyon bulunamadı.` | **GEÇTİ** *(UI bekliyor)* |
-| **10** | Aynı oda no ile ikinci oda ekle | `DogrulamaHatasi`, eklenmez | `DogrulamaHatasi: 101 numaralı oda zaten mevcut.` | **GEÇTİ** *(UI bekliyor)* |
-| **11** | Aktif rezervasyonu olan odayı sil | `OdaSilinemezHatasi`, oda silinmez | `OdaSilinemezHatasi` fırlatıldı; oda `201` korundu (`Oda 201 silinemez: RZ-0001 numaralı aktif rezervasyon bulunuyor.`) | **GEÇTİ** *(UI bekliyor)* |
-| **12** | Admin yanlış şifre (3 denemede 30 sn kilit) | `YetkiHatasi` + 30 sn kilit | 3 denemede kilitlendi: `3 kez hatalı giriş yapıldı. Hesap 30 saniye kilitlendi. Lütfen 30 saniye sonra tekrar deneyin.` | **GEÇTİ** *(UI bekliyor)* |
-| **13** | Oda fiyatını değiştir, kapat-aç | Yeni fiyat (`1950`) JSON'dan yüklenir | Yeniden yüklenen oda `101` fiyatı: `1950 TL` | **GEÇTİ** *(UI bekliyor)* |
-| **14** | Rezervasyon tarihi güncelleme (çakışma / uzatma) | Çakışma reddi + 1 gün uzatma kabul (`16200 TL`) | Çakışma `CakismaHatasi` verdi; uzatma 6 gece / `16200 TL` oldu | **GEÇTİ** *(UI bekliyor)* |
-| **15** | İptal edilen rezervasyon geliri | Gelire dahil değil (toplam `4500 TL`) | `toplam=4500`, `tipe_gore={'Tek Kişilik': 4500}`, `aylik={'2026-12': 4500}` | **GEÇTİ** *(UI bekliyor)* |
-| **16** | `odalar.json` ve `admin.json` sil / boz | Çökmez, 20 varsayılan oda ve varsayılan admin ile açılır | 20 varsayılan oda yüklendi, `admin/1234` ile giriş yapıldı | **GEÇTİ** *(UI bekliyor)* |
-| **17** | Admin çıkış sonrası yetki ayrımı | Çıkışta oturum kapanır, tekrar şifre ister | Çıkış sonrası erişim `YetkiHatasi` verdi; tekrar doğru şifreyle açıldı *(UI'da `app.admin_girisli` ile doğrulanacak)* | **GEÇTİ** *(UI bekliyor)* |
+| **1** | Kişi sayısına `"abc"` yaz | `DogrulamaHatasi`, çökme yok | `DogrulamaHatasi: Kişi sayısı geçerli bir tam sayı olmalıdır.` | **GEÇTİ** |
+| **2** | Kişi = `0` veya `-2` | `DogrulamaHatasi` | `dogrulama` ve `Otel` `0`/`-2` için `DogrulamaHatasi` fırlattı | **GEÇTİ** |
+| **3** | Tarih `"31.02.2026"` veya `"2026/11/10"` | `"Geçersiz tarih"` (`DogrulamaHatasi`) | Her iki tarih reddedildi (`Geçersiz tarih: '31.02.2026'. ...` / `Geçersiz tarih: '2026/11/10'. ...`) | **GEÇTİ** |
+| **4** | Çıkış = giriş veya çıkış < giriş | `DogrulamaHatasi` | Arama ve oluşturma aynı/ters tarihleri reddetti | **GEÇTİ** |
+| **5** | `10–15` doluyken `12–17` | Oda listede görünmez, oluşturma `CakismaHatasi` verir | Oda `201` listede yok, oluşturma `CakismaHatasi` ile reddedildi | **GEÇTİ** |
+| **6** | `10–15` doluyken `15–18` | İzin verilir (çıkış günü giriş) | Oda `201` uygun göründü ve `RZ-0002` oluşturuldu | **GEÇTİ** |
+| **7** | Rezervasyonu iptal et, aynı tarihe ara | İptal başarılı, oda tekrar görünür | İptal sonrası oda `201` uygun listesinde tekrar göründü | **GEÇTİ** |
+| **8** | Kapasite `2` odaya `3` kişi | `KapasiteHatasi` ile reddedilir | `KapasiteHatasi: Oda 201 en fazla 2 kişiliktir (3 kişi girildi).` | **GEÇTİ** |
+| **9** | Olmayan rez no `"RZ-9999"` sorgula | `BulunamadiHatasi` (`"Bulunamadı"`) | `BulunamadiHatasi: RZ-9999 numaralı rezervasyon bulunamadı.` | **GEÇTİ** |
+| **10** | Aynı oda no ile ikinci oda ekle | `DogrulamaHatasi`, eklenmez | `DogrulamaHatasi: 101 numaralı oda zaten mevcut.` | **GEÇTİ** |
+| **11** | Aktif rezervasyonu olan odayı sil | `OdaSilinemezHatasi`, oda silinmez | `OdaSilinemezHatasi` fırlatıldı; oda `201` korundu (`Oda 201 silinemez: RZ-0001 numaralı aktif rezervasyon bulunuyor.`) | **GEÇTİ** |
+| **12** | Admin yanlış şifre (3 denemede 30 sn kilit) | `YetkiHatasi` + 30 sn kilit | 3 denemede kilitlendi: `3 kez hatalı giriş yapıldı. Hesap 30 saniye kilitlendi. Lütfen 30 saniye sonra tekrar deneyin.` | **GEÇTİ** |
+| **13** | Oda fiyatını değiştir, kapat-aç | Yeni fiyat (`1950`) JSON'dan yüklenir | Yeniden yüklenen oda `101` fiyatı: `1950 TL` | **GEÇTİ** |
+| **14** | Rezervasyon tarihi güncelleme (çakışma / uzatma) | Çakışma reddi + 1 gün uzatma kabul (`16200 TL`) | Çakışma `CakismaHatasi` verdi; uzatma 6 gece / `16200 TL` oldu | **GEÇTİ** |
+| **15** | İptal edilen rezervasyon geliri | Gelire dahil değil (toplam `4500 TL`) | `toplam=4500`, `tipe_gore={'Tek Kişilik': 4500}`, `aylik={'2026-12': 4500}` | **GEÇTİ** |
+| **16** | `odalar.json` ve `admin.json` sil / boz | Çökmez, 20 varsayılan oda ve varsayılan admin ile açılır | 20 varsayılan oda yüklendi, `admin/1234` ile giriş yapıldı | **GEÇTİ** |
+| **17** | Admin çıkış sonrası yetki ayrımı | Çıkışta oturum kapanır, tekrar şifre ister | Çıkış sonrası erişim `YetkiHatasi` verdi; tekrar doğru şifreyle açıldı *(UI'da `app.admin_girisli` ile doğrulanacak)* | **GEÇTİ** |
 
 > [!TIP]
 > **Hata Yönlendirme Kuralı:** Arayüz entegrasyonu sırasında yukarıdaki senaryolardan herhangi biri başarısız olursa; rezervasyon/arama hataları **Selim**'e, oda/veri/doğrulama hataları **Barış**'a, yetki/istatistik hataları **Erdem**'e bildirilir.
 
 ---
 
-## 11. Sonuç ve Değerlendirme *(Ortak Bölüm — Taslak)*
+## 11. Sonuç ve Değerlendirme
 
 ### 11.1 Karşılaşılan Problemler ve Uygulanan Çözümler
 1. **Türkçe Büyük/Küçük Harf Dönüşümü (`İ` / `I` Sorunu):** Standart Python `str.lower()` metodu `"İlker"` kelimesini birleştirici nokta karakteriyle (`"i̇lker"`) dönüştürdüğü için arama eşleşmeleri bozuluyordu. `Otel._kucult()` içinde `str(metin).replace("İ", "i").replace("I", "ı").lower()` uygulanarak Türkçe aramalar hatasız hâle getirildi.
 2. **Oda Numarası Arama Kısmi Eşleşmesi:** `"10"` arandığında `101–110` odalarının yanlışlıkla listelenmesini önlemek için `rezervasyon_ara()` içinde oda numarası tam eşleşme (`anahtar == str(rez.oda_no)`) ile kontrol edildi.
 3. **Rezervasyon Numarası Üretiminde `len() + 1` Tuzağı:** Kayıt sayısına göre numara üretmek silme/bozuk veri durumunda aynı numarayı tekrar üretebilir. `_yeni_rez_no()` mevcut en büyük sayısal soneki bulup `+ 1` ekleyecek şekilde tasarlandı.
 4. **Silinmiş Oda İstatistik Çökme Riski:** Geçmiş rezervasyonu olan bir oda silindiğinde `IstatistikServisi` içindeki `oda_bul(rez.oda_no)` çağrısı `BulunamadiHatasi` fırlatabilirdi. İlgili metotlar `try ... except BulunamadiHatasi: continue` ile koruma altına alındı.
-5. **Treeview Başlangıç Sıfırı (`0532...`) Tuzağı *(UI Tasarım Notu)*:** Tkinter `Treeview` satır değerlerini sayıya çevirip telefonun başındaki `0`'ı silebileceğinden, satır kimliği olarak `iid` (rezervasyon no / oda no) kullanılması kararlaştırıldı.
+5. **Treeview Başlangıç Sıfırı (`0532...`) Tuzağı:** Tkinter `Treeview` satır değerlerini sayıya çevirip telefonun başındaki `0`'ı silebileceğinden, satır kimliği olarak `iid` (rezervasyon no / oda no) kullanılması kararlaştırıldı.
+
+6. **macOS'ta renksiz butonlar ve trackpad:** macOS'ta `tk.Button` arka plan rengini göstermiyordu; renkleri gösteren `Label` tabanlı `EtiketButon` sınıfı yazıldı ve yalnızca macOS'ta kullanıldı. Tk 9'un trackpad kaydırmasını `<MouseWheel>` yerine `<TouchpadScroll>` olayıyla göndermesi nedeniyle kaydırma çalışmıyordu; bu olay da dinlenerek sorun giderildi.
+7. **İşlemci kullanımı:** Müşteri panelindeki kapak animasyonu boştayken bile her 26 ms'de büyük bir resmi yeniden çizdirerek bir işlemci çekirdeğini sürekli meşgul ediyordu; 3D kat planı da sahne değişmese her karede yeniden çiziliyordu. Animasyon yalnızca geçiş sırasında çizecek, 3D sahne ise yalnızca kamera veya fare değiştiğinde çizecek şekilde düzenlendi; boştaki işlemci kullanımı yaklaşık %100'den %20'ye indi.
+8. **Yönergeyle karşılaştırma:** Proje tamamlandıktan sonra yönerge madde madde kontrol edildi; onay penceresine gecelik fiyatın, rezervasyon sorgusuna müşteri ve oda bilgilerinin eklenmesi ve programın ana giriş ekranıyla açılması bu kontrol sonucunda yapıldı.
 
 ### 11.2 Sınırlılıklar
 - Veriler tekil JSON dosyalarında tutulduğu için çok kullanıcılı eşzamanlı (ağ üzerinden aynı anda yazma) senaryolar için tasarlanmamıştır.
-- Tarih seçimi, harici paket (`tkcalendar`) bağımlılığı oluşturmamak için metin girişi (`GG.AA.YYYY`) ve `dogrulama.tarih_coz` doğrulamasıyla yapılmaktadır.
-- Bu belge hazırlandığı aşamada `ui/` arayüz katmanı henüz kodlanmamış olup doğrulamalar `core/` ve `models/` katmanları üzerinde konsoldan tamamlanmıştır.
+- Tarih seçimi için harici paket (`tkcalendar`) yerine kendi yazdığımız `TakvimSecici` penceresi ve `GG.AA.YYYY` metin girişi kullanılır; metin girişi `dogrulama.tarih_coz` ile doğrulanır.
+- Arayüz testleri çoğunlukla elle ve ekran görüntüleriyle yapılmıştır; otomatik testler çekirdek katmanı kapsar.
+- Sohbet asistanı internet bağlantısı ve Gemini API anahtarı gerektirir; anahtar yoksa bu özellik çalışmaz (uygulamanın geri kalanı etkilenmez).
 
 ### 11.3 Gelecek Geliştirmeler
 - JSON depolama katmanının `VeriDeposu` arayüzü korunarak SQLite veya PostgreSQL veritabanına taşınması,
-- Yönetici istatistik sayfasına `matplotlib` (`FigureCanvasTkAgg`) ile aylık gelir ve oda tipi dağılım grafiklerinin eklenmesi,
+- Ödeme alma ve fatura/makbuz çıktısı (PDF) özelliklerinin eklenmesi,
 - Hafta sonu / yüksek sezon dinamik fiyatlandırma ve erken rezervasyon indirimi kurallarının `Otel.ucret_hesapla()` içine dahil edilmesi,
 - Rezervasyon oluşturma ve iptal işlemlerinde müşteriye otomatik e-posta veya SMS bilgilendirmesi gönderilmesi.
 
