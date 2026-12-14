@@ -641,7 +641,7 @@ Farklı bilgisayarlardan veya farklı çalışma dizinlerinden başlatıldığı
 
 Arayüzün tamamı **Tkinter** ile hazırlanmıştır. Uygulama tek bir pencereden (`App`, `tk.Tk`) oluşur; ekranlar `Sayfa` (`tk.Frame`) sınıfından türeyen sayfalardır ve aynı pencere içinde üst üste durur. `App.goster(sayfa_adi)` istenen sayfayı `tkraise()` ile öne getirir; böylece kontrolsüz yeni pencere açılmaz. `Toplevel` yalnızca takvimden tarih seçme penceresi (`TakvimSecici`) ve küçük açılır pencereler için kullanılır.
 
-Kullanılan başlıca Tkinter bileşenleri: `Frame`, `Label`, `Entry`, `Button` (macOS'ta renkleri göstermek için `Label` tabanlı `EtiketButon`), `ttk.Combobox` (oda tipi ve durum filtreleri), `Spinbox` (kişi sayısı), `ttk.Treeview` + `Scrollbar` (bütün tablolar, ortak `Tablo` sınıfı), `ttk.Progressbar` (doluluk çubuğu), `Canvas` (3D kat planı, kapak görseli, galeri) ve `messagebox` (başarı, uyarı, hata ve onay mesajları).
+Kullanılan başlıca Tkinter bileşenleri: `Frame`, `Label`, `Entry`, `Button` (macOS'ta renkleri göstermek için `Label` tabanlı `EtiketButon`), `ttk.Combobox` (oda tipi ve durum filtreleri), `Spinbox` (kişi sayısı), `ttk.Treeview` + `Scrollbar` (bütün tablolar, ortak `Tablo` sınıfı), `ttk.Progressbar` (doluluk çubuğu), `Canvas` (3D kat planı, kapak görseli, galeri) ve `messagebox` (başarı, uyarı, hata ve onay mesajları). Bu bileşenlerin neden seçildiği ve kullanıcıya ne sağladığı 8.5'te, uyulan tasarım ilkeleri 8.6'da açıklanmıştır.
 
 Ekranlar arası akış (Şema 4.1):
 
@@ -723,6 +723,162 @@ Yönetici paneli müşteri panelinden görsel olarak ayrılmış bir dashboard'd
 ![Gelir ve istatistik](ekran_goruntuleri/14_yonetici_istatistik.jpg)
 
 *Şekil 8.14 — Gelir & İstatistik (`istatistik_sayfasi.py`).* Toplam aktif gelir, toplam / aktif / iptal rezervasyon sayıları, ortalama gecelik fiyat, onay/iptal oranı, en çok tercih edilen oda tipi, aylık gelir, oda tipine göre gelir ve 30 günlük doluluk eğilimi gösterilir. İptal edilen rezervasyonlar gelire dahil edilmez. `matplotlib` kuruluysa bu veriler grafik olarak çizilir; kurulu değilse program çökmez, aynı veriler tablo hâlinde gösterilir (bu ekran görüntüsü matplotlib kurulu olmayan bir bilgisayarda alınmıştır).
+
+### 8.5 Tkinter Bileşenleri: Neden Seçildi, Ne İşe Yarar, Kullanıcıya Ne Sağlar
+
+Bu bölümde arayüzün tüm kodu değil, yalnızca bir bileşenin **neden seçildiğini** anlamak için gereken kısımlar gösterilir. Ortak bileşenler `ui/ortak.py` dosyasında bir kez tanımlanmış, bütün ekranlar bunları kullanır. Böylece aynı işi yapan bir eleman her ekranda aynı görünür ve aynı şekilde davranır.
+
+**Özet tablo**
+
+| Bileşen | Nerede kullanıldı | Neden bu bileşen? | Kullanıcıya ne sağlar? |
+|---|---|---|---|
+| `tk.Frame` | Sayfalar, kartlar, form satırları | Ekranı bölgelere ayırmak ve kart görünümü vermek için | Bilgiler gruplanmış, dağınık değil |
+| `tk.Label` | Başlıklar, açıklamalar, durum ve hata yazıları | Salt okunur metin için en basit eleman | Ne yapacağını ve ne olduğunu ekranda okur |
+| `tk.Entry` | Tarih, telefon, şifre, oda no, fiyat | Serbest metin girişi; `show="*"` ile şifre gizlenebilir | Bilgiyi doğrudan yazar, şifresi ekranda görünmez |
+| `tk.Spinbox` | Kişi sayısı | Sınırlı tam sayı seçimi (`from_=1`, `to=en büyük kapasite`) | Geçersiz sayı yazmak yerine oklarla seçer |
+| `ttk.Combobox` (`readonly`) | Oda tipi, rezervasyon durumu, oda seçimi | Seçenekler sabit; yanlış yazımı engellemek için | Listeden seçer, yazım hatası yapamaz |
+| `ttk.Treeview` + `Scrollbar` | Odalar, rezervasyonlar, müşteriler, hareketler | Çok satırlı ve sütunlu veri için hazır tablo | Kayıtları satır satır görür, tıklayıp seçer |
+| `ttk.Progressbar` | Doluluk sayfası | Bir oranı (%0–100) görsel göstermek için | Otelin ne kadar dolu olduğunu tek bakışta görür |
+| `tk.Canvas` | 3D kat planı, kapak görseli, galeri, uzun sayfalar | Serbest çizim ve fare olaylarını yakalamak için | Odaları planda görüp tıklayarak seçer |
+| `tk.Button` / `EtiketButon` | Bütün işlemler | Komut çalıştırmak için; macOS'ta renk sorunu nedeniyle `Label` tabanlı sürüm | Tıklanabilir olduğu belli, rengi işin önemini söyler |
+| `tk.Toplevel` | Takvimden tarih seçimi, bilgi pencereleri | Ana ekranın üstünde küçük, geçici pencere için | Tarihi elle yazmadan takvimden seçer |
+| `messagebox` | Hata, uyarı, başarı ve onay mesajları | Kullanıcının dikkatini almak ve onay istemek için | Geri alınamaz işlemlerden önce sorulur |
+| `tk.Text`, `tk.Checkbutton` | Yorum yazma, otel asistanı ayarı | Çok satırlı metin ve aç/kapa seçeneği | Uzun yorum yazabilir, ayarı tek tıkla değiştirir |
+| `StringVar` | Form alanları, filtreler | Bir değeri arayüz elemanına bağlamak için | Değer değişince ekran kendiliğinden güncellenir |
+
+#### 8.5.1 Oda arama kartı: `Entry`, takvim düğmesi, `Spinbox` ve buton
+
+![Oda arama kartı](ekran_goruntuleri/bilesenler/01_arama_karti.jpg)
+
+*Şekil 8.15 — Müşteri vitrinindeki oda arama kartı.*
+
+Müşterinin ilk gördüğü ve en sık kullandığı alan burasıdır; bu yüzden ekranın ortasına, kapak görselinin üstüne yerleştirilmiştir.
+
+- **Tarih alanları (`Entry`) ve takvim düğmesi:** Tarih elle yazılabilir. Yanındaki takvim simgesi `TakvimSecici` (`Toplevel`) penceresini açar. Takvimde bugünden önceki günler ve giriş tarihinden önceki çıkış günleri seçilemez (`min_tarih`). Böylece hatalı tarih girme ihtimali baştan azalır.
+- **Gece sayısı (`Label`):** "2 Gece" yazısı tarihler değiştikçe kendiliğinden güncellenir. Kullanıcı kaç gece için fiyat göreceğini aramadan önce bilir.
+- **Kişi sayısı (`Spinbox`):** Alt sınır 1, üst sınır oteldeki en büyük oda kapasitesidir. 0, negatif ya da hiçbir odaya sığmayan bir sayı oklarla seçilemez.
+
+```python
+self.kisi_spin = tk.Spinbox(izgara, from_=1, to=self._en_buyuk_kapasite(),
+                            textvariable=self.kisi_var, ...)
+```
+
+- **"Oda Bul" butonu:** Kartın en belirgin rengindeki tek butondur, kullanıcıya bir sonraki adımı gösterir. Alanlardan birindeyken `Enter` tuşuna basmak da aramayı başlatır (`bind("<Return>", ...)`).
+
+#### 8.5.2 Tablolar: `ttk.Treeview` (ortak `Tablo` sınıfı) ve `Combobox` filtresi
+
+![Filtre ve oda tablosu](ekran_goruntuleri/bilesenler/02_filtre_ve_tablo.jpg)
+
+*Şekil 8.16 — Yönetici paneli oda tablosu; üstte arama kutusu ve oda tipi filtresi.*
+
+Odalar, rezervasyonlar ve müşteriler satır-sütun yapısında veridir; bunun için Tkinter'ın hazır tablo elemanı `ttk.Treeview` kullanılmıştır. Projedeki 13 tablonun hepsi tek bir `Tablo` sınıfından oluşturulur:
+
+```python
+self.tree = ttk.Treeview(self, columns=sutun_idleri, show="headings", selectmode="browse")
+self.tree.tag_configure("tek", background=RENK["beyaz"])
+self.tree.tag_configure("cift", background=RENK["tablo_cift"])
+kaydirma = ttk.Scrollbar(self, orient=tk.VERTICAL, command=self.tree.yview)
+```
+
+- **Zebra satırlar (`tek` / `cift` etiketleri):** Satırlar bir beyaz, bir açık renkli olur. Uzun listede göz satırı kaybetmez.
+- **Renkli durum:** Dolu odalar kırmızı, müsait odalar yeşil, iptal edilen rezervasyonlar gri yazılır. Kullanıcı sütunu okumadan durumu renkten anlar.
+- **Tek satır seçimi (`selectmode="browse"`):** Aynı anda yalnızca bir kayıt seçilebilir. Seçilen satır `<<TreeviewSelect>>` olayıyla sağdaki formu doldurur; yönetici bilgileri tekrar yazmaz.
+- **Kaydırma çubuğu:** Kayıt sayısı artınca tablo pencereden taşmaz, kaydırılır.
+- **Filtre (`ttk.Combobox`, `state="readonly"`):** Oda tipleri sabit olduğu için serbest yazım kapatılmıştır. Kullanıcı yalnızca listedeki değerleri seçebilir; "Cift kisilik" gibi hatalı yazımlar baştan engellenir. Seçim yapılınca tablo hemen süzülür (`<<ComboboxSelected>>`), ayrıca bir butona basmak gerekmez.
+
+#### 8.5.3 Form ve butonlar: işin önemine göre renk
+
+![Oda formu ve butonlar](ekran_goruntuleri/bilesenler/03_form_ve_butonlar.jpg)
+
+*Şekil 8.17 — Oda ekleme / güncelleme formu.*
+
+- **Etiket + `Entry` çiftleri (`form_alani`):** Her alanın adı solda, giriş kutusu sağdadır ve `grid` ile hizalanır. Seçili alanın çerçevesi marka rengine döner (`highlightcolor`), kullanıcı nereye yazdığını görür.
+- **Oda tipi `Combobox`:** Arama filtresindeki gibi yalnızca geçerli oda tipleri seçilebilir.
+- **Buton stilleri (`buton_olustur`):** Bütün butonlar tek fonksiyondan, birkaç hazır stilden biriyle oluşturulur:
+  - *Birincil (koyu yeşil):* Asıl işlem ("Kaydet / Güncelle", "Oda Bul", "Giriş Yap").
+  - *Tehlike (açık kırmızı):* Geri alınamaz işlem ("Seçili Odayı Sil", "Çıkış Yap"). Bu işlemler ayrıca `messagebox.askyesno` ile onay ister.
+  - *Hayalet (çerçevesiz):* Önemsiz yardımcı işlem ("Formu Temizle", "Sıfırla").
+- **Fare imleci ve hover:** Butonların üzerine gelince imleç el şekline döner (`cursor="hand2"`) ve rengi koyulaşır (`hover_bagla`). Kullanıcı neyin tıklanabilir olduğunu anlar.
+- **macOS uyumu (`EtiketButon`):** macOS'ta `tk.Button` arka plan rengini yok sayıp gri sistem butonu çizer. Bu yüzden macOS'ta `tk.Label`'dan türetilmiş, tıklama olaylarını kendisi işleyen `EtiketButon` kullanılır. Windows ve Linux'ta normal `tk.Button` kullanılır; iki sistemde de butonlar aynı renkte görünür.
+
+```python
+Buton = EtiketButon if sys.platform == "darwin" else tk.Button
+```
+
+#### 8.5.4 Özet kartları (KPI) ve yan menü: `Frame` + `Label`
+
+![Özet kartları](ekran_goruntuleri/bilesenler/04_kpi_kartlari.jpg)
+
+*Şekil 8.18 — Yönetici paneli Genel Özet kartları.*
+
+Her kart bir `Frame`, içinde küçük bir başlık `Label`'ı ve büyük bir değer `Label`'ı vardır (`kart_olustur`). Kartın üstündeki ince renkli şerit, değerin anlamını renkle destekler: dolu oda kırmızı, boş oda yeşil, doluluk oranı bronz. Yönetici, tabloları açmadan otelin o günkü durumunu birkaç saniyede okur.
+
+![Yan menü](ekran_goruntuleri/bilesenler/05_yan_menu.jpg)
+
+*Şekil 8.19 — Yönetici paneli yan menüsü.*
+
+Yan menü de `Frame` ve `Label`'lardan oluşur. Açık sayfa, açık zemin ve soldaki koyu çizgiyle belirtilir; kullanıcı hangi sayfada olduğunu her zaman görür. Sağdaki küçük sayılar (oda sayısı 20, aktif rezervasyon 8) sayfayı açmadan bilgi verir.
+
+#### 8.5.5 Doluluk takvimi ve `ttk.Progressbar`
+
+![Doluluk takvimi](ekran_goruntuleri/bilesenler/06_doluluk_takvimi.jpg)
+
+*Şekil 8.20 — Aylık doluluk takvimi.*
+
+Takvim, 7 sütunlu bir `Frame` ızgarasıdır (`grid`). Her gün hücresinde dolu oda sayısı ve oran yazar; hücre rengi doluluğa göre değişir (alttaki açıklama: boş, %1–49, %50–84, %85+). Bugün kalın çerçeveyle işaretlidir. Bir güne tıklamak sağdaki ayrıntıları o güne göre yeniler.
+
+![Doluluk çubuğu](ekran_goruntuleri/bilesenler/07_ilerleme_cubugu.jpg)
+
+*Şekil 8.21 — Seçili günün doluluk çubuğu ve konaklayan müşteriler.*
+
+Doluluk oranını yalnızca "%15.0" olarak yazmak yerine `ttk.Progressbar` ile çubuk olarak da gösterilir (`mode="determinate"`, `maximum=100`). Rakam kesin değeri, çubuk ise oranın büyüklüğünü bir bakışta anlatır. Çubuğun rengi `ttk.Style` ile marka rengine ayarlanmıştır (`Otel.Horizontal.TProgressbar`).
+
+#### 8.5.6 3D kat planı: `tk.Canvas`
+
+![3D kat planı](ekran_goruntuleri/bilesenler/08_kat_plani_canvas.jpg)
+
+*Şekil 8.22 — Seçilen tarihlere göre renklenen 3D kat planı (`ui/sahne3d.py`).*
+
+Bir odanın otelde nerede olduğunu liste göstermez. Bu yüzden oda seçimi için `tk.Canvas` üzerine çizilen bir kat planı kullanılmıştır. Ek bir 3D kütüphanesi kullanılmaz: odaların köşe noktaları Python'da hesaplanıp `Canvas` çokgenleri olarak çizilir.
+
+- **Renk kodu:** Seçilen tarihlerde müsait odalar yeşil, dolu odalar kırmızı, kişi sayısına yetmeyen odalar gri. Kullanıcı hangi odayı seçebileceğini tablo okumadan görür.
+- **Fare olayları:** Odaya tıklamak onu seçer (`<ButtonPress-1>`), sürüklemek planı döndürür (`<B1-Motion>`), tekerlek yakınlaştırır (`<MouseWheel>`), üzerine gelmek odayı vurgular (`<Motion>`).
+- **Kat düğmeleri:** Soldaki düğmelerle katlar arasında geçilir; her kat bir oda tipine karşılık gelir.
+- Canvas yalnızca gösterir ve seçer. Müsaitlik bilgisi `Otel.oda_musait_mi` metodundan gelir, çizim kodu rezervasyon kuralı hesaplamaz.
+
+#### 8.5.7 Giriş formu, gizli şifre ve hata mesajları
+
+![Yönetici giriş formu](ekran_goruntuleri/bilesenler/09_giris_formu_hata.jpg)
+
+*Şekil 8.23 — Hatalı şifre sonrası yönetici giriş formu.*
+
+- **Şifre alanı (`Entry(show="*")`):** Yazılan şifre ekranda yıldız olarak görünür.
+- **Klavye akışı:** Kullanıcı adında `Enter` imleci şifreye geçirir, şifrede `Enter` girişi dener. Fare kullanmadan giriş yapılabilir. Ekran açılınca imleç doğrudan kullanıcı adı alanındadır (`focus_set`).
+- **Satır içi hata (`Label`):** Hatalı şifrede açılır pencere çıkmaz; formun içinde kırmızı yazı belirir. Kullanıcı mesajı okurken düzeltmesi gereken alan gözünün önündedir. Üç hatalı denemeden sonra 30 saniyelik kilit mesajı da aynı yazı alanında gösterilir.
+- **`messagebox` ne zaman kullanılır?** Kullanıcının mutlaka görmesi ya da karar vermesi gereken durumlarda:
+  - `showerror`: Hatalı tarih, kapasite aşımı gibi işlem yapılamayan durumlar (`OtelHatasi` mesajı aynen gösterilir).
+  - `askyesno`: Rezervasyon onayı (oda, tarihler, gece sayısı, gecelik fiyat ve toplam tutar gösterilir), rezervasyon iptali ve oda silme gibi geri alınamaz işlemler.
+  - `showinfo`: İşlem başarıyla bitince (örneğin rezervasyon numarası `RZ-0007`).
+
+### 8.6 Arayüz Tasarım İlkeleri
+
+Arayüz hazırlanırken aşağıdaki ilkelere uyulmuştur. Her ilkenin karşısında, onu sağlayan bileşen ya da kod gösterilmiştir.
+
+| İlke | Ne demek? | Projede nasıl uygulandı? |
+|---|---|---|
+| **Tutarlılık** | Aynı işi yapan eleman her yerde aynı görünür ve aynı davranır | Butonlar `buton_olustur`, tablolar `Tablo`, kartlar `kart_olustur`, giriş kutuları `girdi_olustur` ile tek yerden üretilir. Renkler `RENK`, yazı tipleri `FONT_*` sabitlerinden gelir |
+| **Görsel hiyerarşi** | En önemli bilgi en belirgin olandır | Sayfa başlığı 17 pt kalın, kart değerleri 20 pt, açıklamalar 9 pt gri. Bir ekranda tek bir koyu yeşil (birincil) buton bulunur |
+| **Renkle anlam** | Renk süs değil, bilgidir | Yeşil müsait/olumlu, kırmızı dolu/tehlikeli, gri iptal/pasif, bronz vurgu. Aynı renkler tabloda, kat planında ve kartlarda aynı anlamdadır |
+| **Hataları önleme** | Yanlış girişi yapılmadan engellemek | `readonly` Combobox, sınırlı Spinbox, geçmiş günleri kapatan takvim, sorunlu durumlarda pasif butonlar |
+| **Geri bildirim** | Kullanıcı her işlemin sonucunu görür | Hover renk değişimi, satır içi hata yazıları, `messagebox` mesajları, otomatik güncellenen gece sayısı |
+| **Geri alınamaz işlemde onay** | Kaza ile veri kaybını önlemek | Rezervasyon, iptal ve oda silme `askyesno` ile onaylanır; silme butonu kırmızı tehlike stilindedir |
+| **Tanıdıklık** | Kullanıcı yeni bir şey öğrenmek zorunda kalmaz | Üstte menü, solda yan menü, tıklanabilir yerde el imleci; otel rezervasyon sitelerine benzeyen arama kartı |
+| **Sadelik ve boşluk** | Ekran kalabalık olmaz | Bilgiler beyaz kartlarda gruplanır, kartlar arasında boşluk bırakılır. İlgisiz bilgiler ayrı sayfalara taşınmıştır |
+| **Klavye ile kullanım** | Fareye bağımlı olmamak | Formlarda `Enter` ile sonraki alana geçme veya işlemi başlatma, açılışta imlecin ilk alanda olması |
+| **Tek pencere** | Kullanıcı açık pencerelerin arasında kaybolmaz | Sayfalar aynı pencerede `tkraise()` ile değişir; `Toplevel` yalnızca takvim gibi kısa süreli işler için açılır |
+| **Platformlar arası görünüm** | Windows, macOS ve Linux'ta aynı görünüm | `ttk.Style` `clam` teması, işletim sistemine göre yazı tipi seçimi (Segoe UI / Helvetica Neue / Ubuntu), macOS için `EtiketButon` |
+| **Erişilebilirlik ve gece modu** | Farklı ortamlarda okunabilirlik | Koyu zemin üzerinde açık yazı ile gece modu (`tema_uygula`); metin ile zemin arasında yüksek kontrast |
+| **İş mantığından ayrılık** | Arayüz yalnızca gösterir | Arayüz hesap yapmaz ve JSON dosyası açmaz; tüm kurallar `core/` katmanındadır (Bölüm 5.1). Bu sayede arayüz değişse de kurallar değişmez |
 
 ---
 
