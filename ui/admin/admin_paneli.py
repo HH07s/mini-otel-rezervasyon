@@ -7,6 +7,7 @@ from ui.admin.oda_yonetimi import OdaYonetimiSayfasi
 from ui.admin.ozet_sayfasi import OzetSayfasi
 from ui.admin.rezervasyon_yonetimi import RezervasyonYonetimiSayfasi
 from ui.ortak import (
+    FONT_AILE,
     FONT_BASLIK,
     FONT_ETIKET,
     FONT_KALIN,
@@ -15,7 +16,6 @@ from ui.ortak import (
     RENK,
     Sayfa,
     buton_olustur,
-    hover_bagla,
 )
 
 
@@ -27,12 +27,16 @@ class AdminPaneli(Sayfa):
         self.aktif_sayfa = "ozet"
         self.menu_butonlari = {}
         self.menu_seritleri = {}
+        self.menu_satirlari = {}
+        self.menu_rozetleri = {}
+        self._menu_widgetlari = {}
+        self._hover_zamanlayici = {}
         self.sayfalar = {}
         self._build_ui()
 
     def _build_ui(self):
         # Sol yan menü
-        sol_menu = tk.Frame(self, width=236, bg=RENK["beyaz"], padx=14, pady=20)
+        sol_menu = tk.Frame(self, width=242, bg=RENK["beyaz"], padx=14, pady=20)
         sol_menu.pack(side=tk.LEFT, fill=tk.Y)
         sol_menu.pack_propagate(False)
 
@@ -66,39 +70,56 @@ class AdminPaneli(Sayfa):
             ("doluluk", "Doluluk Durumu"),
             ("istatistik", "Gelir & İstatistik"),
         ]
+        rozetli_menuler = {"odalar", "rezervasyonlar"}
+        rozet_font = (FONT_AILE, 8, "bold")
+
         for key, etiket in menuler:
-            satir = tk.Frame(sol_menu, bg=RENK["beyaz"])
+            satir = tk.Frame(sol_menu, bg=RENK["beyaz"], cursor="hand2")
             satir.pack(fill=tk.X, pady=2)
 
-            serit = tk.Frame(satir, width=3, bg=RENK["beyaz"])
+            serit = tk.Frame(satir, width=3, bg=RENK["beyaz"], cursor="hand2")
             serit.pack(side=tk.LEFT, fill=tk.Y)
 
-            btn = tk.Button(
-                satir,
+            icerik_satir = tk.Frame(satir, bg=RENK["beyaz"], padx=12, pady=9, cursor="hand2")
+            icerik_satir.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+            metin_lbl = tk.Label(
+                icerik_satir,
                 text=etiket,
-                command=lambda k=key: self.alt_sayfa_goster(k),
                 bg=RENK["beyaz"],
                 fg=RENK["metin"],
-                activebackground=RENK["marka_acik"],
-                activeforeground=RENK["marka"],
-                relief=tk.FLAT,
-                bd=0,
                 anchor="w",
-                padx=12,
-                pady=9,
                 font=FONT_NORMAL,
                 cursor="hand2",
             )
-            btn.pack(side=tk.LEFT, fill=tk.X, expand=True)
-            hover_bagla(
-                btn,
-                RENK["beyaz"],
-                RENK["yuzey"],
-                normal_fg=RENK["metin"],
-                hover_fg=RENK["marka"],
-            )
-            self.menu_butonlari[key] = btn
+            metin_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+            parcalar = [satir, serit, icerik_satir, metin_lbl]
+            rozet_lbl = None
+            if key in rozetli_menuler:
+                rozet_lbl = tk.Label(
+                    icerik_satir,
+                    text="0",
+                    bg=RENK["yuzey"],
+                    fg=RENK["ikincil"],
+                    font=rozet_font,
+                    padx=7,
+                    pady=2,
+                    cursor="hand2",
+                )
+                rozet_lbl.pack(side=tk.RIGHT, padx=(6, 0))
+                self.menu_rozetleri[key] = rozet_lbl
+                parcalar.append(rozet_lbl)
+
+            for w in parcalar:
+                w.bind("<Button-1>", lambda _e, k=key: self.alt_sayfa_goster(k))
+                w.bind("<Enter>", lambda _e, k=key: self._hover_gir(k))
+                w.bind("<Leave>", lambda _e, k=key: self._hover_cik_planla(k))
+
+            self.menu_satirlari[key] = icerik_satir
+            self.menu_butonlari[key] = metin_lbl
             self.menu_seritleri[key] = serit
+            self._menu_widgetlari[key] = tuple(parcalar)
 
         buton_olustur(
             sol_menu,
@@ -132,42 +153,98 @@ class AdminPaneli(Sayfa):
             s.grid(row=0, column=0, sticky="nsew")
             self.sayfalar[key] = s
 
-    def alt_sayfa_goster(self, sayfa_adi):
-        self.aktif_sayfa = sayfa_adi
-        for key, btn in self.menu_butonlari.items():
-            serit = self.menu_seritleri[key]
-            if key == sayfa_adi:
+    def _zamanlayici_iptal(self, key):
+        tid = self._hover_zamanlayici.pop(key, None)
+        if tid is not None:
+            try:
+                self.after_cancel(tid)
+            except tk.TclError:
+                pass
+
+    def _satir_stili_uygula(self, key, durum):
+        """durum: 'aktif', 'hover' veya 'normal'."""
+        serit = self.menu_seritleri[key]
+        icerik_satir = self.menu_satirlari[key]
+        metin_lbl = self.menu_butonlari[key]
+        rozet_lbl = self.menu_rozetleri.get(key)
+
+        try:
+            if not icerik_satir.winfo_exists():
+                return
+            if durum == "aktif":
                 serit.config(bg=RENK["marka"])
-                btn.config(
-                    bg=RENK["marka_acik"],
-                    fg=RENK["marka"],
-                    font=FONT_KALIN,
-                )
-                hover_bagla(
-                    btn,
-                    RENK["marka_acik"],
-                    RENK["marka_acik"],
-                    normal_fg=RENK["marka"],
-                    hover_fg=RENK["marka"],
-                )
+                icerik_satir.config(bg=RENK["marka_acik"])
+                metin_lbl.config(bg=RENK["marka_acik"], fg=RENK["marka"], font=FONT_KALIN)
+                if rozet_lbl is not None:
+                    rozet_lbl.config(bg=RENK["marka"], fg="#FFFFFF")
+            elif durum == "hover":
+                serit.config(bg=RENK["beyaz"])
+                icerik_satir.config(bg=RENK["yuzey"])
+                metin_lbl.config(bg=RENK["yuzey"], fg=RENK["marka"], font=FONT_NORMAL)
+                if rozet_lbl is not None:
+                    rozet_lbl.config(bg=RENK["yuzey_hover"], fg=RENK["marka"])
             else:
                 serit.config(bg=RENK["beyaz"])
-                btn.config(
-                    bg=RENK["beyaz"],
-                    fg=RENK["metin"],
-                    font=FONT_NORMAL,
-                )
-                hover_bagla(
-                    btn,
-                    RENK["beyaz"],
-                    RENK["yuzey"],
-                    normal_fg=RENK["metin"],
-                    hover_fg=RENK["marka"],
-                )
+                icerik_satir.config(bg=RENK["beyaz"])
+                metin_lbl.config(bg=RENK["beyaz"], fg=RENK["metin"], font=FONT_NORMAL)
+                if rozet_lbl is not None:
+                    rozet_lbl.config(bg=RENK["yuzey"], fg=RENK["ikincil"])
+        except tk.TclError:
+            pass
+
+    def _hover_gir(self, key):
+        self._zamanlayici_iptal(key)
+        if key != self.aktif_sayfa:
+            self._satir_stili_uygula(key, "hover")
+
+    def _hover_cik_planla(self, key):
+        self._zamanlayici_iptal(key)
+        try:
+            if self.winfo_exists():
+                self._hover_zamanlayici[key] = self.after(15, lambda k=key: self._hover_cik_uygula(k))
+        except tk.TclError:
+            pass
+
+    def _hover_cik_uygula(self, key):
+        self._hover_zamanlayici.pop(key, None)
+        try:
+            if not self.winfo_exists():
+                return
+            if key == self.aktif_sayfa:
+                return
+            x, y = self.winfo_pointerxy()
+            hedef = self.winfo_containing(x, y)
+            if hedef in self._menu_widgetlari.get(key, ()):
+                return
+            self._satir_stili_uygula(key, "normal")
+        except tk.TclError:
+            pass
+
+    def rozetleri_guncelle(self):
+        """Yan menüdeki toplam oda ve aktif rezervasyon sayaç rozetlerini günceller."""
+        try:
+            oda_sayisi = len(self.app.otel.odalari_getir())
+            aktif_rez_sayisi = self.app.istatistik.rez_sayilari()["aktif"]
+            sayilar = {
+                "odalar": str(oda_sayisi),
+                "rezervasyonlar": str(aktif_rez_sayisi),
+            }
+            for key, rozet in self.menu_rozetleri.items():
+                if key in sayilar and rozet.winfo_exists():
+                    rozet.config(text=sayilar[key])
+        except tk.TclError:
+            pass
+
+    def alt_sayfa_goster(self, sayfa_adi):
+        self.aktif_sayfa = sayfa_adi
+        for key in self.menu_butonlari:
+            self._zamanlayici_iptal(key)
+            self._satir_stili_uygula(key, "aktif" if key == sayfa_adi else "normal")
 
         sayfa = self.sayfalar[sayfa_adi]
         sayfa.tkraise()
         sayfa.yenile()
+        self.rozetleri_guncelle()
 
     def _cikis_yap(self):
         self.app.admin_girisli = False
@@ -175,3 +252,4 @@ class AdminPaneli(Sayfa):
 
     def yenile(self):
         self.alt_sayfa_goster(self.aktif_sayfa)
+        self.rozetleri_guncelle()

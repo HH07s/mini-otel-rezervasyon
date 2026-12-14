@@ -1,5 +1,7 @@
 import os
+import sys
 import tkinter as tk
+from tkinter import font as tkfont
 from tkinter import ttk
 
 import config
@@ -53,19 +55,44 @@ RENK = {
     "mor": "#4A5D54",
 }
 
-FONT_HERO = ("Segoe UI", 26, "bold")
-FONT_SAYFA_BASLIK = ("Segoe UI", 18, "bold")
-FONT_BASLIK = ("Segoe UI", 14, "bold")
-FONT_ALT_BASLIK = ("Segoe UI", 11, "bold")
-FONT_NORMAL = ("Segoe UI", 10)
-FONT_KALIN = ("Segoe UI", 10, "bold")
-FONT_KUCUK = ("Segoe UI", 9)
-FONT_KUCUK_KALIN = ("Segoe UI", 9, "bold")
-FONT_ETIKET = ("Segoe UI", 8, "bold")
+if sys.platform.startswith("win"):
+    FONT_AILE = "Segoe UI"
+    FONT_MONO = "Consolas"
+elif sys.platform == "darwin":
+    FONT_AILE = "Helvetica Neue"
+    FONT_MONO = "Menlo"
+else:
+    # Linux üzerinde kurulu temiz geometrik CRM sans-serif fontu
+    FONT_AILE = "Ubuntu"
+    FONT_MONO = "Ubuntu Mono"
+
+FONT_HERO = (FONT_AILE, 26, "bold")
+FONT_SAYFA_BASLIK = (FONT_AILE, 17, "bold")
+FONT_BASLIK = (FONT_AILE, 13, "bold")
+FONT_ALT_BASLIK = (FONT_AILE, 11, "bold")
+FONT_NORMAL = (FONT_AILE, 10)
+FONT_KALIN = (FONT_AILE, 10, "bold")
+FONT_KUCUK = (FONT_AILE, 9)
+FONT_KUCUK_KALIN = (FONT_AILE, 9, "bold")
+FONT_ETIKET = (FONT_AILE, 8, "bold")
+FONT_KPI = (FONT_AILE, 20, "bold")
+FONT_MONO_KUCUK = (FONT_MONO, 9)
+FONT_MONO_KALIN = (FONT_MONO, 10, "bold")
 
 
 def stil_ayarla(root):
     """Uygulama genelindeki ttk bileşen stillerini yapılandırır."""
+    aktif_aile = FONT_AILE
+    try:
+        fams = set(tkfont.families(root))
+        if aktif_aile not in fams:
+            for aday in ("Inter", "Ubuntu", "Cantarell", "Liberation Sans", "DejaVu Sans", "Helvetica"):
+                if aday in fams:
+                    aktif_aile = aday
+                    break
+    except tk.TclError:
+        pass
+
     stil = ttk.Style(root)
     try:
         stil.theme_use("clam")
@@ -77,17 +104,17 @@ def stil_ayarla(root):
         background=RENK["beyaz"],
         foreground=RENK["metin"],
         fieldbackground=RENK["beyaz"],
-        rowheight=32,
-        font=("Segoe UI", 9),
+        rowheight=34,
+        font=(aktif_aile, 9),
         borderwidth=0,
     )
     stil.configure(
         "Treeview.Heading",
         background=RENK["yuzey"],
         foreground=RENK["metin"],
-        font=("Segoe UI", 9, "bold"),
+        font=(aktif_aile, 9, "bold"),
         relief="flat",
-        padding=(8, 8),
+        padding=(10, 9),
     )
     stil.map(
         "Treeview",
@@ -105,6 +132,7 @@ def stil_ayarla(root):
         background=RENK["beyaz"],
         foreground=RENK["metin"],
         bordercolor=RENK["kenarlik_koyu"],
+        font=(aktif_aile, 9),
         padding=5,
     )
     stil.configure(
@@ -518,6 +546,11 @@ class Tablo(tk.Frame):
             anchor = "center" if gen <= 95 else "w"
             self.tree.column(cid, width=gen, minwidth=50, anchor=anchor)
 
+        self.tree.tag_configure("tek", background=RENK["beyaz"])
+        self.tree.tag_configure("cift", background="#FAFAF8")
+        self.tree.tag_configure("iptal", foreground=RENK["ikincil"])
+        self.tree.tag_configure("aktif", foreground=RENK["metin"])
+
         kaydirma = ttk.Scrollbar(self, orient=tk.VERTICAL, command=self.tree.yview)
         self.tree.configure(yscrollcommand=kaydirma.set)
 
@@ -528,11 +561,21 @@ class Tablo(tk.Frame):
         for item in self.tree.get_children():
             self.tree.delete(item)
 
-    def doldur(self, satirlar):
+    def doldur(self, satirlar, etiketler=None):
         """satirlar: [(iid, (deger1, deger2, ...)), ...]"""
         self.temizle()
-        for iid, degerler in satirlar:
-            self.tree.insert("", tk.END, iid=str(iid), values=degerler)
+        for idx, (iid, degerler) in enumerate(satirlar):
+            iid_str = str(iid)
+            satir_etiketleri = ["tek" if idx % 2 == 0 else "cift"]
+            if etiketler:
+                ek = etiketler.get(iid_str)
+                if ek is None and iid != iid_str:
+                    ek = etiketler.get(iid)
+                if isinstance(ek, (tuple, list)):
+                    satir_etiketleri.extend(ek)
+                elif ek:
+                    satir_etiketleri.append(ek)
+            self.tree.insert("", tk.END, iid=iid_str, values=degerler, tags=tuple(satir_etiketleri))
 
     def secili_id(self):
         """Seçili satırın string iid değerini döndürür; yoksa None."""
@@ -601,7 +644,7 @@ def kart_olustur(ebeveyn, baslik, deger="0", renk=None):
         text=str(deger),
         bg=RENK["beyaz"],
         fg=RENK["metin"],
-        font=("Segoe UI", 18, "bold"),
+        font=FONT_KPI,
         anchor="w",
     )
     deger_lbl.pack(fill=tk.X, pady=(4, 0))
