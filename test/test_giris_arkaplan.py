@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import tkinter as tk
 import unittest
 
@@ -9,7 +10,10 @@ from ui.giris_arkaplan import GirisArkaPlan, ease_in_out_quad, faz_ilerleme
 
 
 def _tk_kullanilabilir_mi() -> bool:
-    if os.name != "nt" and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+    # Windows ve macOS'ta DISPLAY değişkeni olmaz ama ekran vardır;
+    # bu ön kontrol yalnızca Linux gibi X11/Wayland kullanan sistemler için.
+    linux_benzeri = os.name != "nt" and sys.platform != "darwin"
+    if linux_benzeri and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
         return False
     try:
         kok = tk.Tk()

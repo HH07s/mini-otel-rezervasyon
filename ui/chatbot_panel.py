@@ -12,7 +12,9 @@ from ui.ortak import (
     FONT_KUCUK_KALIN,
     FONT_NORMAL,
     RENK,
+    Buton,
     buton_olustur,
+    canvas_kaydir,
     girdi_olustur,
     hover_bagla,
 )
@@ -65,7 +67,7 @@ class ChatbotPanel(tk.Frame):
             font=FONT_ALT_BASLIK,
         ).pack(side=tk.LEFT)
 
-        btn_kapat = tk.Button(
+        btn_kapat = Buton(
             ust,
             text="✕",
             command=self._kapat,
@@ -89,7 +91,7 @@ class ChatbotPanel(tk.Frame):
             hover_fg=RENK["marka_fg"],
         )
 
-        self.btn_form = tk.Button(
+        self.btn_form = Buton(
             ust,
             text="İletişim Bırak",
             command=self._form_ac_kapat,
@@ -247,10 +249,13 @@ class ChatbotPanel(tk.Frame):
             if lbl.winfo_exists():
                 lbl.configure(wraplength=wrap)
 
-    def kaydir(self, birim):
-        """Müşteri paneli mousewheel olayından sohbet geçmişini kaydırır."""
+    def kaydir(self, birim, event=None):
+        """Müşteri paneli mousewheel / trackpad olayından sohbet geçmişini kaydırır."""
         if not self._form_acik and self.sohbet_canvas.winfo_exists():
-            self.sohbet_canvas.yview_scroll(birim, "units")
+            if event is not None:
+                canvas_kaydir(self.sohbet_canvas, event)
+            else:
+                self.sohbet_canvas.yview_scroll(birim, "units")
 
     def odaklan(self):
         if not self._form_acik and self.girdi.winfo_exists():

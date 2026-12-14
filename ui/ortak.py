@@ -340,8 +340,90 @@ def hover_bagla(
     widget._hover_bagli = True
 
 
+class EtiketButon(tk.Label):
+    """Renkleri macOS'ta da gösteren buton.
+
+    macOS'ta tk.Button 'bg' rengini yok sayar ve gri sistem butonu çizer.
+    Bu sınıf tk.Label'dan türer (Label renkleri her sistemde gösterir) ve
+    tk.Button gibi kullanılır: command, state, config(...), invoke().
+    """
+
+    def __init__(self, ebeveyn=None, cnf=None, **kw):
+        kw = {**(cnf or {}), **kw}
+        self._komut = kw.pop("command", None)
+        super().__init__(ebeveyn, **kw)
+        self._basili = False
+        self._normal_bg = None
+        self.bind("<ButtonPress-1>", self._bas, add="+")
+        self.bind("<ButtonRelease-1>", self._birak, add="+")
+        self.bind("<Enter>", self._uzerine_gel, add="+")
+        self.bind("<Leave>", self._ayril, add="+")
+
+    def configure(self, cnf=None, **kw):
+        if isinstance(cnf, dict):           # btn.config({...}) ve btn["command"] = ...
+            kw = {**cnf, **kw}
+            cnf = None
+        if "command" in kw:
+            self._komut = kw.pop("command")
+            if cnf is None and not kw:
+                return None
+        return super().configure(cnf, **kw)
+
+    config = configure
+
+    def cget(self, key):
+        if key == "command":
+            return self._komut
+        return super().cget(key)
+
+    __getitem__ = cget
+
+    def keys(self):
+        return super().keys() + ["command"]
+
+    def _aktif_mi(self):
+        return str(super().cget("state")) != "disabled"
+
+    def invoke(self):
+        if self._aktif_mi() and self._komut is not None:
+            return self._komut()
+        return None
+
+    def _bas(self, _event):
+        self._basili = self._aktif_mi()
+
+    def _birak(self, event):
+        if not self._basili:
+            return
+        self._basili = False
+        # Fare butonun üstündeyken bırakıldıysa tıklama sayılır (tk.Button gibi).
+        if 0 <= event.x < self.winfo_width() and 0 <= event.y < self.winfo_height():
+            self.invoke()
+
+    def _uzerine_gel(self, _event):
+        # hover_bagla kullanılmışsa renkleri o yönetir; değilse activebackground'u göster.
+        if getattr(self, "_hover_bagli", False) or not self._aktif_mi():
+            return
+        aktif_bg = super().cget("activebackground")
+        if aktif_bg:
+            self._normal_bg = super().cget("bg")
+            super().configure(bg=aktif_bg)
+
+    def _ayril(self, _event):
+        if self._normal_bg is not None:
+            try:
+                super().configure(bg=self._normal_bg)
+            except tk.TclError:
+                pass
+            self._normal_bg = None
+
+
+# macOS'ta renkli Label tabanlı buton, diğer sistemlerde normal tk.Button.
+Buton = EtiketButon if sys.platform == "darwin" else tk.Button
+
+
 def buton_olustur(ebeveyn, text, command, stil="birincil", padx=16, pady=8, font=None, bg=None, **kwargs):
-    """Tasarım sistemine uygun hover destekli standart tk.Button oluşturur."""
+    """Tasarım sistemine uygun hover destekli standart buton oluşturur (macOS'ta EtiketButon)."""
     stiller = {
         "birincil": {
             "bg": RENK["marka"],
@@ -424,7 +506,7 @@ def buton_olustur(ebeveyn, text, command, stil="birincil", padx=16, pady=8, font
             btn_kwargs[anahtar] = secilen[anahtar]
     btn_kwargs.update(kwargs)
 
-    btn = tk.Button(ebeveyn, **btn_kwargs)
+    btn = Buton(ebeveyn, **btn_kwargs)
     hover_bagla(btn, normal_bg, hover_bg, normal_fg=normal_fg, hover_fg=hover_fg)
     return btn
 
@@ -468,8 +550,62 @@ def kart_cerceve(ebeveyn, bg=None, padx=20, pady=18, kenar_renk=None, **kwargs):
     return tk.Frame(ebeveyn, **frame_kwargs)
 
 
+def touchpad_olayi_mi(event):
+    """Tk 9'da macOS trackpad'i <MouseWheel> değil <TouchpadScroll> (tip 39) gönderir."""
+    return str(getattr(event, "type", "")) in ("39", "TouchpadScroll")
+
+
+def touchpad_dy(event):
+    """<TouchpadScroll> olayının dikey kaymasını piksel olarak döndürür.
+
+    Tk iki yönü tek sayıya paketler: üst 16 bit yatay, alt 16 bit dikey
+    (işaretli). Bu, Tk'nin tk::PreciseScrollDeltas komutunun Python karşılığıdır.
+    """
+    dy = (getattr(event, "delta", 0) or 0) & 0xFFFF
+    if dy >= 0x8000:
+        dy -= 0x10000
+    return dy
+
+
+def canvas_piksel_kaydir(canvas, piksel):
+    """Canvas'ı piksel cinsinden kaydırır (Tk canvas'ı 'pixels' birimini desteklemez)."""
+    bolge = canvas.cget("scrollregion")
+    if bolge:
+        parcalar = [float(x) for x in canvas.tk.splitlist(bolge)]
+        y0, y1 = parcalar[1], parcalar[3]
+    else:
+        kutu = canvas.bbox("all")
+        if not kutu:
+            return
+        y0, y1 = kutu[1], kutu[3]
+    yukseklik = y1 - y0
+    if yukseklik <= 0:
+        return
+    ust, alt = canvas.yview()
+    gorunen = alt - ust
+    if gorunen >= 1:
+        return
+    yeni = min(max(ust + piksel / yukseklik, 0.0), 1.0 - gorunen)
+    canvas.yview_moveto(yeni)
+
+
+def canvas_kaydir(canvas, event):
+    """Fare tekerleğinde satır satır, trackpad'de parmağı izleyerek piksel piksel kaydırır."""
+    if touchpad_olayi_mi(event):
+        piksel = -touchpad_dy(event)
+        if piksel:
+            canvas_piksel_kaydir(canvas, piksel)
+        return
+    birim = mousewheel_birimi(event)
+    if birim:
+        canvas.yview_scroll(birim, "units")
+
+
 def mousewheel_birimi(event):
-    """Linux, Windows ve macOS fare tekerleği olayını (-1, 0, 1) olarak normalize eder."""
+    """Linux, Windows ve macOS fare tekerleği / trackpad olayını (-1, 0, 1) olarak normalize eder."""
+    if touchpad_olayi_mi(event):
+        dy = touchpad_dy(event)
+        return -1 if dy > 0 else (1 if dy < 0 else 0)
     if getattr(event, "num", None) == 4:
         return -1
     if getattr(event, "num", None) == 5:
@@ -972,7 +1108,7 @@ class TakvimSecici(tk.Toplevel):
                     bg, fg = RENK["beyaz"], RENK["metin"]
                     hover_bg, hover_fg = RENK["yuzey"], RENK["marka"]
 
-                btn = tk.Button(
+                btn = Buton(
                     self.gun_izgara,
                     text=str(gun.day),
                     command=(lambda g=gun: self._gun_tiklandi(g)) if not engelli else (lambda: None),

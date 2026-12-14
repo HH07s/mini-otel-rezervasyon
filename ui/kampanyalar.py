@@ -13,6 +13,7 @@ from ui.ortak import (
     Sayfa,
     aktif_dil,
     buton_olustur,
+    canvas_kaydir,
     mousewheel_birimi,
     t,
 )
@@ -188,6 +189,7 @@ class KampanyalarSayfasi(Sayfa):
         self.page_canvas.bind_all("<MouseWheel>", self._on_mousewheel, add="+")
         self.page_canvas.bind_all("<Button-4>", self._on_mousewheel, add="+")
         self.page_canvas.bind_all("<Button-5>", self._on_mousewheel, add="+")
+        self.page_canvas.bind_all("<TouchpadScroll>", self._on_mousewheel, add="+")
 
     def _gorsel_yukle(self, aday_yollar):
         """Aday görselleri sırayla dener; yüklenebilen ilk PhotoImage'ı döndürür."""
@@ -395,7 +397,7 @@ class KampanyalarSayfasi(Sayfa):
             return
         try:
             if self.page_canvas.winfo_exists():
-                self.page_canvas.yview_scroll(birim, "units")
+                canvas_kaydir(self.page_canvas, event)
         except tk.TclError:
             pass
 

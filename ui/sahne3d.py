@@ -2,7 +2,7 @@ import math
 import tkinter as tk
 from datetime import date, timedelta
 
-from ui.ortak import RENK, oda_tipi_metni, para_formatla, t
+from ui.ortak import RENK, Buton, oda_tipi_metni, para_formatla, t, touchpad_dy
 
 # Royal Gold & Marble Resort 3D paleti
 PALET = {
@@ -208,7 +208,7 @@ class HotelViewport3D(tk.Frame):
         )
         self.canvas.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
 
-        self.btn_geri = tk.Button(
+        self.btn_geri = Buton(
             self.canvas,
             text="← Otel Görünümü",
             command=self._geri_don,
@@ -254,7 +254,7 @@ class HotelViewport3D(tk.Frame):
             ozet = self._kat_tip_ozeti(k)
             yildiz = " ★" if k == en_ust and k >= 4 else ""
             etiket = f"{k}. Kat{yildiz}\n{ozet}" if ozet else f"{k}. Kat{yildiz}"
-            btn = tk.Button(
+            btn = Buton(
                 self.floor_btn_box,
                 text=etiket,
                 command=lambda kat=k: self.set_floor(kat),
@@ -1540,6 +1540,7 @@ class HotelViewport3D(tk.Frame):
         self.canvas.bind("<Motion>", self._on_mouse_move)
         self.canvas.bind("<Leave>", self._on_mouse_leave)
         self.canvas.bind("<MouseWheel>", self._on_mouse_wheel)
+        self.canvas.bind("<TouchpadScroll>", self._on_touchpad_scroll)
         self.canvas.bind("<Button-4>", lambda _e: self._zoom_by(-1.0))
         self.canvas.bind("<Button-5>", lambda _e: self._zoom_by(1.0))
         self.canvas.bind("<Configure>", self._on_resize)
@@ -1613,11 +1614,11 @@ class HotelViewport3D(tk.Frame):
             mesaj = f"Oda {oda.no} ({oda.tip}) • {oda.kapasite} Kişi • {para_formatla(oda.fiyat)}/gece — Seçmek için tıklayın"
             kenar = "#10B981"
         elif status == "dolu":
-            self.canvas.config(cursor="no")
+            self.canvas.config(cursor="X_cursor")
             mesaj = f"Oda {oda.no} ({oda.tip}) • DOLU — Seçilen tarihlerde tıklanamaz"
             kenar = "#EF4444"
         else:
-            self.canvas.config(cursor="no")
+            self.canvas.config(cursor="X_cursor")
             mesaj = f"Oda {oda.no} ({oda.tip}) • Kapasite {oda.kapasite} kişi (Seçilen: {self.search_kisi} kişi)"
             kenar = "#94A3B8"
 
@@ -1681,6 +1682,12 @@ class HotelViewport3D(tk.Frame):
 
     def _on_mouse_wheel(self, event):
         self._zoom_by(-1.2 if event.delta > 0 else 1.2)
+
+    def _on_touchpad_scroll(self, event):
+        # macOS trackpad: iki parmakla kaydırma yakınlaştırır / uzaklaştırır.
+        dy = touchpad_dy(event)
+        if dy:
+            self._zoom_by(-dy * 0.08)
 
     def _zoom_by(self, delta):
         if self._transition:
