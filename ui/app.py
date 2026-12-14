@@ -25,6 +25,11 @@ from ui.ortak import (
     tema_uygula,
 )
 
+# Program açılışında, logoya basınca ve yönetici çıkışında gösterilen sayfa.
+# Ayrı bir seçim ekranı yerine otelin kapak/galeri görsellerinin olduğu müşteri
+# vitrini kullanılır (ui/ana_ekran.py artık hiçbir yerden açılmıyor).
+ANA_SAYFA = "musteri"
+
 
 class App(tk.Tk):
     """Ana pencere ve site tarzı sayfa yöneticisi."""
@@ -60,9 +65,11 @@ class App(tk.Tk):
         self._build_nav()
         self._build_pages()
         self.musteri_oturumu_degisti()
-        # Yönerge: program açılınca kullanıcıyı ana giriş ekranı karşılar
-        # (Müşteri Paneli veya Yönetici Girişi buradan seçilir).
-        self.goster("ana")
+        # Yönerge: program açılınca kullanıcıyı ana giriş ekranı karşılar.
+        # Ana giriş ekranı olarak otelin görsellerinin olduğu müşteri vitrini
+        # kullanılır: üst menüden Giriş Yap / Kayıt Ol ile müşteri hesabına,
+        # "Yönetici Girişi" ile yönetici giriş ekranına geçilir.
+        self.ana_sayfaya_don()
 
     def _build_nav(self):
         nav = tk.Frame(self, height=64, bg=RENK["beyaz"], padx=28)
@@ -352,11 +359,18 @@ class App(tk.Tk):
     # ------------------------------------------------------------------
     # Gezinme ve Müşteri Hesabı Yardımcıları
     # ------------------------------------------------------------------
+    def ana_sayfaya_don(self):
+        """Ana sayfa = müşteri vitrini; sayfayı en üste (kapak görsellerine) kaydırır."""
+        if self.aktif_sayfa_adi != ANA_SAYFA:
+            self.goster(ANA_SAYFA)
+        sayfa = self.sayfalar.get(ANA_SAYFA)
+        if sayfa is not None and hasattr(sayfa, "page_canvas"):
+            sayfa.page_canvas.yview_moveto(0)
+
     def _logo_tiklandi(self):
-        # Logo her sayfadan ana giriş ekranına döner (yönerge: müşteri
-        # panelinden ana sayfaya geri dönülebilmeli).
-        if self.aktif_sayfa_adi != "ana":
-            self.goster("ana")
+        # Logo her sayfadan ana sayfaya döner (yönerge: müşteri panelinden
+        # ana sayfaya geri dönülebilmeli).
+        self.ana_sayfaya_don()
 
     def musteri_giris_ac(self):
         self.goster("musteri_giris")
