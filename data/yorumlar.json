@@ -1,0 +1,80 @@
+[
+  {
+    "id": "YR-0001",
+    "rez_no": "RZ-0001",
+    "yazar": "Selin & Emre Karaca",
+    "telefon": "",
+    "bas_harfler": "SK",
+    "oda_tipi": "Suit",
+    "etiket": "Doğrulanmış Misafir",
+    "puan": 5,
+    "yorum": "Gün batımında deniz manzaralı suitimizle unutulmaz bir balayı yaşadık.",
+    "tarih": "2026-11-18",
+    "gorsel": ["assets/gallery/big_03.png", "assets/gallery/small_03.png"]
+  },
+  {
+    "id": "YR-0002",
+    "rez_no": "RZ-0002",
+    "yazar": "Zeynep Arslan",
+    "telefon": "",
+    "bas_harfler": "ZA",
+    "oda_tipi": "Çift Kişilik",
+    "etiket": "Doğrulanmış Misafir",
+    "puan": 5,
+    "yorum": "Sonsuzluk havuzu ve aromaterapi spa ritüeli tüm yılın yorgunluğunu aldı.",
+    "tarih": "2026-12-04",
+    "gorsel": ["assets/gallery/big_07.png", "assets/gallery/small_07.png"]
+  },
+  {
+    "id": "YR-0003",
+    "rez_no": "RZ-0003",
+    "yazar": "Murat Demir",
+    "telefon": "",
+    "bas_harfler": "MD",
+    "oda_tipi": "Aile Odası",
+    "etiket": "Doğrulanmış Misafir",
+    "puan": 5,
+    "yorum": "3D kat planından seçtiğimiz aile odası tatilimizi çok kolaylaştırdı.",
+    "tarih": "2026-11-29",
+    "gorsel": ["assets/odalar/aile_1.png", "assets/gallery/small_04.png"]
+  },
+  {
+    "id": "YR-0004",
+    "rez_no": "RZ-0004",
+    "yazar": "Deniz Kaya",
+    "telefon": "",
+    "bas_harfler": "DK",
+    "oda_tipi": "Çift Kişilik",
+    "etiket": "Doğrulanmış Misafir",
+    "puan": 5,
+    "yorum": "Ege mutfağının taze lezzetleri ve 7/24 güler yüzlü resepsiyon harikaydı.",
+    "tarih": "2026-11-22",
+    "gorsel": ["assets/gallery/big_05.png", "assets/gallery/small_05.png"]
+  },
+  {
+    "id": "YR-0005",
+    "rez_no": "RZ-0005",
+    "yazar": "Elif Aydın",
+    "telefon": "",
+    "bas_harfler": "EA",
+    "oda_tipi": "Suit",
+    "etiket": "Doğrulanmış Misafir",
+    "puan": 5,
+    "yorum": "Mavi bayraklı sakin kumsalı ve ahşap iskelesiyle huzur arayanlar için birebir.",
+    "tarih": "2026-11-12",
+    "gorsel": ["assets/gallery/big_06.png", "assets/gallery/small_06.png"]
+  },
+  {
+    "id": "YR-0006",
+    "rez_no": "RZ-0006",
+    "yazar": "Burak Şahin",
+    "telefon": "",
+    "bas_harfler": "BŞ",
+    "oda_tipi": "Tek Kişilik",
+    "etiket": "Doğrulanmış Misafir",
+    "puan": 5,
+    "yorum": "Sabah kahvemizi panoramik terasta içmek her kuruşuna değen bir ayrıcalıktı.",
+    "tarih": "2026-12-03",
+    "gorsel": ["assets/gallery/big_08.png", "assets/gallery/small_08.png"]
+  }
+]

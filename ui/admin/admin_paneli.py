@@ -16,6 +16,7 @@ from ui.ortak import (
     RENK,
     Sayfa,
     buton_olustur,
+    t,
 )
 
 
@@ -53,7 +54,7 @@ class AdminPaneli(Sayfa):
 
         tk.Label(
             sol_menu,
-            text="Yönetim Paneli",
+            text=t("admin_panel_baslik"),
             bg=RENK["beyaz"],
             fg=RENK["metin"],
             font=FONT_BASLIK,
@@ -63,12 +64,12 @@ class AdminPaneli(Sayfa):
         tk.Frame(sol_menu, height=1, bg=RENK["kenarlik"]).pack(fill=tk.X, pady=(14, 14))
 
         menuler = [
-            ("ozet", "Genel Özet"),
-            ("odalar", "Oda Yönetimi"),
-            ("rezervasyonlar", "Rezervasyonlar"),
-            ("musteriler", "Müşteriler"),
-            ("doluluk", "Doluluk Durumu"),
-            ("istatistik", "Gelir & İstatistik"),
+            ("ozet", t("admin_menu_ozet")),
+            ("odalar", t("admin_menu_odalar")),
+            ("rezervasyonlar", t("admin_menu_rezervasyonlar")),
+            ("musteriler", t("admin_menu_musteriler")),
+            ("doluluk", t("admin_menu_doluluk")),
+            ("istatistik", t("admin_menu_istatistik")),
         ]
         rozetli_menuler = {"odalar", "rezervasyonlar"}
         rozet_font = (FONT_AILE, 8, "bold")
@@ -123,7 +124,7 @@ class AdminPaneli(Sayfa):
 
         buton_olustur(
             sol_menu,
-            text="Çıkış Yap",
+            text=t("admin_cikis"),
             command=self._cikis_yap,
             stil="tehlike_acik",
             pady=9,
@@ -176,7 +177,7 @@ class AdminPaneli(Sayfa):
                 icerik_satir.config(bg=RENK["marka_acik"])
                 metin_lbl.config(bg=RENK["marka_acik"], fg=RENK["marka"], font=FONT_KALIN)
                 if rozet_lbl is not None:
-                    rozet_lbl.config(bg=RENK["marka"], fg="#FFFFFF")
+                    rozet_lbl.config(bg=RENK["marka"], fg=RENK["marka_fg"])
             elif durum == "hover":
                 serit.config(bg=RENK["beyaz"])
                 icerik_satir.config(bg=RENK["yuzey"])
@@ -253,3 +254,12 @@ class AdminPaneli(Sayfa):
     def yenile(self):
         self.alt_sayfa_goster(self.aktif_sayfa)
         self.rozetleri_guncelle()
+
+    def gizlendi(self):
+        for key in list(self._hover_zamanlayici):
+            self._zamanlayici_iptal(key)
+        for sayfa in self.sayfalar.values():
+            try:
+                sayfa.gizlendi()
+            except tk.TclError:
+                pass

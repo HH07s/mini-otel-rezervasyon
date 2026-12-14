@@ -14,6 +14,7 @@ class Otel:
         self.depo = depo
         self.odalar = depo.odalari_yukle()
         self.rezervasyonlar = depo.rezervasyonlari_yukle()
+        self.yorumlar = depo.yorumlari_yukle() if hasattr(depo, "yorumlari_yukle") else []
 
     def _kaydet(self):
         self.depo.odalari_kaydet(self.odalar)
@@ -362,3 +363,75 @@ class Otel:
                 "durum": rez.durum,
             })
         return musteriler
+
+    # ----- Misafir yorumları -----
+
+    def tamamlanmis_konaklamalar(self, kullanici, bugun=None):
+        """Giriş yapmış hesabın henüz yorumlanmamış tamamlanmış konaklamalarını döndürür."""
+        if kullanici is None:
+            return []
+        bugun = bugun or date.today()
+        yorumlanmis = {y.get("rez_no") for y in self.yorumlar if y.get("rez_no")}
+        return [
+            r
+            for r in self.kullanici_rezervasyonlari(kullanici)
+            if r.aktif_mi() and r.cikis <= bugun and r.no not in yorumlanmis
+        ]
+
+    def yorum_ekle(self, kullanici, rez_no, puan, metin, bugun=None):
+        """Yalnızca konaklamasını tamamlamış doğrulanmış misafir için yorum ekler."""
+        if kullanici is None:
+            raise YetkiHatasi("Yorum eklemek için önce giriş yapmalısınız.")
+
+        uygunlar = self.tamamlanmis_konaklamalar(kullanici, bugun=bugun)
+        secilen = next((r for r in uygunlar if r.no == str(rez_no).strip()), None)
+        if secilen is None:
+            raise YetkiHatasi(
+                "Yalnızca tamamlanmış (çıkış tarihi geçmiş) konaklamalarınız için yorum yazabilirsiniz."
+            )
+
+        if isinstance(puan, bool):
+            raise DogrulamaHatasi("Puan 1 ile 5 arasında bir tam sayı olmalıdır.")
+        try:
+            puan_degeri = int(puan)
+        except (ValueError, TypeError):
+            raise DogrulamaHatasi("Puan 1 ile 5 arasında bir tam sayı olmalıdır.")
+        if not (1 <= puan_degeri <= 5):
+            raise DogrulamaHatasi("Puan 1 ile 5 arasında olmalıdır.")
+
+        if metin is None or not isinstance(metin, str):
+            raise DogrulamaHatasi("Yorum metni boş bırakılamaz.")
+        temiz_metin = " ".join(metin.strip().split())
+        if len(temiz_metin) < 8:
+            raise DogrulamaHatasi("Yorumunuz en az 8 karakter olmalıdır.")
+        if len(temiz_metin) > 240:
+            raise DogrulamaHatasi("Yorumunuz en fazla 240 karakter olabilir.")
+
+        try:
+            oda = self.oda_bul(secilen.oda_no)
+            oda_tipi = oda.tip
+        except BulunamadiHatasi:
+            oda_tipi = "Çift Kişilik"
+
+        onek = config.ODA_GORSEL_ONEKLERI.get(oda_tipi, "cift")
+        ad_harf = (kullanici.ad.strip()[:1] or "M").upper()
+        soyad_harf = (kullanici.soyad.strip()[:1] or "").upper()
+        yeni_id = f"YR-{len(self.yorumlar) + 1:04d}"
+
+        yeni_yorum = {
+            "id": yeni_id,
+            "rez_no": secilen.no,
+            "yazar": kullanici.tam_ad,
+            "telefon": kullanici.telefon,
+            "bas_harfler": f"{ad_harf}{soyad_harf}",
+            "oda_tipi": oda_tipi,
+            "etiket": "Doğrulanmış Misafir",
+            "puan": puan_degeri,
+            "yorum": temiz_metin,
+            "tarih": date.today().strftime(config.DOSYA_TARIH_FORMATI),
+            "gorsel": [f"assets/odalar/{onek}_1.png", "assets/gallery/big_01.png"],
+        }
+        self.yorumlar.insert(0, yeni_yorum)
+        if hasattr(self.depo, "yorumlari_kaydet"):
+            self.depo.yorumlari_kaydet(self.yorumlar)
+        return yeni_yorum

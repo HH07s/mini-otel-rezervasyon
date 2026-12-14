@@ -2,7 +2,7 @@ import math
 import tkinter as tk
 from datetime import date, timedelta
 
-from ui.ortak import RENK, para_formatla
+from ui.ortak import RENK, oda_tipi_metni, para_formatla, t
 
 # Royal Gold & Marble Resort 3D paleti
 PALET = {
@@ -1488,8 +1488,6 @@ class HotelViewport3D(tk.Frame):
             dus.extend(self._make_cylinder(hw - 0.22, -hd + 0.22, 1.98, 2.02, 0.10, 0.10, krom, "#64748B", sides=8))
             self.rm_furniture.append((hw - 0.45, -hd + 0.45, dus))
 
-        self.rm_labels.append(((bx0 + hw) * 0.5, 0.9, (-hd + bz1) * 0.5, "BANYO", None))
-
     def _build_balcony(self, bx0, bx1, hd, wt, p, lux=False):
         """Odanın sol (pencere) tarafına ahşap zeminli, korkuluklu balkon ekler."""
         self.rm_balcony_slab = self._make_box_faces(
@@ -1531,9 +1529,6 @@ class HotelViewport3D(tk.Frame):
             arka_z = sz + yon * 0.17
             sandalye.extend(self._make_box_faces(tx - 0.24, 0.44, arka_z - 0.05, 0.48, 0.42, 0.10, p["chair"], "#1E293B", skip={"-Y"}))
             self.rm_balcony_blocks.append((tx, sz, sandalye))
-
-        # Etiket balkonun üstünde; balkon odanın arkasında kaldığında gösterilmez
-        self.rm_labels.append((tx, 1.6, tz, "BALKON", "balkon"))
 
     # ------------------------------------------------------------------
     # Olaylar ve 2D Poligon Seçimi
@@ -1906,11 +1901,6 @@ class HotelViewport3D(tk.Frame):
             draw_floor_list(self.fp_floor_polys)
             draw_face_list(self.fp_elevator_faces)
 
-            if self.fp_elevator_label_pos is not None:
-                ep = project_point(*self.fp_elevator_label_pos)
-                if ep is not None:
-                    emit_label(ep[0], ep[1], "ASANSÖR", "#F8FAFC")
-
             ordered_rooms = sorted(
                 self.fp_rooms,
                 key=lambda r: (r["cx"] - tx) * sy + (r["cz"] - tz) * cy,
@@ -1930,13 +1920,13 @@ class HotelViewport3D(tk.Frame):
                 if pt is not None:
                     oda = r["oda"]
                     if r["status"] == "musait":
-                        durum_txt = "MÜSAİT"
+                        durum_txt = t("3d_musait")
                         yazi_renk = "#065F46" if oda.tip != "Suit" else "#78350F"
                     elif r["status"] == "dolu":
-                        durum_txt = "DOLU"
+                        durum_txt = t("3d_dolu")
                         yazi_renk = "#991B1B"
                     else:
-                        durum_txt = f"MAX {oda.kapasite}K"
+                        durum_txt = t("3d_max", k=oda.kapasite)
                         yazi_renk = "#475569"
                     emit_label(pt[0], pt[1], f"{oda.no}\n{durum_txt}", yazi_renk)
 
@@ -2022,16 +2012,24 @@ class HotelViewport3D(tk.Frame):
         self.prev_labels = lbl_idx
 
         if self.mode == "exterior":
-            hud = "Grand Horizon Resort  •  Genel Görünüm"
+            hud = t("3d_genel")
         elif self.mode == "floor_plan":
-            hud = (
-                f"{self.active_floor}. Kat Planı  •  "
-                f"{self.search_giris.strftime('%d.%m.%Y')} → {self.search_cikis.strftime('%d.%m.%Y')}  •  "
-                f"{self.search_kisi} Kişi"
+            hud = t(
+                "3d_kat_plani",
+                kat=self.active_floor,
+                giris=self.search_giris.strftime("%d.%m.%Y"),
+                cikis=self.search_cikis.strftime("%d.%m.%Y"),
+                kisi=self.search_kisi,
             )
         else:
             o = self.detail_room
-            hud = f"Oda {o.no}  •  {o.tip}  •  {o.kapasite} Kişi  •  {para_formatla(o.fiyat)}/gece"
+            hud = t(
+                "3d_oda_detay",
+                no=o.no,
+                tip=oda_tipi_metni(o.tip),
+                kisi=o.kapasite,
+                fiyat=para_formatla(o.fiyat),
+            )
 
         cfg_fn(self.hud_text, text=hud)
         self.canvas.coords(self.hud_bg, 12, 12, max(280, min(self.width - 170, len(hud) * 7 + 34)), 38)
