@@ -249,7 +249,7 @@ class AdminPaneli(Sayfa):
 
     def _cikis_yap(self):
         self.app.admin_girisli = False
-        self.app.goster("musteri")
+        self.app.goster("ana")      # yönerge: yönetici çıkışta ana giriş ekranına döner
 
     def yenile(self):
         self.alt_sayfa_goster(self.aktif_sayfa)

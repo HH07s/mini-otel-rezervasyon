@@ -124,7 +124,7 @@ class AdminGiris(Sayfa):
         buton_olustur(
             ic,
             text=t("ana_sayfaya_don"),
-            command=lambda: app.goster("musteri"),
+            command=lambda: app.goster("ana"),
             stil="ikincil",
             pady=8,
             font=FONT_KUCUK_KALIN,
