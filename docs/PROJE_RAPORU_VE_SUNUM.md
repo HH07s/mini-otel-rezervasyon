@@ -92,7 +92,7 @@ Aşağıdaki tablo, proje yönergesindeki Müşteri ve Yönetici gereksinimlerin
 
 ### 4.1 Genel Program Akışı *(Selim)*
 
-Program `main.py` ile başlar. Önce `VeriDeposu` JSON dosyalarını okur (dosya yoksa ya da bozuksa program çökmez, boş listeyle başlar), ardından `Otel`, `IstatistikServisi`, `YetkiServisi` ve `HesapServisi` nesneleri **bir kez** oluşturulup bütün ekranlara aynı nesneler verilir. Böylece bir ekranda yapılan değişiklik (ör. yeni rezervasyon) diğer ekranlarda da hemen görünür. Ekranlar arası geçiş yeni pencere açmadan, `App.goster(sayfa_adi)` ile ilgili `Frame`'in öne getirilmesiyle yapılır. Yönetici paneline giriş yapılmadan gidilmek istenirse `goster` isteği otomatik olarak Yönetici Giriş ekranına yönlendirir.
+Program `main.py` ile başlar. Önce `VeriDeposu` JSON dosyalarını okur (dosya yoksa ya da bozuksa program çökmez, boş listeyle başlar), ardından `Otel`, `IstatistikServisi`, `YetkiServisi` ve `HesapServisi` nesneleri **bir kez** oluşturulup bütün ekranlara aynı nesneler verilir. Böylece bir ekranda yapılan değişiklik (ör. yeni rezervasyon) diğer ekranlarda da hemen görünür. Program açıldığında kullanıcıyı **Ana Giriş Ekranı** karşılar; buradan Müşteri Paneline veya Yönetici Girişine geçilir. Müşteri panelinden üstteki logoya tıklanarak, yönetici panelinden ise "Çıkış Yap" ile ana ekrana dönülür. Ekranlar arası geçiş yeni pencere açmadan, `App.goster(sayfa_adi)` ile ilgili `Frame`'in öne getirilmesiyle yapılır. Yönetici paneline giriş yapılmadan gidilmek istenirse `goster` isteği otomatik olarak Yönetici Giriş ekranına yönlendirir.
 
 ```mermaid
 flowchart TD
@@ -101,8 +101,11 @@ flowchart TD
     B1 -- "Hayır" --> B2["Boş liste ile devam et<br/>(program çökmez)"]
     B1 -- "Evet" --> C
     B2 --> C["Otel, IstatistikServisi, YetkiServisi,<br/>HesapServisi nesneleri bir kez oluşturulur"]
-    C --> D["App penceresi kurulur,<br/>Müşteri Paneli gösterilir"]
-    D --> E{"Kullanıcı ne yapmak istiyor?"}
+    C --> D["App penceresi kurulur,<br/>Ana Giriş Ekranı gösterilir"]
+    D --> D1{"Ana ekranda seçim"}
+    D1 -- "Müşteri Rezervasyon Portalı" --> D2["Müşteri Paneli"]
+    D1 -- "Yönetici Paneli Girişi" --> J
+    D2 --> E{"Kullanıcı ne yapmak istiyor?"}
 
     E -- "Oda ara / görüntüle" --> F["Uygun Oda Arama (Şema 4.2)"]
     E -- "Rezervasyon yap" --> G{"Müşteri hesabıyla<br/>giriş yapılmış mı?"}
@@ -119,10 +122,12 @@ flowchart TD
     L --> M["Yönetici Paneli: Özet, Oda Yönetimi,<br/>Rezervasyon Yönetimi, Müşteriler,<br/>Doluluk, Gelir ve İstatistik"]
     M --> N["Çıkış Yap: admin_girisli = False"]
     N --> D
+    E -- "Logoya tıkla<br/>(ana sayfaya dön)" --> D
 
     F --> E
     H --> E
     I --> E
+    D1 -- "Pencereyi kapat" --> Z
     E -- "Pencereyi kapat" --> Z(["Bitiş: Veriler her işlemde<br/>zaten JSON'a kaydedilmiştir"])
 ```
 

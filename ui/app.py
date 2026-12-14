@@ -60,7 +60,9 @@ class App(tk.Tk):
         self._build_nav()
         self._build_pages()
         self.musteri_oturumu_degisti()
-        self.goster("musteri")
+        # Yönerge: program açılınca kullanıcıyı ana giriş ekranı karşılar
+        # (Müşteri Paneli veya Yönetici Girişi buradan seçilir).
+        self.goster("ana")
 
     def _build_nav(self):
         nav = tk.Frame(self, height=64, bg=RENK["beyaz"], padx=28)
@@ -351,15 +353,10 @@ class App(tk.Tk):
     # Gezinme ve Müşteri Hesabı Yardımcıları
     # ------------------------------------------------------------------
     def _logo_tiklandi(self):
-        if self.aktif_sayfa_adi != "musteri":
-            self.goster("musteri")
-        musteri = self.sayfalar.get("musteri")
-        if musteri is None:
-            return
-        if hasattr(musteri, "arama_odakla"):
-            musteri.arama_odakla()
-        elif hasattr(musteri, "page_canvas"):
-            musteri.page_canvas.yview_moveto(0)
+        # Logo her sayfadan ana giriş ekranına döner (yönerge: müşteri
+        # panelinden ana sayfaya geri dönülebilmeli).
+        if self.aktif_sayfa_adi != "ana":
+            self.goster("ana")
 
     def musteri_giris_ac(self):
         self.goster("musteri_giris")
