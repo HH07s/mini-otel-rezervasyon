@@ -64,7 +64,7 @@ config.py            Sabitler (dosya yolları, oda tipleri, sınırlar)
 models/              Oda, Musteri, Rezervasyon, Kullanici
 core/                İş mantığı: Otel, IstatistikServisi, YetkiServisi, HesapServisi,
                      VeriDeposu (JSON), dogrulama, hatalar
-ui/                  Tkinter arayüzü (ana ekran, müşteri paneli, giriş ekranları, ui/admin/)
+ui/                  Tkinter arayüzü (müşteri vitrini, giriş ekranları, 3D kat planı, ui/admin/)
 chatbot/             Otel asistanı (isteğe bağlı)
 data/                odalar.json, rezervasyonlar.json, admin.json, yorumlar.json
 assets/              Oda, kapak, galeri ve giriş görselleri
@@ -80,7 +80,7 @@ Katmanlar tek yönlü bağımlıdır: `ui → core → models`. `core/` Tkinter 
 python3 -m test.test_algoritma      # Rezervasyon motoru (100 test)
 python3 -m test.test_servisler      # Servisler, doğrulama, dosya işlemleri (99 test)
 python3 -m test.test_senaryolar     # 17 uçtan uca senaryo
-python3 -m test.test_hesap          # Müşteri hesabı (39 test)
+python3 -m test.test_hesap          # Müşteri hesabı (46 test)
 python3 -m unittest test.test_giris_arkaplan   # Giriş ekranı arka planı (7 test)
 ```
 
@@ -88,7 +88,9 @@ Testler geçici klasörlerde çalışır, `data/` içindeki dosyalara dokunmaz.
 
 ## Belgeler
 
-- [Proje raporu](docs/PROJE_RAPORU_VE_SUNUM.md): gereksinimler, akış şemaları, algoritma, sınıf yapısı, dosya yapısı, arayüz, hata kontrolleri, testler
+- [Proje raporu (kaynak metin)](docs/PROJE_RAPORU_VE_SUNUM.md): gereksinimler, akış şemaları, algoritma, sınıf yapısı, dosya yapısı, arayüz, hata kontrolleri, testler
+- [Proje raporu, son sürüm (PDF)](Proje_Raporu_Final.pdf)
+- [Sunum (PowerPoint)](docs/Sunum.pptx)
 - [Hata kontrolleri ve test raporu (PDF)](docs/Hata_Kontrolleri_ve_Test_Sistemi_Raporu.pdf)
 - [Proje planı](PROJE_PLANI.md) ve [ekip kuralları](EKIP_KURALLARI.md)
 

@@ -99,7 +99,7 @@ Aşağıdaki tablo, proje yönergesindeki Müşteri ve Yönetici gereksinimlerin
 
 ### 4.1 Genel Program Akışı *(Selim)*
 
-Program `main.py` ile başlar. Önce `VeriDeposu` JSON dosyalarını okur (dosya yoksa ya da bozuksa program çökmez, boş listeyle başlar), ardından `Otel`, `IstatistikServisi`, `YetkiServisi` ve `HesapServisi` nesneleri **bir kez** oluşturulup bütün ekranlara aynı nesneler verilir. Böylece bir ekranda yapılan değişiklik (ör. yeni rezervasyon) diğer ekranlarda da hemen görünür. Program açıldığında kullanıcıyı **Ana Giriş Ekranı** karşılar; buradan Müşteri Paneline veya Yönetici Girişine geçilir. Müşteri panelinden üstteki logoya tıklanarak, yönetici panelinden ise "Çıkış Yap" ile ana ekrana dönülür. Ekranlar arası geçiş yeni pencere açmadan, `App.goster(sayfa_adi)` ile ilgili `Frame`'in öne getirilmesiyle yapılır. Yönetici paneline giriş yapılmadan gidilmek istenirse `goster` isteği otomatik olarak Yönetici Giriş ekranına yönlendirir.
+Program `main.py` ile başlar. Önce `VeriDeposu` JSON dosyalarını okur (dosya yoksa ya da bozuksa program çökmez, boş listeyle başlar), ardından `Otel`, `IstatistikServisi`, `YetkiServisi` ve `HesapServisi` nesneleri **bir kez** oluşturulup bütün ekranlara aynı nesneler verilir. Böylece bir ekranda yapılan değişiklik (ör. yeni rezervasyon) diğer ekranlarda da hemen görünür. Program açıldığında kullanıcıyı ana giriş ekranı olarak otelin **Müşteri Vitrini** (müşteri paneli) karşılar; ayrı bir seçim ekranı yoktur. Üst menüdeki "Giriş Yap / Kayıt Ol" ile müşteri hesabına, "Yönetici Girişi" ile yönetici giriş ekranına geçilir. Herhangi bir sayfadan üstteki logoya tıklanarak, yönetici panelinden ise "Çıkış Yap" ile vitrine dönülür. Ekranlar arası geçiş yeni pencere açmadan, `App.goster(sayfa_adi)` ile ilgili `Frame`'in öne getirilmesiyle yapılır. Yönetici paneline giriş yapılmadan gidilmek istenirse `goster` isteği otomatik olarak Yönetici Giriş ekranına yönlendirir.
 
 ```mermaid
 flowchart TD
@@ -108,11 +108,8 @@ flowchart TD
     B1 -- "Hayır" --> B2["Boş liste ile devam et<br/>(program çökmez)"]
     B1 -- "Evet" --> C
     B2 --> C["Otel, IstatistikServisi, YetkiServisi,<br/>HesapServisi nesneleri bir kez oluşturulur"]
-    C --> D["App penceresi kurulur,<br/>Ana Giriş Ekranı gösterilir"]
-    D --> D1{"Ana ekranda seçim"}
-    D1 -- "Müşteri Rezervasyon Portalı" --> D2["Müşteri Paneli"]
-    D1 -- "Yönetici Paneli Girişi" --> J
-    D2 --> E{"Kullanıcı ne yapmak istiyor?"}
+    C --> D["App penceresi kurulur,<br/>Müşteri Vitrini (ana giriş ekranı) gösterilir"]
+    D --> E{"Kullanıcı ne yapmak istiyor?"}
 
     E -- "Oda ara / görüntüle" --> F["Uygun Oda Arama (Şema 4.2)"]
     E -- "Rezervasyon yap" --> G{"Müşteri hesabıyla<br/>giriş yapılmış mı?"}
@@ -120,7 +117,7 @@ flowchart TD
     G1 --> G
     G -- "Evet" --> H["Rezervasyon Oluşturma (Şema 4.4)"]
     E -- "Rezervasyonlarım: sorgula / iptal" --> I["Rezervasyon İptali (Şema 4.5)"]
-    E -- "Yönetici girişi" --> J{"admin_girisli?"}
+    E -- "Üst menü: Yönetici Girişi" --> J{"admin_girisli?"}
     J -- "Hayır" --> K["Yönetici Giriş ekranı (Şema 4.6)"]
     K --> K1{"Kullanıcı adı ve<br/>şifre doğru mu?"}
     K1 -- "Hayır" --> K2["Hata mesajı gösterilir"] --> K
@@ -129,12 +126,11 @@ flowchart TD
     L --> M["Yönetici Paneli: Özet, Oda Yönetimi,<br/>Rezervasyon Yönetimi, Müşteriler,<br/>Doluluk, Gelir ve İstatistik"]
     M --> N["Çıkış Yap: admin_girisli = False"]
     N --> D
-    E -- "Logoya tıkla<br/>(ana sayfaya dön)" --> D
+    E -- "Logoya tıkla<br/>(vitrinin başına dön)" --> D
 
     F --> E
     H --> E
     I --> E
-    D1 -- "Pencereyi kapat" --> Z
     E -- "Pencereyi kapat" --> Z(["Bitiş: Veriler her işlemde<br/>zaten JSON'a kaydedilmiştir"])
 ```
 
@@ -348,7 +344,7 @@ flowchart TD
 Proje, sorumlulukların ayrılması (Separation of Concerns) prensibine göre üç katmanlı olarak tasarlanmıştır:
 - **`models/` (`Oda`, `Musteri`, `Rezervasyon`, `Kullanici`):** Veriyi temsil eden varlık sınıflarıdır. Sözlük dönüşümleri (`to_dict`, `from_dict`) ve temel nesne metotları (`aktif_mi`, `iptal_et`, `tarihte_konakliyor_mu`) burada yer alır.
 - **`core/` (`Otel`, `IstatistikServisi`, `YetkiServisi`, `HesapServisi`, `VeriDeposu`, `dogrulama`, `hatalar`):** Tüm iş mantığı, doğrulamalar, dosya okuma/yazma ve istatistik hesapları buradadır. Hiçbir `core/` modülü `tkinter` import etmez.
-- **`ui/` (`App`, `AnaEkran`, `MusteriPaneli`, `AdminGiris`, `AdminPaneli` ve alt sayfalar):** Yalnızca arayüz bileşenlerini yönetir; `Otel`, `IstatistikServisi` ve `YetkiServisi` metotlarını çağırır ve `OtelHatasi` istisnalarını yakalayarak `messagebox` ile gösterir.
+- **`ui/` (`App`, `MusteriPaneli`, `MusteriGiris`, `AdminGiris`, `AdminPaneli` ve alt sayfalar):** Yalnızca arayüz bileşenlerini yönetir; `Otel`, `IstatistikServisi` ve `YetkiServisi` metotlarını çağırır ve `OtelHatasi` istisnalarını yakalayarak `messagebox` ile gösterir.
 
 ### 5.2 Klasör ve Dosya Organizasyonu
 ```text
@@ -376,7 +372,7 @@ mini-otel-rezervasyon/
 ├── ui/
 │   ├── app.py                   # App(tk.Tk): pencere, üst menü, sayfa geçişleri
 │   ├── ortak.py                 # Renkler, fontlar, Sayfa, Tablo, EtiketButon, TakvimSecici
-│   ├── ana_ekran.py             # Ana giriş ekranı
+│   ├── ana_ekran.py             # Eski seçim ekranı (artık açılmıyor, bkz. 8.1)
 │   ├── musteri_paneli.py        # Müşteri paneli
 │   ├── musteri_giris.py         # Müşteri giriş / kayıt
 │   ├── admin_giris.py           # Yönetici girişi
@@ -405,7 +401,7 @@ Oda ◄──── Rezervasyon ────► Musteri
 YetkiServisi ──► VeriDeposu ──► data/admin.json
 HesapServisi ──► VeriDeposu ──► data/kullanicilar.json   (Kullanici ──► Musteri)
 
-App(tk.Tk) ──► Sayfa(tk.Frame) ◄── AnaEkran, MusteriPaneli, AdminGiris, AdminPaneli, ...
+App(tk.Tk) ──► Sayfa(tk.Frame) ◄── MusteriPaneli, MusteriGiris, AdminGiris, AdminPaneli, ...
 ```
 
 ### 5.4 Sınıflar, Özellikler ve Metotlar
@@ -655,19 +651,19 @@ Kullanılan başlıca Tkinter bileşenleri: `Frame`, `Label`, `Entry`, `Button` 
 Ekranlar arası akış (Şema 4.1):
 
 ```text
-Ana Giriş Ekranı ─┬─► Müşteri Paneli ──► (Rezervasyon için) Müşteri Giriş / Kayıt
-                  │        ▲  logo
-                  │        └───────── her sayfadan ana ekrana dönüş
-                  └─► Yönetici Girişi ──(doğru şifre)──► Yönetici Paneli ──(Çıkış Yap)──► Ana Giriş Ekranı
+Müşteri Vitrini (ana giriş ekranı) ─┬─► Giriş Yap / Kayıt Ol ──► Müşteri Giriş / Kayıt
+        ▲  logo (her sayfadan)          │
+        │                               └─► Yönetici Girişi ──(doğru şifre)──► Yönetici Paneli
+        └──────────────────────────────────────────────────────────────────── (Çıkış Yap)
 ```
 
 > Ekran görüntüleri gerçek kişi bilgisi içermeyen örnek verilerle alınmıştır.
 
-### 8.1 Ana Giriş Ekranı (`ui/ana_ekran.py` — `AnaEkran`)
+### 8.1 Ana Giriş Ekranı: Müşteri Vitrini ve Üst Menü (`ui/app.py`)
 
 ![Ana Giriş Ekranı](ekran_goruntuleri/01_ana_giris_ekrani.jpg)
 
-*Şekil 8.1 — Ana Giriş Ekranı.* Program açıldığında kullanıcıyı bu ekran karşılar. "Müşteri Rezervasyon Portalı" butonu Müşteri Paneline, "Yönetici Paneli Girişi" butonu Yönetici Giriş ekranına götürür. Müşteri ve yönetici yolları burada ayrılır; müşteri panelinden yönetici paneline şifresiz geçilemez.
+*Şekil 8.1 — Ana giriş ekranı.* Program açıldığında kullanıcıyı otelin müşteri vitrini karşılar (`ui/app.py` içindeki `ANA_SAYFA = "musteri"`). Kullanıcı vakit kaybetmeden oda arayabilsin diye ayrı bir seçim ekranı kullanılmaz; müşteri ve yönetici yolları üst menüde ayrılır. "Giriş Yap" ve "Kayıt Ol" müşteri hesabı ekranına, "Yönetici Girişi" yönetici giriş ekranına götürür. Logoya tıklamak her sayfadan vitrinin başına döndürür; yönetici "Çıkış Yap" dediğinde de bu ekrana dönülür. Müşteri tarafından yönetici paneline şifresiz geçilemez. (Projenin ilk sürümündeki iki düğmeli seçim ekranı `ui/ana_ekran.py` dosyasında durmaktadır ancak artık açılmamaktadır.)
 
 ### 8.2 Müşteri Paneli (`ui/musteri_paneli.py` — `MusteriPaneli`)
 
@@ -815,7 +811,7 @@ Ayrıca dosya katmanında `FileNotFoundError` ve `JSONDecodeError` yakalanır (B
 | `python3 -m test.test_algoritma` | Tarih çakışması (6 senaryo), gece/ücret hesabı, `oda_musait_mi`, `uygun_odalari_bul`, `_yeni_rez_no`, `rezervasyon_olustur/onizle/iptal/guncelle/ara`, `musterileri_getir`, Türkçe `İ/I` ve kenar durumlar | **100 / 100 test geçti** |
 | `python3 -m test.test_servisler` | `YetkiServisi` (SHA-256, 3 deneme 30 sn kilit, kilitliyken doğru şifre reddi, süre sonu sıfırlama, `admin.json` eksik/bozuk), `IstatistikServisi` (20 odada 15 dolu = %75.0, 0 odada `ZeroDivisionError` koruması, iptaller hariç gelir, silinmiş oda koruması), `dogrulama`, `VeriDeposu` entegrasyonu | **99 / 99 test geçti** |
 | `python3 -m test.test_senaryolar` | `PROJE_PLANI.md` Bölüm 10'daki 17 uçtan uca senaryonun gerçek çekirdek ve dosya katmanı üzerinden doğrulanması | **17 / 17 senaryo geçti** |
-| `python3 -m test.test_hesap` | Müşteri hesabı: kayıt, giriş, tuzlu şifre, telefon biçimi, hesap başına rezervasyon sınırı, başkasının rezervasyonunu iptal edememe | **39 / 39 test geçti** |
+| `python3 -m test.test_hesap` | Müşteri hesabı: kayıt, giriş, tuzlu şifre, telefon biçimi, hesap başına rezervasyon sınırı, başkasının rezervasyonunu iptal edememe | **46 / 46 test geçti** |
 | `python3 -m unittest test.test_giris_arkaplan` | Giriş ekranlarının iki fazlı arka plan animasyonu, görsellerin bulunması, eksik görselde ve Pillow kurulu değilken çökmeden çalışma (Tkinter) | **7 / 7 test geçti** |
 
 **Toplam Doğrulanan Otomatik Test:** **262 / 262 geçti (`100 + 99 + 17 + 39 + 7`, `0` hata, `0` atlanan test)**. *(Çekirdek testleri arayüzden bağımsız çalışır; aynı senaryoların arayüzdeki karşılıkları Bölüm 8 ve 9'daki ekran görüntülerinde gösterilmiştir.)*
@@ -887,7 +883,7 @@ Aşağıdaki tablo yönergede ve `PROJE_PLANI.md` Bölüm 10'da yer alan 17 krit
 |---|---|---|---|
 | **1** | **Kapak & Proje Amacı** | Mini Otel Rezervasyon Sistemi; ekip üyeleri (Selim, Barış, Erdem); çözülen problem (manuel takip ve çift rezervasyon hatalarını önleme). | Ortak |
 | **2** | **Kullanılan Teknolojiler** | Python 3 standart kütüphane gücü (`tkinter/ttk`, `json`, `datetime`, `hashlib`, `time`, `math`, `os`). Harici kurulum gerektirmeden her bilgisayarda `python main.py` ile çalışabilme; `config.py` mutlak yol (`__file__`). | Barış |
-| **3** | **Katmanlı Mimari & Altın Kural** | `PROJE_PLANI.md` Bölüm 1 diyagramı (`ui → core → models`). **Altın Kural** vurgusu ve bu sayede arayüz olmadan **213 konsol testinin** (`97 + 99 + 17`) çalıştırılabilmesi. | Erdem / Barış |
+| **3** | **Katmanlı Mimari & Altın Kural** | `PROJE_PLANI.md` Bölüm 1 diyagramı (`ui → core → models`). **Altın Kural** vurgusu ve bu sayede arayüz olmadan **262 konsol testinin** (`100 + 99 + 17 + 46`) çalıştırılabilmesi. | Erdem / Barış |
 | **4** | **Çekirdek Algoritmalar** | 1) `[giris, cikis)` yarı açık aralık çakışma formülü (`g1 < c2 and g2 < c1`) — Selim.<br>2) `OtelHatasi` istisna hiyerarşisi ve JSON hata toleransı — Barış.<br>3) SHA-256 + 30 sn kilit (`YetkiServisi`) ve sıfıra bölme korumalı dinamik doluluk/gelir (`IstatistikServisi`) — Erdem. | Selim, Barış, Erdem |
 | **5** | **Müşteri Paneli Ekranları** | Odalar listesi (tip filtresi), Oda Ara & Rezervasyon (önizleme + `RZ-XXXX` üretimi), Sorgula & İptal sekmeleri ekran görüntüleri. | Selim / Ortak |
 | **6** | **Yönetici Paneli Ekranları** | Özet kartları, Oda CRUD (aktif rez. silme engeli), Rezervasyon Güncelleme (`haric_rez_no`), Müşteri Listesi, Doluluk çubuğu (`Progressbar`) ve Gelir/İstatistik sayfası. | Erdem |
@@ -900,8 +896,8 @@ Aşağıdaki tablo yönergede ve `PROJE_PLANI.md` Bölüm 10'da yer alan 17 krit
 ```text
 ┌─────────────────────────────────────────────────────────────┐
 │                     UI KATMANI (tkinter)                     │
-│  App ─► AnaEkran ─► MusteriPaneli                             │
-│                 └─► AdminGiris ─► AdminPaneli (6 sayfa)        │
+│  App ─► MusteriPaneli (açılış) ─► MusteriGiris               │
+│                               └─► AdminGiris ─► AdminPaneli    │
 │  Görev: kullanıcıdan veri al, servisi çağır, sonucu göster,  │
 │         hatayı messagebox ile göster. HİÇ hesap yapmaz.       │
 └───────────────────────────┬─────────────────────────────────┘
@@ -926,7 +922,7 @@ Aşağıdaki tablo yönergede ve `PROJE_PLANI.md` Bölüm 10'da yer alan 17 krit
 ### Sunumun "Altın Kural"ı *(Mutlaka Sesli Söyleyin)*
 > 1. **UI dosyaları asla `json` açmaz, asla tarih çakışması veya ücret hesaplamaz.**
 > 2. **Core dosyaları asla `tkinter` / `messagebox` import etmez.** Hata olduğunda `core/hatalar.py` içindeki özel bir **`OtelHatasi` fırlatır**, UI bunu tek bir `except OtelHatasi` ile yakalayıp kullanıcıya gösterir.
-> 3. **Sonuç:** Tüm iş mantığı arayüzden bağımsız olarak konsoldan test edilebilir (`213/213` otomatik test geçti: `97` algoritma + `99` servis + `17` senaryo).
+> 3. **Sonuç:** Tüm iş mantığı arayüzden bağımsız olarak konsoldan test edilebilir (`262/262` otomatik test geçti: `100` algoritma + `99` servis + `17` senaryo + `46` müşteri hesabı).
 
 ---
 
