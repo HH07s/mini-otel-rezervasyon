@@ -162,7 +162,7 @@ class MusteriGiris(Sayfa):
         self.kayit_soyad = self._alan(sag, t("soyad"), width=14)
         self.kayit_tel = self._alan(kart, t("telefon"))
         self.kayit_sifre = self._alan(kart, t("admin_sifre"), gizli=True)
-        self.kayit_sifre2 = self._alan(kart, t("admin_sifre"), gizli=True)
+        self.kayit_sifre2 = self._alan(kart, t("sifre_tekrar"), gizli=True)
         self.kayit_sifre2.bind("<Return>", lambda _e: self.kayit_ol())
 
         self.kayit_durum = tk.Label(
