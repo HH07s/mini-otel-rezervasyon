@@ -16,23 +16,28 @@ from ui.ortak import (
     buton_olustur,
     girdi_olustur,
     kart_cerceve,
+    t,
 )
+
+_BLUEPRINT_ZEMIN = "#141D1A"
 
 
 class AdminGiris(Sayfa):
     """Yönetici kimlik doğrulama ekranı (YetkiServisi üzerinden SHA-256 + 30 sn kilit)."""
 
     def __init__(self, ebeveyn, app):
-        super().__init__(ebeveyn, app, bg=RENK["koyu_bg"])
+        super().__init__(ebeveyn, app, bg=_BLUEPRINT_ZEMIN)
 
         self._arkaplan = GirisArkaPlan(
             self,
             eskiz_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "admin_eskiz.png"),
             renkli_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "admin_blueprint.png"),
-            zemin_rengi=RENK["koyu_bg"],
+            zemin_rengi=_BLUEPRINT_ZEMIN,
             vurgu_rengi=RENK["bronz_acik"],
         )
+        self.arkaplan = self._arkaplan
         self._arkaplan.place(x=0, y=0, relwidth=1.0, relheight=1.0)
+        tk.Misc.lower(self._arkaplan)
 
         kart = kart_cerceve(self, bg=RENK["beyaz"], padx=0, pady=0)
         kart.configure(highlightbackground=RENK["bronz"], highlightthickness=1)
@@ -46,7 +51,7 @@ class AdminGiris(Sayfa):
 
         tk.Label(
             ic,
-            text="✦  GRAND HORIZON YÖNETİM",
+            text=t("admin_yonetim"),
             bg=RENK["beyaz"],
             fg=RENK["bronz"],
             font=FONT_ETIKET,
@@ -54,7 +59,7 @@ class AdminGiris(Sayfa):
 
         tk.Label(
             ic,
-            text="Yönetici Girişi",
+            text=t("admin_giris"),
             bg=RENK["beyaz"],
             fg=RENK["metin"],
             font=FONT_SAYFA_BASLIK,
@@ -62,7 +67,7 @@ class AdminGiris(Sayfa):
 
         tk.Label(
             ic,
-            text="Yönetim paneline erişmek için yetkili bilgilerinizi girin.",
+            text=t("admin_alt"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_KUCUK,
@@ -73,7 +78,7 @@ class AdminGiris(Sayfa):
 
         tk.Label(
             form,
-            text="Kullanıcı Adı",
+            text=t("admin_kullanici"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_ETIKET,
@@ -84,7 +89,7 @@ class AdminGiris(Sayfa):
 
         tk.Label(
             form,
-            text="Şifre",
+            text=t("admin_sifre"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_ETIKET,
@@ -109,7 +114,7 @@ class AdminGiris(Sayfa):
 
         buton_olustur(
             ic,
-            text="Giriş Yap",
+            text=t("giris_yap"),
             command=self.giris_yap,
             stil="birincil",
             pady=10,
@@ -118,7 +123,7 @@ class AdminGiris(Sayfa):
 
         buton_olustur(
             ic,
-            text="← Ana Sayfaya Dön",
+            text=t("ana_sayfaya_don"),
             command=lambda: app.goster("musteri"),
             stil="ikincil",
             pady=8,

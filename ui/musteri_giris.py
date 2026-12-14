@@ -17,10 +17,10 @@ from ui.ortak import (
     buton_olustur,
     girdi_olustur,
     kart_cerceve,
+    t,
 )
 
-KART_BG = RENK["beyaz"]
-ETIKET_RENK = RENK["ikincil"]
+_MUSTERI_KAGIT_ZEMIN = "#F7F7F5"
 
 
 class MusteriGiris(Sayfa):
@@ -31,16 +31,18 @@ class MusteriGiris(Sayfa):
     """
 
     def __init__(self, ebeveyn, app):
-        super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
+        super().__init__(ebeveyn, app, bg=_MUSTERI_KAGIT_ZEMIN)
 
         self._arkaplan = GirisArkaPlan(
             self,
             eskiz_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "musteri_eskiz.png"),
             renkli_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "musteri_renkli.png"),
-            zemin_rengi=RENK["acik_bg"],
+            zemin_rengi=_MUSTERI_KAGIT_ZEMIN,
             vurgu_rengi=RENK["bronz"],
         )
+        self.arkaplan = self._arkaplan
         self._arkaplan.place(x=0, y=0, relwidth=1.0, relheight=1.0)
+        tk.Misc.lower(self._arkaplan)
 
         dis = kart_cerceve(self, bg=RENK["beyaz"], padx=0, pady=0)
         dis.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
@@ -53,7 +55,7 @@ class MusteriGiris(Sayfa):
 
         tk.Label(
             ic,
-            text="✦  MİSAFİR PORTALI",
+            text=t("musteri_portal"),
             bg=RENK["beyaz"],
             fg=RENK["bronz"],
             font=FONT_ETIKET,
@@ -61,7 +63,7 @@ class MusteriGiris(Sayfa):
 
         tk.Label(
             ic,
-            text="Müşteri Hesabı",
+            text=t("musteri_hesabi"),
             bg=RENK["beyaz"],
             fg=RENK["metin"],
             font=FONT_SAYFA_BASLIK,
@@ -69,7 +71,7 @@ class MusteriGiris(Sayfa):
 
         tk.Label(
             ic,
-            text="Rezervasyon yapmak ve rezervasyonlarınızı yönetmek için giriş yapın veya yeni hesap oluşturun.",
+            text=t("musteri_hesap_alt"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_NORMAL,
@@ -83,7 +85,7 @@ class MusteriGiris(Sayfa):
 
         buton_olustur(
             ic,
-            text="← Ana Sayfaya Dön",
+            text=t("ana_sayfaya_don"),
             command=lambda: app.goster("musteri"),
             stil="hayalet",
             bg=RENK["beyaz"],
@@ -98,10 +100,10 @@ class MusteriGiris(Sayfa):
     # Form kurulumu
     # ------------------------------------------------------------------
     def _kart(self, ebeveyn, baslik, aciklama):
-        kart = kart_cerceve(ebeveyn, bg=KART_BG, padx=24, pady=18)
+        kart = kart_cerceve(ebeveyn, bg=RENK["beyaz"], padx=24, pady=18)
         kart.pack(side=tk.LEFT, fill=tk.Y, padx=8)
-        tk.Label(kart, text=baslik, bg=KART_BG, fg=RENK["metin"], font=FONT_BASLIK).pack(anchor="w")
-        tk.Label(kart, text=aciklama, bg=KART_BG, fg=ETIKET_RENK, font=FONT_KUCUK).pack(
+        tk.Label(kart, text=baslik, bg=RENK["beyaz"], fg=RENK["metin"], font=FONT_BASLIK).pack(anchor="w")
+        tk.Label(kart, text=aciklama, bg=RENK["beyaz"], fg=RENK["ikincil"], font=FONT_KUCUK).pack(
             anchor="w", pady=(2, 12)
         )
         return kart
@@ -110,8 +112,8 @@ class MusteriGiris(Sayfa):
         tk.Label(
             kart,
             text=etiket,
-            bg=KART_BG,
-            fg=ETIKET_RENK,
+            bg=RENK["beyaz"],
+            fg=RENK["ikincil"],
             font=FONT_ETIKET,
             anchor="w",
         ).pack(fill=tk.X)
@@ -120,16 +122,16 @@ class MusteriGiris(Sayfa):
         return entry
 
     def _giris_kartini_kur(self, ebeveyn):
-        kart = self._kart(ebeveyn, "Giriş Yap", "Hesabınız varsa telefon ve şifrenizle girin.")
-        self.giris_tel = self._alan(kart, "Telefon (05xx...)")
-        self.giris_sifre = self._alan(kart, "Şifre", gizli=True)
+        kart = self._kart(ebeveyn, t("giris_yap"), t("hesap_giris_uyari"))
+        self.giris_tel = self._alan(kart, t("telefon"))
+        self.giris_sifre = self._alan(kart, t("admin_sifre"), gizli=True)
         self.giris_sifre.bind("<Return>", lambda _e: self.giris_yap())
         self.giris_tel.bind("<Return>", lambda _e: self.giris_sifre.focus_set())
 
         self.giris_durum = tk.Label(
             kart,
             text="",
-            bg=KART_BG,
+            bg=RENK["beyaz"],
             fg=RENK["dolu"],
             font=FONT_KUCUK,
             wraplength=260,
@@ -139,7 +141,7 @@ class MusteriGiris(Sayfa):
 
         buton_olustur(
             kart,
-            text="Giriş Yap",
+            text=t("giris_yap"),
             command=self.giris_yap,
             stil="birincil",
             pady=10,
@@ -148,25 +150,25 @@ class MusteriGiris(Sayfa):
         return kart
 
     def _kayit_kartini_kur(self, ebeveyn):
-        kart = self._kart(ebeveyn, "Kayıt Ol", "Yeni misafirseniz hesabınızı oluşturun.")
-        satir = tk.Frame(kart, bg=KART_BG)
+        kart = self._kart(ebeveyn, t("kayit_ol"), t("musteri_hesap_alt"))
+        satir = tk.Frame(kart, bg=RENK["beyaz"])
         satir.pack(fill=tk.X)
-        sol = tk.Frame(satir, bg=KART_BG)
+        sol = tk.Frame(satir, bg=RENK["beyaz"])
         sol.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 6))
-        sag = tk.Frame(satir, bg=KART_BG)
+        sag = tk.Frame(satir, bg=RENK["beyaz"])
         sag.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(6, 0))
 
-        self.kayit_ad = self._alan(sol, "Ad", width=14)
-        self.kayit_soyad = self._alan(sag, "Soyad", width=14)
-        self.kayit_tel = self._alan(kart, "Telefon (05xx...)")
-        self.kayit_sifre = self._alan(kart, "Şifre (en az 6 karakter)", gizli=True)
-        self.kayit_sifre2 = self._alan(kart, "Şifre (tekrar)", gizli=True)
+        self.kayit_ad = self._alan(sol, t("ad"), width=14)
+        self.kayit_soyad = self._alan(sag, t("soyad"), width=14)
+        self.kayit_tel = self._alan(kart, t("telefon"))
+        self.kayit_sifre = self._alan(kart, t("admin_sifre"), gizli=True)
+        self.kayit_sifre2 = self._alan(kart, t("admin_sifre"), gizli=True)
         self.kayit_sifre2.bind("<Return>", lambda _e: self.kayit_ol())
 
         self.kayit_durum = tk.Label(
             kart,
             text="",
-            bg=KART_BG,
+            bg=RENK["beyaz"],
             fg=RENK["dolu"],
             font=FONT_KUCUK,
             wraplength=260,
@@ -176,7 +178,7 @@ class MusteriGiris(Sayfa):
 
         buton_olustur(
             kart,
-            text="Hesap Oluştur",
+            text=t("hesap_olustur"),
             command=self.kayit_ol,
             stil="koyu",
             pady=10,

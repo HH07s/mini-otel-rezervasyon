@@ -61,7 +61,7 @@ class ChatbotPanel(tk.Frame):
             ust,
             text="✦ Otel Asistanı",
             bg=RENK["marka"],
-            fg="#FFFFFF",
+            fg=RENK["marka_fg"],
             font=FONT_ALT_BASLIK,
         ).pack(side=tk.LEFT)
 
@@ -70,9 +70,9 @@ class ChatbotPanel(tk.Frame):
             text="✕",
             command=self._kapat,
             bg=RENK["marka"],
-            fg="#E5E7EB",
+            fg=RENK["marka_fg_ikincil"],
             activebackground=RENK["marka_hover"],
-            activeforeground="#FFFFFF",
+            activeforeground=RENK["marka_fg"],
             relief=tk.FLAT,
             bd=0,
             padx=8,
@@ -85,8 +85,8 @@ class ChatbotPanel(tk.Frame):
             btn_kapat,
             RENK["marka"],
             RENK["marka_hover"],
-            normal_fg="#E5E7EB",
-            hover_fg="#FFFFFF",
+            normal_fg=RENK["marka_fg_ikincil"],
+            hover_fg=RENK["marka_fg"],
         )
 
         self.btn_form = tk.Button(
@@ -282,7 +282,7 @@ class ChatbotPanel(tk.Frame):
     def _mesaj_ekle(self, gonderen, metin, kullanici_mi=False):
         kutu_bg = RENK["marka_acik"] if kullanici_mi else RENK["beyaz"]
         baslik_renk = RENK["marka"] if kullanici_mi else RENK["bronz_hover"]
-        kenar = "#A7F3D0" if kullanici_mi else RENK["kenarlik"]
+        kenar = RENK["marka_kenar"] if kullanici_mi else RENK["kenarlik"]
 
         kart = tk.Frame(
             self.mesajlar_frame,

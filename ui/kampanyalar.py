@@ -11,8 +11,10 @@ from ui.ortak import (
     FONT_SAYFA_BASLIK,
     RENK,
     Sayfa,
+    aktif_dil,
     buton_olustur,
     mousewheel_birimi,
+    t,
 )
 
 KAMPANYALAR = [
@@ -60,6 +62,51 @@ KAMPANYALAR = [
     ),
 ]
 
+KAMPANYALAR_EN = [
+    (
+        "Early Booking Offer (30% Off)",
+        "30% Off",
+        "marka",
+        "Enjoy 30% seasonal savings across all room categories on early summer reservations.",
+        ["assets/gallery/big_01.png", "assets/gallery/small_01.png"],
+    ),
+    (
+        "Honeymoon Suite Package",
+        "Honeymoon",
+        "bronz",
+        "Sea-view suites with bespoke welcome treats, couples' spa discount and late check-out until 14:00.",
+        ["assets/gallery/big_03.png", "assets/gallery/small_03.png"],
+    ),
+    (
+        "Stay 3 Nights, Pay 2",
+        "Weekday Deal",
+        "marka",
+        "Extend your getaway during selected weekdays by paying only 2 nights for a 3-night stay.",
+        ["assets/gallery/big_06.png", "assets/gallery/small_06.png"],
+    ),
+    (
+        "Family Retreat Privilege",
+        "Family Special",
+        "bronz",
+        "Complimentary stay privileges for children in spacious family rooms and daily family activities.",
+        ["assets/odalar/aile_1.png", "assets/gallery/small_04.png"],
+    ),
+    (
+        "Spa & Wellness Weekend",
+        "Limited Time",
+        "marka",
+        "Weekend stays including signature aromatherapy massage, Turkish hammam and thermal spa access.",
+        ["assets/gallery/big_07.png", "assets/gallery/small_07.png"],
+    ),
+    (
+        "Extended Stay Savings (20% Off)",
+        "20% Off",
+        "bronz",
+        "Receive 20% off your total accommodation plus private welcome amenities for stays of 5+ nights.",
+        ["assets/gallery/big_08.png", "assets/gallery/small_08.png"],
+    ),
+]
+
 
 class KampanyalarSayfasi(Sayfa):
     """Butik otel kampanyaları ve özel konaklama paketleri vitrini."""
@@ -93,7 +140,7 @@ class KampanyalarSayfasi(Sayfa):
 
         tk.Label(
             baslik_kutu,
-            text="✦  GRAND HORIZON AYRICALIKLARI",
+            text=t("kampanyalar_ust"),
             bg=RENK["acik_bg"],
             fg=RENK["bronz"],
             font=FONT_ETIKET,
@@ -101,7 +148,7 @@ class KampanyalarSayfasi(Sayfa):
 
         tk.Label(
             baslik_kutu,
-            text="Kampanyalar & Özel Fırsatlar",
+            text=t("kampanyalar_baslik"),
             bg=RENK["acik_bg"],
             fg=RENK["metin"],
             font=FONT_SAYFA_BASLIK,
@@ -109,7 +156,7 @@ class KampanyalarSayfasi(Sayfa):
 
         tk.Label(
             baslik_kutu,
-            text="Grand Horizon Resort & Spa konaklamalarınıza özel avantajlı paketleri keşfedin.",
+            text=t("kampanyalar_alt"),
             bg=RENK["acik_bg"],
             fg=RENK["ikincil"],
             font=FONT_NORMAL,
@@ -119,7 +166,8 @@ class KampanyalarSayfasi(Sayfa):
         self.grid_kutu = tk.Frame(self.icerik, bg=RENK["acik_bg"], padx=48)
         self.grid_kutu.pack(fill=tk.X, pady=(4, 24))
 
-        for baslik, rozet, tema, aciklama, yollar in KAMPANYALAR:
+        liste = KAMPANYALAR_EN if aktif_dil() == "en" else KAMPANYALAR
+        for baslik, rozet, tema, aciklama, yollar in liste:
             kart = self._kart_olustur(self.grid_kutu, baslik, rozet, tema, aciklama, yollar)
             self._kartlar.append(kart)
 
@@ -249,7 +297,7 @@ class KampanyalarSayfasi(Sayfa):
 
         buton_olustur(
             alt,
-            text="Fırsatı İncele / Oda Ara",
+            text=t("kampanya_incele"),
             command=self._oda_aramaya_git,
             stil="birincil",
             pady=8,

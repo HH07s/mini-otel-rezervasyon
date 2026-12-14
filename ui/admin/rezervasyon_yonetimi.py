@@ -431,6 +431,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
             disabledbackground=RENK["yuzey"],
             disabledforeground=RENK["ikincil"],
             buttonbackground=RENK["yuzey"],
+            insertbackground=RENK["marka"],
             font=FONT_NORMAL,
             command=self._canli_onizleme_guncelle,
         )

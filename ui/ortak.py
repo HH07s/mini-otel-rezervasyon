@@ -1,13 +1,26 @@
+import calendar
 import os
 import sys
 import tkinter as tk
+from datetime import date
 from tkinter import font as tkfont
 from tkinter import ttk
 
 import config
+from ui.ceviriler import (
+    USD_KURU,
+    aktif_dil,
+    ay_adlari,
+    dil_uygula,
+    durum_metni,
+    gun_kisa_adlari,
+    oda_tipi_metni,
+    t,
+    tarih_uzun_formatla,
+)
 
 # Minimalist Lüks Butik Otel Tasarım Sistemi (Sıcak Taş + Derin Zümrüt + Sıcak Bronz)
-RENK = {
+ACIK_TEMA = {
     # Ana zemin ve yüzeyler
     "beyaz": "#FFFFFF",
     "acik_bg": "#F7F7F5",       # Sıcak taş / kırık beyaz sayfa zemini
@@ -21,15 +34,28 @@ RENK = {
     "ikincil": "#6B7280",       # Yumuşak gri açıklama / etiket metni
     "silik": "#9CA3AF",         # İnce alt bilgi metni
 
-    # Marka vurgu renkleri (Derin Zümrüt + Sınırlı Sıcak Bronz)
+    # Marka vurgu renkleri (Gündüz: Derin Zümrüt birincil + Logo Sarısı/Bronz vurgu)
     "marka": "#1B4332",         # Ana vurgu rengi (birincil butonlar, aktif sekmeler)
     "marka_hover": "#143326",   # Ana vurgu hover
+    "marka_fg": "#FFFFFF",      # Birincil vurgu üzerindeki metin rengi
+    "marka_fg_ikincil": "#E5E7EB",
+    "marka_disabled_fg": "#D1D5DB",
     "marka_acik": "#ECFDF5",    # Çok açık zümrüt (aktif menü/rozet arka planı)
+    "marka_kenar": "#A7F3D0",   # Kullanıcı sohbet balonu kenarlığı
     "marka_yumusak": "#2D6A4F", # İkincil zümrüt (grafik / ikincil vurgu)
-    "bronz": "#B08D57",         # Sıcak kum / bronz (sınırlı lüks vurgular)
+    "bronz": "#B08D57",         # Logo sarısı / sıcak bronz (sınırlı lüks vurgular)
     "bronz_hover": "#967646",
     "bronz_acik": "#C9A978",
     "bronz_bg": "#F8F4EC",
+
+    # İkincil ve bronz buton renkleri (Gündüz: sade beyaz / sıcak bronz)
+    "ikincil_btn_bg": "#FFFFFF",
+    "ikincil_btn_hover": "#F3F4F2",
+    "ikincil_btn_fg": "#18181B",
+    "ikincil_btn_border": "#D1D5DB",
+    "bronz_btn_bg": "#B08D57",
+    "bronz_btn_hover": "#967646",
+    "bronz_btn_fg": "#FFFFFF",
 
     # Koyu yüzeyler (footer, 3D konteyner, koyu başlık barları)
     "koyu_bg": "#141D1A",
@@ -42,6 +68,9 @@ RENK = {
     "dolu": "#B91C1C",
     "dolu_hover": "#991B1B",
     "dolu_bg": "#FEE2E2",
+    "dolu_acik_hover": "#FECACA",
+    "tehlike_bg": "#B91C1C",
+    "tehlike_hover": "#991B1B",
     "uyari": "#B45309",
     "uyari_bg": "#FEF3C7",
     "yetersiz": "#6B7280",
@@ -53,7 +82,99 @@ RENK = {
     "altin_yazi": "#F5EBD6",
     "mavi": "#2D6A4F",
     "mor": "#4A5D54",
+    "tablo_cift": "#FAFAF8",
+    "desen_cizgi": "#EBEBE5",
+    "desen_nokta": "#DFDBD0",
+    "mekanizma_vurgu": "#D5CBB8",
 }
+
+# Gece Modu Paleti:
+# Karanlıkta yüksek okunabilirlik için birincil (ilgi çeken) butonlar logo sarısına (#D4B06A),
+# ikincil renk ve ikincil butonlar/rozetler kapalı yeşile (#1B4332 / #2D6A4F) çevrilir.
+KOYU_TEMA = {
+    # Ana zemin ve yüzeyler
+    "beyaz": "#161F1C",         # Kart, üst bar, yan menü ve form zemini
+    "acik_bg": "#0E1412",       # Ana sayfa karanlık zemini
+    "yuzey": "#1E2B26",         # İkincil koyu yüzey, tablo başlığı, readonly alan
+    "yuzey_hover": "#283932",   # Hayalet buton / satır hover
+    "kenarlik": "#2A3B34",      # Kart ve ayırıcı çizgisi
+    "kenarlik_koyu": "#3D544B", # Form girdisi çerçevesi
+
+    # Metin hiyerarşisi
+    "metin": "#F3F4F2",         # Yüksek kontrastlı açık ana metin
+    "ikincil": "#A7B6AF",       # Okunaklı açık gri-yeşil açıklama metni
+    "silik": "#7A8C84",         # Alt bilgi metni
+
+    # Marka vurgu renkleri (Gece: Logo sarısı birincil + Kapalı yeşil ikincil)
+    "marka": "#D4B06A",         # Logo sarısı (birincil CTA butonları, aktif sekmeler)
+    "marka_hover": "#E2C382",   # Parlak logo sarısı hover
+    "marka_fg": "#141D1A",      # Sarı buton üzerinde yüksek kontrastlı koyu metin
+    "marka_fg_ikincil": "#2A3631",
+    "marka_disabled_fg": "#6D5E3F",
+    "marka_acik": "#1B4332",    # Kapalı yeşil (aktif menü/rozet/seçili satır arka planı)
+    "marka_kenar": "#2D6A4F",   # Kapalı yeşil kenarlık
+    "marka_yumusak": "#2D6A4F", # İkincil kapalı yeşil vurgu
+    "bronz": "#D4B06A",         # Logo yıldızı, yıldız puanları ve lüks etiketler
+    "bronz_hover": "#E2C382",   # Kapalı yeşil rozet üstü okunaklı açık sarı
+    "bronz_acik": "#E2C382",
+    "bronz_bg": "#1B4332",      # Kapalı yeşil ikincil rozet / toplam satırı zemini
+
+    # İkincil ve bronz buton renkleri (Gece: kapalı yeşil + parlak açık metin)
+    "ikincil_btn_bg": "#1B4332",
+    "ikincil_btn_hover": "#2D6A4F",
+    "ikincil_btn_fg": "#F3F4F2",
+    "ikincil_btn_border": "#2D6A4F",
+    "bronz_btn_bg": "#1B4332",
+    "bronz_btn_hover": "#2D6A4F",
+    "bronz_btn_fg": "#F3F4F2",
+
+    # Koyu yüzeyler (footer, 3D konteyner, koyu başlık barları)
+    "koyu_bg": "#090E0C",
+    "panel_bg": "#14201B",
+    "kart_koyu": "#22362E",
+
+    # Durum renkleri (koyu zeminlerde yüksek okunabilirlik)
+    "musait": "#4ADE80",
+    "musait_bg": "#143324",
+    "dolu": "#F87171",
+    "dolu_hover": "#DC2626",
+    "dolu_bg": "#3B1919",
+    "dolu_acik_hover": "#4D2020",
+    "tehlike_bg": "#B91C1C",
+    "tehlike_hover": "#991B1B",
+    "uyari": "#FBBF24",
+    "uyari_bg": "#362811",
+    "yetersiz": "#9CA3AF",
+    "yetersiz_bg": "#232C28",
+
+    # Geriye dönük uyumluluk anahtarları (ui/sahne3d.py vb.)
+    "altin": "#D4B06A",
+    "altin_parlak": "#E2C382",
+    "altin_yazi": "#F5EBD6",
+    "mavi": "#2D6A4F",
+    "mor": "#4A5D54",
+    "tablo_cift": "#1C2723",
+    "desen_cizgi": "#151F1B",
+    "desen_nokta": "#1F2E27",
+    "mekanizma_vurgu": "#2B4036",
+}
+
+RENK = dict(ACIK_TEMA)
+_GECE_MODU = False
+
+
+def gece_modu_mu():
+    """Uygulamanın şu an gece modunda olup olmadığını döndürür."""
+    return _GECE_MODU
+
+
+def tema_uygula(gece_mi):
+    """Aktif temayı günceller ve RENK sözlüğünü yerinde (in-place) değiştirir."""
+    global _GECE_MODU
+    _GECE_MODU = bool(gece_mi)
+    RENK.clear()
+    RENK.update(KOYU_TEMA if _GECE_MODU else ACIK_TEMA)
+    return _GECE_MODU
 
 if sys.platform.startswith("win"):
     FONT_AILE = "Segoe UI"
@@ -129,12 +250,29 @@ def stil_ayarla(root):
     stil.configure(
         "TCombobox",
         fieldbackground=RENK["beyaz"],
-        background=RENK["beyaz"],
+        background=RENK["yuzey"],
         foreground=RENK["metin"],
+        arrowcolor=RENK["metin"],
         bordercolor=RENK["kenarlik_koyu"],
+        lightcolor=RENK["beyaz"],
+        darkcolor=RENK["kenarlik_koyu"],
         font=(aktif_aile, 9),
         padding=5,
     )
+    stil.map(
+        "TCombobox",
+        fieldbackground=[("readonly", RENK["beyaz"]), ("disabled", RENK["yuzey"])],
+        foreground=[("readonly", RENK["metin"]), ("disabled", RENK["silik"])],
+        selectbackground=[("readonly", RENK["beyaz"])],
+        selectforeground=[("readonly", RENK["metin"])],
+    )
+    try:
+        root.option_add("*TCombobox*Listbox.background", RENK["beyaz"])
+        root.option_add("*TCombobox*Listbox.foreground", RENK["metin"])
+        root.option_add("*TCombobox*Listbox.selectBackground", RENK["marka_acik"])
+        root.option_add("*TCombobox*Listbox.selectForeground", RENK["marka"])
+    except tk.TclError:
+        pass
     stil.configure(
         "Otel.Horizontal.TProgressbar",
         troughcolor=RENK["kenarlik"],
@@ -146,6 +284,7 @@ def stil_ayarla(root):
         "Vertical.TScrollbar",
         troughcolor=RENK["acik_bg"],
         background=RENK["kenarlik_koyu"],
+        arrowcolor=RENK["metin"],
         borderwidth=0,
         arrowsize=12,
     )
@@ -206,18 +345,18 @@ def buton_olustur(ebeveyn, text, command, stil="birincil", padx=16, pady=8, font
     stiller = {
         "birincil": {
             "bg": RENK["marka"],
-            "fg": "#FFFFFF",
+            "fg": RENK["marka_fg"],
             "hover_bg": RENK["marka_hover"],
-            "hover_fg": "#FFFFFF",
-            "disabledforeground": "#D1D5DB",
+            "hover_fg": RENK["marka_fg"],
+            "disabledforeground": RENK["marka_disabled_fg"],
         },
         "ikincil": {
-            "bg": RENK["beyaz"],
-            "fg": RENK["metin"],
-            "hover_bg": RENK["yuzey"],
-            "hover_fg": RENK["metin"],
+            "bg": RENK["ikincil_btn_bg"],
+            "fg": RENK["ikincil_btn_fg"],
+            "hover_bg": RENK["ikincil_btn_hover"],
+            "hover_fg": RENK["ikincil_btn_fg"],
             "highlightthickness": 1,
-            "highlightbackground": RENK["kenarlik_koyu"],
+            "highlightbackground": RENK["ikincil_btn_border"],
             "highlightcolor": RENK["marka"],
             "disabledforeground": RENK["silik"],
         },
@@ -229,23 +368,23 @@ def buton_olustur(ebeveyn, text, command, stil="birincil", padx=16, pady=8, font
             "disabledforeground": RENK["silik"],
         },
         "bronz": {
-            "bg": RENK["bronz"],
-            "fg": "#FFFFFF",
-            "hover_bg": RENK["bronz_hover"],
-            "hover_fg": "#FFFFFF",
-            "disabledforeground": "#E5E7EB",
+            "bg": RENK["bronz_btn_bg"],
+            "fg": RENK["bronz_btn_fg"],
+            "hover_bg": RENK["bronz_btn_hover"],
+            "hover_fg": RENK["bronz_btn_fg"],
+            "disabledforeground": RENK["silik"],
         },
         "tehlike": {
-            "bg": RENK["dolu"],
+            "bg": RENK["tehlike_bg"],
             "fg": "#FFFFFF",
-            "hover_bg": RENK["dolu_hover"],
+            "hover_bg": RENK["tehlike_hover"],
             "hover_fg": "#FFFFFF",
             "disabledforeground": "#FCA5A5",
         },
         "tehlike_acik": {
             "bg": RENK["dolu_bg"],
             "fg": RENK["dolu"],
-            "hover_bg": "#FECACA",
+            "hover_bg": RENK["dolu_acik_hover"],
             "hover_fg": RENK["dolu"],
             "disabledforeground": RENK["silik"],
         },
@@ -344,8 +483,13 @@ def mousewheel_birimi(event):
 
 
 def para_formatla(tutar):
-    """Tutarı Türkçe biçimde yazar: 2700 -> '2.700 ₺', 1234.5 -> '1.234,50 ₺'."""
+    """Tutarı aktif dile ve para birimine göre biçimler ('2.700 ₺' veya '$77.14')."""
     tutar = float(tutar)
+    if aktif_dil() == "en":
+        usd = round(tutar / USD_KURU, 2)
+        if usd.is_integer():
+            return f"${int(usd):,}"
+        return f"${usd:,.2f}"
     if tutar.is_integer():
         metin = f"{int(tutar):,}".replace(",", ".")
     else:
@@ -547,7 +691,7 @@ class Tablo(tk.Frame):
             self.tree.column(cid, width=gen, minwidth=50, anchor=anchor)
 
         self.tree.tag_configure("tek", background=RENK["beyaz"])
-        self.tree.tag_configure("cift", background="#FAFAF8")
+        self.tree.tag_configure("cift", background=RENK["tablo_cift"])
         self.tree.tag_configure("iptal", foreground=RENK["ikincil"])
         self.tree.tag_configure("aktif", foreground=RENK["metin"])
 
@@ -649,3 +793,208 @@ def kart_olustur(ebeveyn, baslik, deger="0", renk=None):
     )
     deger_lbl.pack(fill=tk.X, pady=(4, 0))
     return kart, deger_lbl
+
+
+class TakvimSecici(tk.Toplevel):
+    """Tema ve dil destekli açılır tarih seçici takvim penceresi."""
+
+    def __init__(self, ebeveyn, anchor_widget, on_sec, secili_tarih=None, min_tarih=None):
+        super().__init__(ebeveyn)
+        self.on_sec = on_sec
+        self.secili_tarih = secili_tarih
+        self.min_tarih = min_tarih
+        self._bugun = date.today()
+        baslangic = secili_tarih or min_tarih or self._bugun
+        self.yil = baslangic.year
+        self.ay = baslangic.month
+        self._kapaniyor = False
+
+        self.overrideredirect(True)
+        self.configure(
+            bg=RENK["beyaz"],
+            highlightthickness=1,
+            highlightbackground=RENK["kenarlik_koyu"],
+        )
+        try:
+            self.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+
+        dis = tk.Frame(self, bg=RENK["beyaz"], padx=12, pady=10)
+        dis.pack(fill=tk.BOTH, expand=True)
+
+        # Üst ay/yıl gezinme satırı
+        ust = tk.Frame(dis, bg=RENK["beyaz"])
+        ust.pack(fill=tk.X, pady=(0, 8))
+
+        btn_prev = buton_olustur(
+            ust,
+            text="‹",
+            command=lambda: self._ay_degistir(-1),
+            stil="ikincil",
+            padx=8,
+            pady=2,
+            font=FONT_KALIN,
+        )
+        btn_prev.pack(side=tk.LEFT)
+
+        self.ay_lbl = tk.Label(
+            ust,
+            text="",
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            font=FONT_KUCUK_KALIN,
+        )
+        self.ay_lbl.pack(side=tk.LEFT, expand=True)
+
+        btn_next = buton_olustur(
+            ust,
+            text="›",
+            command=lambda: self._ay_degistir(1),
+            stil="ikincil",
+            padx=8,
+            pady=2,
+            font=FONT_KALIN,
+        )
+        btn_next.pack(side=tk.RIGHT)
+
+        # Haftanın günleri başlığı
+        baslik_izgara = tk.Frame(dis, bg=RENK["beyaz"])
+        baslik_izgara.pack(fill=tk.X, pady=(0, 4))
+        for c, gun_ad in enumerate(gun_kisa_adlari()):
+            baslik_izgara.grid_columnconfigure(c, weight=1, minsize=34)
+            tk.Label(
+                baslik_izgara,
+                text=gun_ad,
+                bg=RENK["beyaz"],
+                fg=RENK["ikincil"],
+                font=FONT_ETIKET,
+                width=4,
+            ).grid(row=0, column=c)
+
+        self.gun_izgara = tk.Frame(dis, bg=RENK["beyaz"])
+        self.gun_izgara.pack(fill=tk.BOTH, expand=True)
+        for c in range(7):
+            self.gun_izgara.grid_columnconfigure(c, weight=1, minsize=34)
+
+        self._takvimi_ciz()
+        self.update_idletasks()
+        self._konumlan(anchor_widget)
+
+        self.bind("<Escape>", lambda _e: self.kapat())
+        self.bind("<FocusOut>", self._odak_cikti)
+        try:
+            self.focus_set()
+        except tk.TclError:
+            pass
+
+    def _konumlan(self, anchor_widget):
+        try:
+            ax = anchor_widget.winfo_rootx()
+            ay = anchor_widget.winfo_rooty() + anchor_widget.winfo_height() + 4
+            w = self.winfo_reqwidth()
+            h = self.winfo_reqheight()
+            ekran_w = self.winfo_screenwidth()
+            ekran_h = self.winfo_screenheight()
+            if ax + w > ekran_w - 8:
+                ax = max(8, ekran_w - w - 8)
+            if ay + h > ekran_h - 8:
+                ay = max(8, anchor_widget.winfo_rooty() - h - 4)
+            self.geometry(f"+{ax}+{ay}")
+        except tk.TclError:
+            pass
+
+    def _odak_cikti(self, _event=None):
+        if self._kapaniyor:
+            return
+
+        def _kontrol():
+            if self._kapaniyor:
+                return
+            try:
+                if not self.winfo_exists():
+                    return
+                odak = self.focus_displayof()
+                if odak is None or odak.winfo_toplevel() is not self:
+                    self.kapat()
+            except tk.TclError:
+                pass
+
+        self.after(60, _kontrol)
+
+    def kapat(self):
+        if self._kapaniyor:
+            return
+        self._kapaniyor = True
+        try:
+            if self.winfo_exists():
+                self.destroy()
+        except tk.TclError:
+            pass
+
+    def _ay_degistir(self, delta):
+        yeni_ay = self.ay + delta
+        if yeni_ay < 1:
+            self.ay = 12
+            self.yil -= 1
+        elif yeni_ay > 12:
+            self.ay = 1
+            self.yil += 1
+        else:
+            self.ay = yeni_ay
+        self._takvimi_ciz()
+
+    def _takvimi_ciz(self):
+        for cocuk in self.gun_izgara.winfo_children():
+            cocuk.destroy()
+
+        adlar = ay_adlari()
+        self.ay_lbl.config(text=f"{adlar[self.ay]} {self.yil}")
+
+        haftalar = calendar.Calendar(firstweekday=0).monthdatescalendar(self.yil, self.ay)
+        for r, hafta in enumerate(haftalar):
+            for c, gun in enumerate(hafta):
+                ay_ici = gun.month == self.ay
+                engelli = (self.min_tarih is not None) and (gun < self.min_tarih)
+                secili = (self.secili_tarih is not None) and (gun == self.secili_tarih)
+                bugun_mu = gun == self._bugun
+
+                if secili:
+                    bg, fg = RENK["marka"], RENK["marka_fg"]
+                    hover_bg, hover_fg = RENK["marka_hover"], RENK["marka_fg"]
+                elif bugun_mu and not engelli:
+                    bg, fg = RENK["marka_acik"], RENK["marka"]
+                    hover_bg, hover_fg = RENK["yuzey_hover"], RENK["marka"]
+                elif engelli or not ay_ici:
+                    bg, fg = RENK["beyaz"], RENK["silik"]
+                    hover_bg, hover_fg = RENK["beyaz"], RENK["silik"]
+                else:
+                    bg, fg = RENK["beyaz"], RENK["metin"]
+                    hover_bg, hover_fg = RENK["yuzey"], RENK["marka"]
+
+                btn = tk.Button(
+                    self.gun_izgara,
+                    text=str(gun.day),
+                    command=(lambda g=gun: self._gun_tiklandi(g)) if not engelli else (lambda: None),
+                    bg=bg,
+                    fg=fg,
+                    activebackground=hover_bg,
+                    activeforeground=hover_fg,
+                    disabledforeground=RENK["silik"],
+                    state=tk.DISABLED if engelli else tk.NORMAL,
+                    relief=tk.FLAT,
+                    bd=0,
+                    width=3,
+                    pady=4,
+                    font=FONT_KUCUK_KALIN if (secili or bugun_mu) else FONT_KUCUK,
+                    cursor="arrow" if engelli else "hand2",
+                )
+                btn.grid(row=r, column=c, padx=1, pady=1, sticky="nsew")
+                if not engelli:
+                    hover_bagla(btn, bg, hover_bg, normal_fg=fg, hover_fg=hover_fg)
+
+    def _gun_tiklandi(self, gun):
+        on_sec = self.on_sec
+        self.kapat()
+        if on_sec:
+            on_sec(gun)

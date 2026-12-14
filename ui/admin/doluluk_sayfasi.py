@@ -868,7 +868,7 @@ class DolulukSayfasi(Sayfa):
     def _sekme_buton_stil(self, btn, aktif):
         if aktif:
             normal_bg, hover_bg = RENK["marka"], RENK["marka_hover"]
-            normal_fg, hover_fg = "#FFFFFF", "#FFFFFF"
+            normal_fg, hover_fg = RENK["marka_fg"], RENK["marka_fg"]
         else:
             normal_bg, hover_bg = RENK["yuzey"], RENK["yuzey_hover"]
             normal_fg, hover_fg = RENK["ikincil"], RENK["metin"]

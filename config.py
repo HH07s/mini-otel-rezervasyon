@@ -7,6 +7,7 @@ ODALAR_DOSYASI = os.path.join(VERI_KLASORU, "odalar.json")
 REZERVASYONLAR_DOSYASI = os.path.join(VERI_KLASORU, "rezervasyonlar.json")
 ADMIN_DOSYASI = os.path.join(VERI_KLASORU, "admin.json")
 KULLANICILAR_DOSYASI = os.path.join(VERI_KLASORU, "kullanicilar.json")
+YORUMLAR_DOSYASI = os.path.join(VERI_KLASORU, "yorumlar.json")
 
 # Müşteri Hesapları
 # Bir hesabın aynı anda sahip olabileceği en fazla aktif (bitmemiş) rezervasyon.

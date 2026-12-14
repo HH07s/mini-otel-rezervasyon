@@ -7,6 +7,7 @@ import config
 from core import dogrulama
 from core.hatalar import OtelHatasi
 from ui.chatbot_panel import ChatbotPanel
+from ui.ceviriler import SSS_EN, TEMALAR_CEVIRI
 from ui.galeri import HeroBanner
 from ui.ortak import (
     FONT_ALT_BASLIK,
@@ -21,12 +22,19 @@ from ui.ortak import (
     OdaGaleri,
     Sayfa,
     Tablo,
+    TakvimSecici,
+    aktif_dil,
     buton_olustur,
+    durum_metni,
+    gece_modu_mu,
     girdi_olustur,
     hover_bagla,
     kart_cerceve,
     mousewheel_birimi,
+    oda_tipi_metni,
     para_formatla,
+    t,
+    tarih_uzun_formatla,
 )
 from ui.sahne3d import HotelViewport3D
 
@@ -93,80 +101,9 @@ OTEL_TEMALARI = [
     ),
 ]
 
-DESTINASYONLAR = [
-    ("amalfi", "Amalfi"),
-    ("maldivler", "Maldivler"),
-    ("dubai", "Dubai"),
-    ("japonya", "Japonya"),
-    ("norvec", "Norveç"),
-    ("isvicre", "İsviçre"),
-]
-
-MISAFIR_YORUMLARI = [
-    (
-        "Gün batımında deniz manzaralı suitimizle unutulmaz bir balayı yaşadık",
-        "Balayı Suiti",
-        "Misafir Yorumu",
-        "Selin & Emre Karaca",
-        "SK",
-        "18 Kasım 2026",
-        "5.0",
-        ["assets/gallery/big_03.png", "assets/gallery/small_03.png"],
-    ),
-    (
-        "Sonsuzluk havuzu ve aromaterapi spa ritüeli tüm yılın yorgunluğunu aldı",
-        "Spa & Wellness",
-        "Misafir Deneyimi",
-        "Zeynep Arslan",
-        "ZA",
-        "4 Aralık 2026",
-        "4.9",
-        ["assets/gallery/big_07.png", "assets/gallery/small_07.png"],
-    ),
-    (
-        "3D kat planından seçtiğimiz aile odası tatilimizi çok kolaylaştırdı",
-        "Aile Konaklaması",
-        "Misafir Yorumu",
-        "Murat Demir",
-        "MD",
-        "29 Kasım 2026",
-        "5.0",
-        ["assets/odalar/aile_1.png", "assets/gallery/small_04.png"],
-    ),
-    (
-        "Ege mutfağının taze lezzetleri ve 7/24 güler yüzlü resepsiyon harikaydı",
-        "Gurme Restoran",
-        "Misafir Deneyimi",
-        "Deniz Kaya",
-        "DK",
-        "22 Kasım 2026",
-        "4.9",
-        ["assets/gallery/big_05.png", "assets/gallery/small_05.png"],
-    ),
-    (
-        "Mavi bayraklı sakin kumsalı ve ahşap iskelesiyle huzur arayanlar için birebir",
-        "Özel Plaj",
-        "Misafir Yorumu",
-        "Elif Aydın",
-        "EA",
-        "12 Kasım 2026",
-        "5.0",
-        ["assets/gallery/big_06.png", "assets/gallery/small_06.png"],
-    ),
-    (
-        "Sabah kahvemizi panoramik terasta içmek her kuruşuna değen bir ayrıcalıktı",
-        "Panoramik Teras",
-        "Misafir Deneyimi",
-        "Burak Şahin",
-        "BŞ",
-        "3 Aralık 2026",
-        "4.8",
-        ["assets/gallery/big_08.png", "assets/gallery/small_08.png"],
-    ),
-]
-
-
 def _sss_sorulari():
+    if aktif_dil() == "en":
+        return SSS_EN
     return [
         (
             "Grand Horizon Resort & Spa'da nasıl oda rezervasyonu yapabilirim?",
@@ -209,6 +146,68 @@ def _sss_sorulari():
     ]
 
 
+class _DesenTuvali(tk.Canvas):
+    """Müşteri paneli için arka plan rengine yakın, göz yormayan tekrarlı geometrik desen tuvali."""
+
+    def __init__(self, ebeveyn, adim=64, **kwargs):
+        super().__init__(
+            ebeveyn,
+            bg=RENK["acik_bg"],
+            highlightthickness=0,
+            bd=0,
+            **kwargs,
+        )
+        self._adim = adim
+        self._son_boyut = (0, 0)
+        self.bind("<Configure>", self._desen_yenile, add="+")
+
+    def _desen_yenile(self, event):
+        w, h = event.width, event.height
+        if w < 2 or h < 2 or (w, h) == self._son_boyut:
+            return
+        self._son_boyut = (w, h)
+        self.desen_ciz(w, h)
+
+    def desen_ciz(self, w, h):
+        self.delete("desen")
+        adim = self._adim
+        cizgi_renk = RENK["desen_cizgi"]
+        nokta_renk = RENK["desen_nokta"]
+
+        bas_x = -((h // adim) + 1) * adim
+        for x in range(bas_x, w + adim, adim):
+            self.create_line(x, 0, x + h, h, fill=cizgi_renk, width=1, tags="desen")
+        for x in range(0, w + h + adim, adim):
+            self.create_line(x, 0, x - h, h, fill=cizgi_renk, width=1, tags="desen")
+
+        yari = adim // 2
+        for gy in range(0, h + adim, yari):
+            bas = 0 if (gy % adim) == 0 else yari
+            for gx in range(bas, w + adim, adim):
+                self.create_polygon(
+                    gx,
+                    gy - 3,
+                    gx + 3,
+                    gy,
+                    gx,
+                    gy + 3,
+                    gx - 3,
+                    gy,
+                    fill=nokta_renk,
+                    outline="",
+                    tags="desen",
+                )
+        self.tag_lower("desen")
+
+
+def _arkaplan_deseni_ekle(ebeveyn):
+    """Kapsayıcı çerçevenin en altına tam oturan tekrarlı desen katmanı yerleştirir."""
+    tuval = _DesenTuvali(ebeveyn)
+    tuval.place(x=0, y=0, relwidth=1, relheight=1)
+    tk.Misc.lower(tuval)
+    return tuval
+
+
 class MusteriPaneli(Sayfa):
     """Tek otel odaklı (Grand Horizon Resort & Spa) minimalist butik ana sayfa:
     1) Hero Slider + Yüzen Beyaz 'Oda Bul' Arama Kartı + Açılır Rezervasyon Çalışma Alanı
@@ -229,24 +228,29 @@ class MusteriPaneli(Sayfa):
         self._calisma_alani_acik = False
         self._cekmece_acik = False
         self._chatbot_acik = False
+        self._acik_takvim = None
         self._scroll_anim_id = None
         self._arama_vurgu_id = None
 
         self._secili_tema_slug = None
         self._tema_kartlari = {}
         self._tema_ikon_gorselleri = {}
-        self._dest_gorseller = {}
-        self._dest_kartlari = {}
         self._yorum_gorseller = []
         self._yorum_kart_listesi = []
         self._yorum_nokta_idleri = []
         self._yorum_gap = 16
         self._yorum_kart_w = 340
         self._yorum_index = 0
+        self._yorum_sayfa_sayisi = 1
         self._yorum_offset_x = 0.0
         self._yorum_anim_id = None
         self._yorum_oto_id = None
         self._yorum_hover_duraklat = False
+        self._yorum_formu_acik = False
+        self._secili_puan = 5
+        self._yildiz_btnleri = []
+        self._uygun_yorum_rezleri = []
+        self._yorum_rez_haritasi = {}
         self._sss_ogeleri = []
         self._sarilan_etiketler = []
 
@@ -266,6 +270,7 @@ class MusteriPaneli(Sayfa):
 
         self.icerik = tk.Frame(self.page_canvas, bg=RENK["acik_bg"])
         self.icerik_win = self.page_canvas.create_window((0, 0), window=self.icerik, anchor="nw")
+        _arkaplan_deseni_ekle(self.icerik)
 
         self.icerik.bind("<Configure>", self._on_icerik_configure)
         self.page_canvas.bind("<Configure>", self._on_canvas_configure)
@@ -287,13 +292,9 @@ class MusteriPaneli(Sayfa):
         self.temalar_bolumu = self._build_temalar_bolumu()
         self.temalar_bolumu.pack(fill=tk.X)
 
-        # Bölüm B2: Keşfedilecek Destinasyonlar (3x2 Izgara)
-        self.destinasyonlar_bolumu = self._build_destinasyonlar_bolumu()
-        self.destinasyonlar_bolumu.pack(fill=tk.X, pady=(18, 22))
-
-        # Bölüm B3: Misafir Deneyimleri & Yorumları (Sola Kayan Blog Kartları)
+        # Bölüm B2: Misafir Deneyimleri & Yorumları (Sola Kayan Blog Kartları)
         self.yorumlar_bolumu = self._build_yorumlar_bolumu()
-        self.yorumlar_bolumu.pack(fill=tk.X, pady=(10, 22))
+        self.yorumlar_bolumu.pack(fill=tk.X, pady=(18, 22))
 
         # Bölüm C: Sıkça Sorulan Sorular
         self.sss_bolumu = self._build_sss_bolumu()
@@ -311,7 +312,7 @@ class MusteriPaneli(Sayfa):
         # Sağ alt yüzen Yapay Zekâ Asistanı FAB butonu
         self.btn_asistan_fab = buton_olustur(
             self,
-            text="✦ Otel Asistanı",
+            text=t("asistan_ac"),
             command=self.asistani_ac_kapat,
             stil="birincil",
             padx=18,
@@ -342,7 +343,7 @@ class MusteriPaneli(Sayfa):
 
         tk.Label(
             ust,
-            text="Grand Horizon Resort & Spa'da Yeriniz Hazır",
+            text=t("arama_baslik"),
             bg=RENK["beyaz"],
             fg=RENK["metin"],
             font=FONT_ALT_BASLIK,
@@ -351,7 +352,7 @@ class MusteriPaneli(Sayfa):
 
         tk.Label(
             ust,
-            text="3D kat planı ile anında oda seçimi",
+            text=t("arama_alt"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_KUCUK,
@@ -370,24 +371,39 @@ class MusteriPaneli(Sayfa):
         yarin = date.today() + timedelta(days=1)
         iki_gun_sonra = yarin + timedelta(days=2)
 
-        # Sütun 0: Giriş Tarihi
+        # Sütun 0: Giriş Tarihi + Açılır Takvim Butonu
         tk.Label(
             izgara,
-            text="GİRİŞ TARİHİ",
+            text=t("giris_tarihi"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_ETIKET,
             anchor="w",
         ).grid(row=0, column=0, sticky="w", padx=(0, 10), pady=(0, 4))
 
-        self.giris_var = tk.StringVar(value=yarin.strftime(config.EKRAN_TARIH_FORMATI))
-        self.giris_entry = girdi_olustur(izgara, textvariable=self.giris_var, width=13)
-        self.giris_entry.grid(row=1, column=0, sticky="ew", padx=(0, 10), ipady=6)
+        giris_kutu = tk.Frame(izgara, bg=RENK["beyaz"])
+        giris_kutu.grid(row=1, column=0, sticky="ew", padx=(0, 10))
+        giris_kutu.grid_columnconfigure(0, weight=1)
 
-        # Sütun 1: Çıkış Tarihi + Gece Pill
+        self.giris_var = tk.StringVar(value=yarin.strftime(config.EKRAN_TARIH_FORMATI))
+        self.giris_entry = girdi_olustur(giris_kutu, textvariable=self.giris_var, width=12)
+        self.giris_entry.grid(row=0, column=0, sticky="ew", ipady=6)
+
+        self.btn_giris_takvim = buton_olustur(
+            giris_kutu,
+            text="📅",
+            command=lambda: self._takvim_ac("giris"),
+            stil="ikincil",
+            padx=7,
+            pady=4,
+            font=FONT_KUCUK,
+        )
+        self.btn_giris_takvim.grid(row=0, column=1, padx=(4, 0))
+
+        # Sütun 1: Çıkış Tarihi + Açılır Takvim Butonu + Gece Pill
         tk.Label(
             izgara,
-            text="ÇIKIŞ TARİHİ",
+            text=t("cikis_tarihi"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_ETIKET,
@@ -399,24 +415,35 @@ class MusteriPaneli(Sayfa):
         cikis_kutu.grid_columnconfigure(0, weight=1)
 
         self.cikis_var = tk.StringVar(value=iki_gun_sonra.strftime(config.EKRAN_TARIH_FORMATI))
-        self.cikis_entry = girdi_olustur(cikis_kutu, textvariable=self.cikis_var, width=13)
+        self.cikis_entry = girdi_olustur(cikis_kutu, textvariable=self.cikis_var, width=12)
         self.cikis_entry.grid(row=0, column=0, sticky="ew", ipady=6)
+
+        self.btn_cikis_takvim = buton_olustur(
+            cikis_kutu,
+            text="📅",
+            command=lambda: self._takvim_ac("cikis"),
+            stil="ikincil",
+            padx=7,
+            pady=4,
+            font=FONT_KUCUK,
+        )
+        self.btn_cikis_takvim.grid(row=0, column=1, padx=(4, 0))
 
         self.gece_lbl = tk.Label(
             cikis_kutu,
-            text="2 Gece",
+            text=t("gece_cogul", n=2),
             bg=RENK["marka_acik"],
             fg=RENK["marka"],
             font=FONT_KUCUK_KALIN,
             padx=10,
             pady=5,
         )
-        self.gece_lbl.grid(row=0, column=1, sticky="e", padx=(8, 0))
+        self.gece_lbl.grid(row=0, column=2, sticky="e", padx=(8, 0))
 
         # Sütun 2: Kişi Sayısı
         tk.Label(
             izgara,
-            text="KİŞİ SAYISI",
+            text=t("kisi_sayisi"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_ETIKET,
@@ -437,6 +464,8 @@ class MusteriPaneli(Sayfa):
             highlightcolor=RENK["marka"],
             bg=RENK["beyaz"],
             fg=RENK["metin"],
+            buttonbackground=RENK["yuzey"],
+            insertbackground=RENK["marka"],
             font=FONT_NORMAL,
         )
         self.kisi_spin.grid(row=1, column=2, sticky="ew", padx=(0, 10), ipady=6)
@@ -444,7 +473,7 @@ class MusteriPaneli(Sayfa):
         # Sütun 3: Birincil "Oda Bul" Butonu
         self.btn_oda_bul = buton_olustur(
             izgara,
-            text="Oda Bul",
+            text=t("oda_bul"),
             command=self.oda_bul_tiklandi,
             stil="birincil",
             pady=9,
@@ -476,9 +505,9 @@ class MusteriPaneli(Sayfa):
 
         self.sekme_btnleri = {}
         for key, etiket in (
-            ("rez", "Oda Seçimi & 3D Kat Planı"),
-            ("sorgu", "Rezervasyonlarım"),
-            ("odalar", "Tüm Odalar"),
+            ("rez", t("sekme_rez")),
+            ("sorgu", t("sekme_sorgu")),
+            ("odalar", t("sekme_odalar")),
         ):
             btn = buton_olustur(
                 pill_kutu,
@@ -498,7 +527,7 @@ class MusteriPaneli(Sayfa):
 
         self.btn_panel_gizle = buton_olustur(
             sag_kutu,
-            text="✕ Paneli Gizle",
+            text=t("paneli_gizle"),
             command=self._calisma_alanini_kapat,
             stil="hayalet",
             bg=RENK["beyaz"],
@@ -511,10 +540,11 @@ class MusteriPaneli(Sayfa):
         self._sekme_butonlarini_guncelle()
 
     def _build_calisma_alani(self):
-        bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"], padx=48, pady=24)
+        bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"])
+        _arkaplan_deseni_ekle(bolum)
 
         self.merkez_kart = kart_cerceve(bolum, padx=24, pady=20)
-        self.merkez_kart.pack(fill=tk.X)
+        self.merkez_kart.pack(fill=tk.X, padx=48, pady=24)
 
         self.sekme_icerik = tk.Frame(self.merkez_kart, bg=RENK["beyaz"])
         self.sekme_icerik.pack(fill=tk.BOTH, expand=True)
@@ -542,7 +572,7 @@ class MusteriPaneli(Sayfa):
 
         self.rez_ozet_serit_lbl = tk.Label(
             ozet_serit,
-            text="Arama yapmak için yukarıdaki 'Oda Bul' butonunu kullanın.",
+            text=t("ozet_bos"),
             bg=RENK["yuzey"],
             fg=RENK["metin"],
             font=FONT_KALIN,
@@ -552,7 +582,7 @@ class MusteriPaneli(Sayfa):
 
         buton_olustur(
             ozet_serit,
-            text="Kapat",
+            text=t("kapat"),
             command=self._calisma_alanini_kapat,
             stil="hayalet",
             bg=RENK["yuzey"],
@@ -562,7 +592,7 @@ class MusteriPaneli(Sayfa):
 
         buton_olustur(
             ozet_serit,
-            text="Tarihleri Yeniden Ara",
+            text=t("oda_bul"),
             command=self.oda_bul_tiklandi,
             stil="ikincil",
             padx=14,
@@ -581,7 +611,7 @@ class MusteriPaneli(Sayfa):
 
         self.cekmece_baslik_lbl = tk.Label(
             cekmece_ust,
-            text="İnteraktif 3D Kat Planı — Müsait bir odaya tıklayarak seçin",
+            text=t("kat_plani_bilgi"),
             bg=RENK["koyu_bg"],
             fg=RENK["bronz_acik"],
             font=FONT_KUCUK_KALIN,
@@ -622,7 +652,7 @@ class MusteriPaneli(Sayfa):
 
         self.secim_durum_lbl = tk.Label(
             ozet_govde,
-            text="Henüz oda seçilmedi. Kat planından müsait bir odaya tıklayın.",
+            text=t("oda_sec_ipucu"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             justify=tk.LEFT,
@@ -633,7 +663,7 @@ class MusteriPaneli(Sayfa):
 
         self.btn_oda_degistir = buton_olustur(
             ozet_govde,
-            text="Odayı Değiştir",
+            text=t("oda_degistir"),
             command=self.oda_bul_tiklandi,
             stil="ikincil",
             padx=14,
@@ -646,7 +676,7 @@ class MusteriPaneli(Sayfa):
 
         tk.Label(
             misafir_kart,
-            text="2. Misafir Bilgileri & Onay",
+            text=t("rez_bilgileri"),
             bg=RENK["beyaz"],
             fg=RENK["metin"],
             font=FONT_ALT_BASLIK,
@@ -658,7 +688,7 @@ class MusteriPaneli(Sayfa):
         for c in range(3):
             misafir_izgara.grid_columnconfigure(c, weight=1)
 
-        for col, baslik in enumerate(("Ad", "Soyad", "Telefon (05xx...)")):
+        for col, baslik in enumerate((t("ad"), t("soyad"), t("telefon"))):
             tk.Label(
                 misafir_izgara,
                 text=baslik,
@@ -690,7 +720,7 @@ class MusteriPaneli(Sayfa):
 
         self.btn_hesaba_git = buton_olustur(
             misafir_izgara,
-            text="Giriş Yap / Kayıt Ol",
+            text=t("hesap_giris_btn"),
             command=lambda: self.app.goster("musteri_giris"),
             stil="koyu",
             padx=14,
@@ -700,7 +730,7 @@ class MusteriPaneli(Sayfa):
 
         self.btn_tamamla = buton_olustur(
             misafir_kart,
-            text="Rezervasyonu Tamamla",
+            text=t("rez_tamamla"),
             command=self._rezervasyon_tamamla,
             stil="birincil",
             pady=11,
@@ -717,21 +747,21 @@ class MusteriPaneli(Sayfa):
         self.rezlerim_girissiz = kart_cerceve(frame, bg=RENK["yuzey"], padx=24, pady=28)
         tk.Label(
             self.rezlerim_girissiz,
-            text="Rezervasyonlarınızı görmek ve iptal etmek için giriş yapın.",
+            text=t("sorgu_giris_uyari"),
             bg=RENK["yuzey"],
             fg=RENK["metin"],
             font=FONT_ALT_BASLIK,
         ).pack()
         tk.Label(
             self.rezlerim_girissiz,
-            text="Güvenliğiniz için rezervasyonlar yalnızca sahibinin hesabından görüntülenip iptal edilebilir.",
+            text=t("hesap_giris_uyari"),
             bg=RENK["yuzey"],
             fg=RENK["ikincil"],
             font=FONT_KUCUK,
         ).pack(pady=(6, 14))
         buton_olustur(
             self.rezlerim_girissiz,
-            text="Giriş Yap / Kayıt Ol",
+            text=t("hesap_giris_btn"),
             command=lambda: self.app.goster("musteri_giris"),
             stil="birincil",
             padx=20,
@@ -755,13 +785,13 @@ class MusteriPaneli(Sayfa):
         self.rez_tablo = Tablo(
             self.rezlerim_girisli,
             sutunlar=[
-                ("no", "Rez. No"),
-                ("oda", "Oda"),
-                ("giris", "Giriş"),
-                ("cikis", "Çıkış"),
-                ("kisi", "Kişi"),
-                ("toplam", "Toplam"),
-                ("durum", "Durum"),
+                ("no", t("sorgu_sutun_no")),
+                ("oda", t("sorgu_sutun_oda")),
+                ("giris", t("sorgu_sutun_giris")),
+                ("cikis", t("sorgu_sutun_cikis")),
+                ("kisi", t("kisi_sayisi").title()),
+                ("toplam", t("sorgu_sutun_toplam")),
+                ("durum", t("sorgu_sutun_durum")),
             ],
             genislikler=[90, 150, 100, 100, 60, 110, 80],
             yukseklik=6,
@@ -774,7 +804,7 @@ class MusteriPaneli(Sayfa):
 
         self.sorgu_detay_lbl = tk.Label(
             detay_kart,
-            text="Ayrıntı ve iptal için listeden bir rezervasyon seçin.",
+            text=t("oda_sec_ipucu"),
             bg=RENK["yuzey"],
             fg=RENK["ikincil"],
             justify=tk.LEFT,
@@ -785,7 +815,7 @@ class MusteriPaneli(Sayfa):
 
         self.btn_iptal = buton_olustur(
             self.rezlerim_girisli,
-            text="Seçili Rezervasyonu İptal Et",
+            text=t("sorgu_iptal"),
             command=self._rez_iptal_et,
             stil="tehlike",
             pady=10,
@@ -804,17 +834,26 @@ class MusteriPaneli(Sayfa):
 
         tk.Label(
             ust,
-            text="Oda Tipi Filtresi:",
+            text=t("odalar_filtre"),
             bg=RENK["beyaz"],
             fg=RENK["metin"],
             font=FONT_KUCUK_KALIN,
         ).pack(side=tk.LEFT, padx=(0, 10))
 
-        self.tip_var = tk.StringVar(value="Tümü")
+        self._tip_etiket_to_kod = {t("tumu"): None}
+        self._tip_kod_to_etiket = {}
+        tip_etiketleri = [t("tumu")]
+        for kod in config.ODA_TIPLERI:
+            et = oda_tipi_metni(kod)
+            self._tip_etiket_to_kod[et] = kod
+            self._tip_kod_to_etiket[kod] = et
+            tip_etiketleri.append(et)
+
+        self.tip_var = tk.StringVar(value=t("tumu"))
         self.tip_combo = ttk.Combobox(
             ust,
             textvariable=self.tip_var,
-            values=["Tümü"] + list(config.ODA_TIPLERI),
+            values=tip_etiketleri,
             state="readonly",
             width=22,
         )
@@ -829,7 +868,7 @@ class MusteriPaneli(Sayfa):
 
         tk.Label(
             detay_kart,
-            text="Oda Görselleri",
+            text=t("sekme_odalar"),
             bg=RENK["beyaz"],
             fg=RENK["metin"],
             font=FONT_ALT_BASLIK,
@@ -853,10 +892,10 @@ class MusteriPaneli(Sayfa):
         self.oda_tablo = Tablo(
             govde,
             sutunlar=[
-                ("no", "Oda No"),
-                ("tip", "Oda Tipi"),
-                ("kapasite", "Kapasite"),
-                ("fiyat", "Gecelik Fiyat"),
+                ("no", t("odalar_sutun_no")),
+                ("tip", t("odalar_sutun_tip")),
+                ("kapasite", t("odalar_sutun_kapasite")),
+                ("fiyat", t("odalar_sutun_fiyat")),
             ],
             genislikler=[70, 130, 90, 110],
             yukseklik=12,
@@ -870,79 +909,81 @@ class MusteriPaneli(Sayfa):
     # Bölüm B: Otel Temaları & Ayrıcalıklar (2x5 Grid + Detay Kartı)
     # ------------------------------------------------------------------
     def _build_temalar_bolumu(self):
-        bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"], pady=36)
-        kutu = tk.Frame(bolum, bg=RENK["acik_bg"], padx=48)
-        kutu.pack(fill=tk.X)
+        bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"])
+        _arkaplan_deseni_ekle(bolum)
 
-        tk.Label(
-            kutu,
-            text="Otel Temaları & Ayrıcalıklar",
-            bg=RENK["acik_bg"],
-            fg=RENK["metin"],
+        self.tema_canvas = _DesenTuvali(bolum, height=368)
+        self.tema_canvas.pack(fill=tk.X)
+
+        self._tema_baslik_id = self.tema_canvas.create_text(
+            600,
+            40,
+            text=t("temalar_baslik"),
+            fill=RENK["metin"],
             font=FONT_SAYFA_BASLIK,
-        ).pack()
-
-        tk.Label(
-            kutu,
-            text="Grand Horizon Resort & Spa'da konaklamanızı unutulmaz kılan deneyimler",
-            bg=RENK["acik_bg"],
-            fg=RENK["ikincil"],
+            tags="tema_baslik",
+        )
+        self._tema_alt_baslik_id = self.tema_canvas.create_text(
+            600,
+            70,
+            text=t("temalar_alt"),
+            fill=RENK["ikincil"],
             font=FONT_NORMAL,
-        ).pack(pady=(4, 24))
+            tags="tema_baslik",
+        )
 
-        izgara = tk.Frame(kutu, bg=RENK["acik_bg"])
-        izgara.pack(fill=tk.X)
-        for c in range(5):
-            izgara.grid_columnconfigure(c, weight=1, uniform="tema")
+        tema_en = TEMALAR_CEVIRI.get("en", {})
+        for slug, baslik, aciklama, hedef in OTEL_TEMALARI:
+            if aktif_dil() == "en" and slug in tema_en:
+                baslik, aciklama = tema_en[slug]
+            grp_tag = f"tema_grp_{slug}"
 
-        for idx, (slug, baslik, aciklama, hedef) in enumerate(OTEL_TEMALARI):
-            satir = idx // 5
-            sutun = idx % 5
-            karo = tk.Frame(izgara, bg=RENK["acik_bg"], cursor="hand2", padx=6, pady=10)
-            karo.grid(row=satir, column=sutun, sticky="nsew")
-
-            rozet = tk.Canvas(
-                karo,
-                width=68,
-                height=68,
-                bg=RENK["acik_bg"],
-                highlightthickness=0,
-                cursor="hand2",
+            daire_id = self.tema_canvas.create_oval(
+                5,
+                5,
+                63,
+                63,
+                fill=RENK["beyaz"],
+                outline=RENK["kenarlik"],
+                width=1.5,
+                tags=(grp_tag,),
             )
-            rozet.pack()
-            daire_id = rozet.create_oval(
-                5, 5, 63, 63, fill=RENK["beyaz"], outline=RENK["kenarlik"], width=1.5
-            )
-            self._tema_ikonu_ciz(rozet, slug)
 
-            etiket = tk.Label(
-                karo,
+            onceki_idler = set(self.tema_canvas.find_all())
+            self._tema_ikonu_ciz(self.tema_canvas, slug)
+            for iid in self.tema_canvas.find_all():
+                if iid not in onceki_idler:
+                    self.tema_canvas.addtag_withtag(grp_tag, iid)
+
+            etiket_id = self.tema_canvas.create_text(
+                34,
+                88,
                 text=baslik,
-                bg=RENK["acik_bg"],
-                fg=RENK["metin"],
+                fill=RENK["metin"],
                 font=FONT_KUCUK_KALIN,
                 justify=tk.CENTER,
-                cursor="hand2",
+                tags=(grp_tag,),
             )
-            etiket.pack(pady=(8, 0))
 
             self._tema_kartlari[slug] = {
-                "karo": karo,
-                "rozet": rozet,
+                "canvas": self.tema_canvas,
                 "daire_id": daire_id,
-                "etiket": etiket,
+                "etiket_id": etiket_id,
+                "grp_tag": grp_tag,
+                "pos": [0.0, 0.0],
                 "baslik": baslik,
                 "aciklama": aciklama,
                 "hedef": hedef,
             }
 
-            for w in (karo, rozet, etiket):
-                w.bind("<Button-1>", lambda _e, s=slug: self._tema_secildi(s))
-                w.bind("<Enter>", lambda _e, s=slug: self._tema_hover(s, True))
-                w.bind("<Leave>", lambda _e, s=slug: self._tema_hover(s, False))
+            self.tema_canvas.tag_bind(grp_tag, "<Button-1>", lambda _e, s=slug: self._tema_secildi(s))
+            self.tema_canvas.tag_bind(grp_tag, "<Enter>", lambda _e, s=slug: self._tema_hover(s, True))
+            self.tema_canvas.tag_bind(grp_tag, "<Leave>", lambda _e, s=slug: self._tema_hover(s, False))
+
+        self.tema_canvas.bind("<Configure>", self._tema_yerlesim_guncelle, add="+")
 
         # Satır içi Tema Detay Kartı (başlangıçta gizli)
-        self.tema_detay_kart = kart_cerceve(kutu, padx=0, pady=0)
+        self.tema_detay_kart = kart_cerceve(bolum, padx=0, pady=0)
         detay_ic = tk.Frame(self.tema_detay_kart, bg=RENK["beyaz"])
         detay_ic.pack(fill=tk.X)
 
@@ -999,6 +1040,29 @@ class MusteriPaneli(Sayfa):
 
         return bolum
 
+    def _tema_yerlesim_guncelle(self, event):
+        w = max(600, event.width)
+        self.tema_canvas.coords(self._tema_baslik_id, w * 0.5, 40)
+        self.tema_canvas.coords(self._tema_alt_baslik_id, w * 0.5, 70)
+
+        alan_w = min(1160, max(560, w - 96))
+        bas_x = (w - alan_w) * 0.5
+        sutun_w = alan_w / 5.0
+
+        for idx, (slug, *_rest) in enumerate(OTEL_TEMALARI):
+            bilgi = self._tema_kartlari.get(slug)
+            if not bilgi:
+                continue
+            satir = idx // 5
+            sutun = idx % 5
+            hedef_x = bas_x + (sutun + 0.5) * sutun_w - 34.0
+            hedef_y = 108.0 if satir == 0 else 234.0
+            dx = hedef_x - bilgi["pos"][0]
+            dy = hedef_y - bilgi["pos"][1]
+            if abs(dx) > 0.01 or abs(dy) > 0.01:
+                self.tema_canvas.move(bilgi["grp_tag"], dx, dy)
+                bilgi["pos"] = [hedef_x, hedef_y]
+
     def _tema_ikonu_ciz(self, canvas, slug):
         ikon_yolu = os.path.join(config.PROJE_KLASORU, "assets", "icons", f"{slug}.png")
         if os.path.exists(ikon_yolu):
@@ -1011,7 +1075,7 @@ class MusteriPaneli(Sayfa):
                 pass
 
         z = RENK["marka"]
-        b = RENK["bronz"]
+        b = RENK["marka_yumusak"] if gece_modu_mu() else RENK["bronz"]
 
         if slug == "plaj":
             canvas.create_arc(22, 18, 36, 32, start=0, extent=180, style=tk.ARC, outline=b, width=1.8)
@@ -1072,18 +1136,23 @@ class MusteriPaneli(Sayfa):
         bilgi = self._tema_kartlari.get(slug)
         if not bilgi:
             return
+        tuval = bilgi["canvas"]
         if aktif_mi:
-            bilgi["rozet"].itemconfigure(
+            tuval.itemconfigure(
                 bilgi["daire_id"], fill=RENK["marka_acik"], outline=RENK["marka"]
             )
-            bilgi["etiket"].config(fg=RENK["marka"])
+            tuval.itemconfigure(bilgi["etiket_id"], fill=RENK["marka"])
         else:
-            bilgi["rozet"].itemconfigure(
+            tuval.itemconfigure(
                 bilgi["daire_id"], fill=RENK["beyaz"], outline=RENK["kenarlik"]
             )
-            bilgi["etiket"].config(fg=RENK["metin"])
+            tuval.itemconfigure(bilgi["etiket_id"], fill=RENK["metin"])
 
     def _tema_hover(self, slug, giris):
+        try:
+            self.tema_canvas.configure(cursor="hand2" if giris else "")
+        except tk.TclError:
+            pass
         if not giris and self._secili_tema_slug == slug:
             return
         self._tema_gorunumunu_guncelle(slug, giris or self._secili_tema_slug == slug)
@@ -1107,19 +1176,19 @@ class MusteriPaneli(Sayfa):
         self.tema_detay_aciklama.config(text=bilgi["aciklama"])
 
         if hedef in config.ODA_TIPLERI:
-            cta_metin = "Suit Odalarını İncele" if hedef == "Suit" else "Aile Odalarını İncele"
+            cta_metin = t("tema_cta_suit") if hedef == "Suit" else t("tema_cta_aile")
             cta_komut = lambda tip=hedef: self.kaydir_odalar(oda_tipi=tip)
         elif hedef == "kampanyalar":
-            cta_metin = "Kampanyaları İncele"
+            cta_metin = t("tema_cta_kampanya")
             cta_komut = self._kampanyalara_git
         else:
-            cta_metin = "Bu Deneyim İçin Oda Ara"
+            cta_metin = t("tema_cta_ara")
             cta_komut = self.arama_odakla
 
         self.tema_detay_cta.config(text=cta_metin, command=cta_komut)
 
         if not self.tema_detay_kart.winfo_manager():
-            self.tema_detay_kart.pack(fill=tk.X, pady=(18, 0))
+            self.tema_detay_kart.pack(fill=tk.X, padx=48, pady=(0, 22))
         self.after_idle(self._on_icerik_configure)
 
     def _kampanyalara_git(self):
@@ -1138,191 +1207,48 @@ class MusteriPaneli(Sayfa):
         self.after_idle(self._on_icerik_configure)
 
     # ------------------------------------------------------------------
-    # Bölüm B2: Keşfedilecek Destinasyonlar (2x3 Izgara + Hover Zoom)
-    # ------------------------------------------------------------------
-    def _build_destinasyonlar_bolumu(self):
-        bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"], padx=48)
-
-        tk.Label(
-            bolum,
-            text="Keşfedilecek Destinasyonlar",
-            bg=RENK["acik_bg"],
-            fg=RENK["metin"],
-            font=FONT_SAYFA_BASLIK,
-        ).pack()
-
-        tk.Label(
-            bolum,
-            text="Dünyanın dört bir yanından ilham veren seçkin tatil rotaları",
-            bg=RENK["acik_bg"],
-            fg=RENK["ikincil"],
-            font=FONT_NORMAL,
-        ).pack(pady=(4, 18))
-
-        izgara = tk.Frame(bolum, bg=RENK["acik_bg"])
-        izgara.pack(anchor="center")
-        for c in range(3):
-            izgara.grid_columnconfigure(c, weight=1, uniform="dest")
-
-        dest_dir = os.path.join(config.PROJE_KLASORU, "assets", "destinasyonlar")
-
-        for idx, (slug, baslik) in enumerate(DESTINASYONLAR):
-            satir = idx // 3
-            sutun = idx % 3
-
-            kart = tk.Frame(
-                izgara,
-                bg=RENK["beyaz"],
-                highlightthickness=1,
-                highlightbackground=RENK["kenarlik"],
-            )
-            kart.grid(row=satir, column=sutun, sticky="nsew", padx=8, pady=8)
-
-            canvas = tk.Canvas(
-                kart,
-                width=360,
-                height=202,
-                bg=RENK["panel_bg"],
-                highlightthickness=0,
-            )
-            canvas.pack(fill=tk.BOTH, expand=True)
-
-            kareler = []
-            for k in range(3):
-                yol = os.path.join(dest_dir, f"{slug}_{k}.png")
-                if os.path.exists(yol):
-                    try:
-                        kareler.append(tk.PhotoImage(file=yol))
-                    except tk.TclError:
-                        break
-            self._dest_gorseller[slug] = kareler
-
-            img_id = None
-            placeholder_ids = []
-            if kareler:
-                img_id = canvas.create_image(180, 101, image=kareler[0], anchor=tk.CENTER)
-            else:
-                ph_eyebrow = canvas.create_text(
-                    180,
-                    84,
-                    text="✦  DESTİNASYON  ✦",
-                    fill=RENK["bronz_acik"],
-                    font=FONT_ETIKET,
-                )
-                ph_title = canvas.create_text(
-                    180,
-                    110,
-                    text=baslik.upper(),
-                    fill="#FFFFFF",
-                    font=FONT_SAYFA_BASLIK,
-                )
-                placeholder_ids = [ph_eyebrow, ph_title]
-
-            self._dest_kartlari[slug] = {
-                "kart": kart,
-                "canvas": canvas,
-                "img_id": img_id,
-                "kare": 0,
-                "hedef": 0,
-                "timer_id": None,
-            }
-
-            def _on_dest_resize(event, c=canvas, iid=img_id, ph=placeholder_ids):
-                cw = max(1, event.width)
-                ch = max(1, event.height)
-                if iid is not None:
-                    cx = cw * 0.5 + max(0.0, (360 - cw) * 0.42)
-                    c.coords(iid, cx, ch * 0.5)
-                if ph:
-                    c.coords(ph[0], cw * 0.5, ch * 0.5 - 14)
-                    c.coords(ph[1], cw * 0.5, ch * 0.5 + 12)
-
-            canvas.bind("<Configure>", _on_dest_resize)
-            canvas.bind("<Enter>", lambda _e, s=slug: self._dest_hover(s, True))
-            canvas.bind("<Leave>", lambda _e, s=slug: self._dest_hover(s, False))
-
-        return bolum
-
-    def _dest_hover(self, slug, giris):
-        bilgi = self._dest_kartlari.get(slug)
-        if not bilgi:
-            return
-        try:
-            if bilgi["kart"].winfo_exists():
-                bilgi["kart"].config(
-                    highlightbackground=RENK["marka"] if giris else RENK["kenarlik"]
-                )
-        except tk.TclError:
-            return
-
-        bilgi["hedef"] = 2 if giris else 0
-        if bilgi["img_id"] is None or len(self._dest_gorseller.get(slug, [])) <= 1:
-            return
-        if bilgi["kare"] == bilgi["hedef"]:
-            return
-        if bilgi["timer_id"] is None:
-            bilgi["timer_id"] = self.after(28, lambda s=slug: self._dest_anim_adim(s))
-
-    def _dest_anim_adim(self, slug):
-        bilgi = self._dest_kartlari.get(slug)
-        if not bilgi:
-            return
-        bilgi["timer_id"] = None
-        kareler = self._dest_gorseller.get(slug, [])
-        if not kareler or bilgi["img_id"] is None:
-            return
-        try:
-            canvas = bilgi["canvas"]
-            if not canvas.winfo_exists():
-                return
-            if bilgi["kare"] < bilgi["hedef"]:
-                bilgi["kare"] += 1
-            elif bilgi["kare"] > bilgi["hedef"]:
-                bilgi["kare"] -= 1
-            if 0 <= bilgi["kare"] < len(kareler):
-                canvas.itemconfigure(bilgi["img_id"], image=kareler[bilgi["kare"]])
-            if bilgi["kare"] != bilgi["hedef"]:
-                bilgi["timer_id"] = self.after(28, lambda s=slug: self._dest_anim_adim(s))
-        except tk.TclError:
-            bilgi["timer_id"] = None
-
-    # ------------------------------------------------------------------
-    # Bölüm B3: Misafir Deneyimleri & Yorumları (Sola Kayan Blog Karuseli)
+    # Bölüm B2: Misafir Deneyimleri & Yorumları (Sola Kayan Blog Karuseli)
     # ------------------------------------------------------------------
     def _build_yorumlar_bolumu(self):
-        bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"], padx=48)
+        bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"])
+        _arkaplan_deseni_ekle(bolum)
 
         self.yorum_ic = tk.Frame(bolum, bg=RENK["acik_bg"])
-        self.yorum_ic.pack(anchor="center")
+        self.yorum_ic.pack(anchor="center", padx=48, pady=(12, 10))
+        _arkaplan_deseni_ekle(self.yorum_ic)
 
-        ust = tk.Frame(self.yorum_ic, bg=RENK["acik_bg"])
-        ust.pack(fill=tk.X, pady=(0, 18))
+        ust_canvas = _DesenTuvali(self.yorum_ic, height=62)
+        ust_canvas.pack(fill=tk.X, pady=(0, 14))
 
-        baslik_kutu = tk.Frame(ust, bg=RENK["acik_bg"])
-        baslik_kutu.pack(side=tk.LEFT, fill=tk.X, expand=True)
-
-        tk.Label(
-            baslik_kutu,
-            text="Misafir Deneyimleri & Yorumları",
-            bg=RENK["acik_bg"],
-            fg=RENK["metin"],
+        ust_canvas.create_text(
+            0,
+            16,
+            text=t("yorumlar_baslik"),
+            fill=RENK["metin"],
             font=FONT_SAYFA_BASLIK,
             anchor="w",
-        ).pack(fill=tk.X)
-
-        tk.Label(
-            baslik_kutu,
-            text="Grand Horizon Resort & Spa misafirlerimizin konaklama hikâyeleri ve değerlendirmeleri",
-            bg=RENK["acik_bg"],
-            fg=RENK["ikincil"],
+        )
+        ust_canvas.create_text(
+            0,
+            44,
+            text=t("yorumlar_alt"),
+            fill=RENK["ikincil"],
             font=FONT_NORMAL,
             anchor="w",
-        ).pack(fill=tk.X, pady=(4, 0))
+        )
 
-        ok_kutu = tk.Frame(ust, bg=RENK["acik_bg"])
-        ok_kutu.pack(side=tk.RIGHT, anchor="s")
+        ok_kutu = tk.Frame(ust_canvas, bg=RENK["acik_bg"])
+        self.btn_yorum_yaz = buton_olustur(
+            ok_kutu,
+            text=t("yorum_yaz_btn"),
+            command=self._yorum_formu_ac_kapat,
+            stil="birincil",
+            padx=12,
+            pady=5,
+            font=FONT_KUCUK_KALIN,
+        )
 
-        buton_olustur(
+        self._yorum_sol_ok_btn = buton_olustur(
             ok_kutu,
             text="‹",
             command=lambda: self._yorum_kaydir(-1),
@@ -1330,7 +1256,8 @@ class MusteriPaneli(Sayfa):
             padx=12,
             pady=5,
             font=FONT_BASLIK,
-        ).pack(side=tk.LEFT, padx=(0, 6))
+        )
+        self._yorum_sol_ok_btn.pack(side=tk.LEFT, padx=(0, 6))
 
         buton_olustur(
             ok_kutu,
@@ -1342,6 +1269,13 @@ class MusteriPaneli(Sayfa):
             font=FONT_BASLIK,
         ).pack(side=tk.LEFT)
 
+        ok_win = ust_canvas.create_window(1166, 31, window=ok_kutu, anchor="e")
+        ust_canvas.bind(
+            "<Configure>",
+            lambda e: ust_canvas.coords(ok_win, max(120, e.width), 31),
+            add="+",
+        )
+
         self.yorum_viewport = tk.Canvas(
             self.yorum_ic,
             width=1166,
@@ -1352,11 +1286,199 @@ class MusteriPaneli(Sayfa):
         self.yorum_viewport.pack(anchor="center")
 
         self.yorum_strip = tk.Frame(self.yorum_viewport, bg=RENK["acik_bg"])
+        _arkaplan_deseni_ekle(self.yorum_strip)
         self._yorum_strip_win = self.yorum_viewport.create_window(
             (0, 0), window=self.yorum_strip, anchor="nw"
         )
 
-        for baslik, tag1, tag2, yazar, bas_harfler, tarih, puan, adaylar in MISAFIR_YORUMLARI:
+        # Sayfa noktaları (dinamik sayıda oluşturulur)
+        self.yorum_nokta_canvas = _DesenTuvali(self.yorum_ic, height=22)
+        self.yorum_nokta_canvas.pack(fill=tk.X, pady=(8, 0))
+        self.yorum_nokta_canvas.bind(
+            "<Configure>",
+            lambda _e: self._yorum_noktalari_guncelle(),
+            add="+",
+        )
+
+        # Yalnızca otel ziyaretini tamamlamış hesaplar için açılan yorum yazma formu
+        self.yorum_form_kart = kart_cerceve(self.yorum_ic, padx=22, pady=18)
+
+        tk.Label(
+            self.yorum_form_kart,
+            text=t("yorum_form_baslik"),
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            font=FONT_ALT_BASLIK,
+            anchor="w",
+        ).pack(fill=tk.X)
+        tk.Label(
+            self.yorum_form_kart,
+            text=t("yorum_form_alt"),
+            bg=RENK["beyaz"],
+            fg=RENK["ikincil"],
+            font=FONT_KUCUK,
+            anchor="w",
+        ).pack(fill=tk.X, pady=(2, 12))
+
+        ust_bilgi = tk.Frame(self.yorum_form_kart, bg=RENK["beyaz"])
+        ust_bilgi.pack(fill=tk.X, pady=(0, 10))
+        ust_bilgi.grid_columnconfigure(0, weight=2)
+        ust_bilgi.grid_columnconfigure(1, weight=3)
+        ust_bilgi.grid_columnconfigure(2, weight=2)
+
+        tk.Label(
+            ust_bilgi,
+            text=t("yorum_ad_soyad"),
+            bg=RENK["beyaz"],
+            fg=RENK["ikincil"],
+            font=FONT_ETIKET,
+            anchor="w",
+        ).grid(row=0, column=0, sticky="w", padx=(0, 10))
+        self.yorum_ad_entry = girdi_olustur(ust_bilgi, readonly=True)
+        self.yorum_ad_entry.grid(row=1, column=0, sticky="ew", padx=(0, 10), ipady=5)
+
+        tk.Label(
+            ust_bilgi,
+            text=t("yorum_oda_tur"),
+            bg=RENK["beyaz"],
+            fg=RENK["ikincil"],
+            font=FONT_ETIKET,
+            anchor="w",
+        ).grid(row=0, column=1, sticky="w", padx=(0, 10))
+        self.yorum_konaklama_var = tk.StringVar()
+        self.yorum_konaklama_combo = ttk.Combobox(
+            ust_bilgi,
+            textvariable=self.yorum_konaklama_var,
+            state="readonly",
+            font=FONT_NORMAL,
+        )
+        self.yorum_konaklama_combo.grid(row=1, column=1, sticky="ew", padx=(0, 10), ipady=3)
+
+        tk.Label(
+            ust_bilgi,
+            text=t("yorum_puan"),
+            bg=RENK["beyaz"],
+            fg=RENK["ikincil"],
+            font=FONT_ETIKET,
+            anchor="w",
+        ).grid(row=0, column=2, sticky="w")
+        yildiz_kutu = tk.Frame(ust_bilgi, bg=RENK["beyaz"])
+        yildiz_kutu.grid(row=1, column=2, sticky="w")
+
+        self._yildiz_btnleri = []
+        for idx in range(1, 6):
+            yb = tk.Button(
+                yildiz_kutu,
+                text="★",
+                command=lambda p=idx: self._yorum_puan_sec(p),
+                bg=RENK["beyaz"],
+                fg=RENK["bronz"],
+                activebackground=RENK["yuzey"],
+                activeforeground=RENK["bronz"],
+                relief=tk.FLAT,
+                bd=0,
+                padx=3,
+                pady=2,
+                font=("Segoe UI", 14, "bold"),
+                cursor="hand2",
+            )
+            yb.pack(side=tk.LEFT)
+            self._yildiz_btnleri.append(yb)
+        self.yorum_puan_lbl = tk.Label(
+            yildiz_kutu,
+            text="5 / 5",
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            font=FONT_KUCUK_KALIN,
+            padx=6,
+        )
+        self.yorum_puan_lbl.pack(side=tk.LEFT)
+        self._yorum_puan_sec(5)
+
+        tk.Label(
+            self.yorum_form_kart,
+            text=t("yorum_metin"),
+            bg=RENK["beyaz"],
+            fg=RENK["ikincil"],
+            font=FONT_ETIKET,
+            anchor="w",
+        ).pack(fill=tk.X, pady=(4, 4))
+
+        self.yorum_metin_text = tk.Text(
+            self.yorum_form_kart,
+            height=3,
+            bg=RENK["beyaz"],
+            fg=RENK["metin"],
+            insertbackground=RENK["marka"],
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=RENK["kenarlik_koyu"],
+            highlightcolor=RENK["marka"],
+            font=FONT_NORMAL,
+            wrap=tk.WORD,
+            padx=8,
+            pady=6,
+        )
+        self.yorum_metin_text.pack(fill=tk.X)
+
+        form_alt = tk.Frame(self.yorum_form_kart, bg=RENK["beyaz"])
+        form_alt.pack(fill=tk.X, pady=(10, 0))
+        buton_olustur(
+            form_alt,
+            text=t("yorum_yayinla"),
+            command=self._yorum_yayinla,
+            stil="birincil",
+            padx=16,
+            pady=6,
+        ).pack(side=tk.RIGHT)
+        buton_olustur(
+            form_alt,
+            text=t("yorum_vazgec"),
+            command=lambda: self._yorum_formu_ac_kapat(zorla=False),
+            stil="ikincil",
+            padx=14,
+            pady=6,
+        ).pack(side=tk.RIGHT, padx=(0, 8))
+
+        self._yorumlari_yeniden_ciz()
+        return bolum
+
+    def _yorumlari_yeniden_ciz(self):
+        for cocuk in self.yorum_strip.winfo_children():
+            if isinstance(cocuk, _DesenTuvali):
+                continue
+            cocuk.destroy()
+        self._yorum_gorseller.clear()
+        self._yorum_kart_listesi.clear()
+
+        yorumlar = getattr(self.app.otel, "yorumlar", [])
+        if not yorumlar:
+            tk.Label(
+                self.yorum_strip,
+                text=t("yorum_bos_liste"),
+                bg=RENK["beyaz"],
+                fg=RENK["ikincil"],
+                font=FONT_NORMAL,
+                padx=24,
+                pady=20,
+            ).pack(side=tk.LEFT)
+
+        for y in yorumlar:
+            baslik = y.get("yorum", "")
+            oda_tipi = y.get("oda_tipi", "Çift Kişilik")
+            tag1 = oda_tipi_metni(oda_tipi)
+            ham_etiket = y.get("etiket", "Doğrulanmış Misafir")
+            tag2 = t("yorum_dogrulanmis") if ham_etiket in ("Doğrulanmış Misafir", "Misafir Yorumu", "Misafir Deneyimi") else ham_etiket
+            yazar = y.get("yazar", "Misafir")
+            bas_harfler = y.get("bas_harfler") or (yazar[:2].upper())
+            tarih = tarih_uzun_formatla(y.get("tarih", ""))
+            try:
+                puan = f"{float(y.get('puan', 5)):.1f}"
+            except (ValueError, TypeError):
+                puan = "5.0"
+            adaylar = y.get("gorsel") or ["assets/gallery/big_01.png"]
+
             kart = tk.Frame(
                 self.yorum_strip,
                 width=self._yorum_kart_w,
@@ -1505,31 +1627,107 @@ class MusteriPaneli(Sayfa):
             self._yorum_kart_listesi.append({"kart": kart, "baslik": baslik_lbl})
             self._yorum_kart_hover_bagla(kart)
 
-        # Sayfa noktaları (0..3)
-        nokta_kutu = tk.Frame(self.yorum_ic, bg=RENK["acik_bg"])
-        nokta_kutu.pack(fill=tk.X, pady=(10, 0))
+        self._yorum_sayfa_sayisi = max(1, len(yorumlar) - 2)
+        if self._yorum_index >= self._yorum_sayfa_sayisi:
+            self._yorum_index = 0
 
-        self.yorum_nokta_canvas = tk.Canvas(
-            nokta_kutu,
-            width=88,
-            height=18,
-            bg=RENK["acik_bg"],
-            highlightthickness=0,
-        )
-        self.yorum_nokta_canvas.pack(anchor="center")
+        for did in self._yorum_nokta_idleri:
+            self.yorum_nokta_canvas.delete(did)
+        self._yorum_nokta_idleri.clear()
 
-        for i in range(4):
-            cx = 14 + i * 20
+        for i in range(self._yorum_sayfa_sayisi):
             did = self.yorum_nokta_canvas.create_oval(
-                cx - 4, 5, cx + 4, 13, fill="#D1D5DB", outline=""
+                0, 7, 8, 15, fill=RENK["kenarlik_koyu"], outline=""
             )
             self.yorum_nokta_canvas.tag_bind(
                 did, "<Button-1>", lambda _e, idx=i: self._yorum_git(idx)
             )
             self._yorum_nokta_idleri.append(did)
-        self._yorum_noktalari_guncelle()
 
-        return bolum
+        self._yorum_noktalari_guncelle()
+        self._yorum_offset_x = float(self._yorum_index * (self._yorum_kart_w + self._yorum_gap))
+        try:
+            self.yorum_viewport.coords(self._yorum_strip_win, -self._yorum_offset_x, 0)
+        except tk.TclError:
+            pass
+        self.after_idle(self._on_icerik_configure)
+
+    def _yorum_yazma_durumunu_guncelle(self):
+        """Giriş yapmış kullanıcının tamamlanmış konaklaması varsa yorum yazma seçeneğini açar."""
+        kullanici = self.app.hesap.aktif_kullanici
+        uygunlar = self.app.otel.tamamlanmis_konaklamalar(kullanici)
+        self._uygun_yorum_rezleri = uygunlar
+        self._yorum_rez_haritasi = {}
+
+        if not uygunlar or kullanici is None:
+            if self.btn_yorum_yaz.winfo_manager():
+                self.btn_yorum_yaz.pack_forget()
+            self._yorum_formu_ac_kapat(zorla=False)
+            return
+
+        if not self.btn_yorum_yaz.winfo_manager():
+            self.btn_yorum_yaz.pack(side=tk.LEFT, padx=(0, 10), before=self._yorum_sol_ok_btn)
+
+        self.yorum_ad_entry.config(state=tk.NORMAL)
+        self.yorum_ad_entry.delete(0, tk.END)
+        self.yorum_ad_entry.insert(0, kullanici.tam_ad)
+        self.yorum_ad_entry.config(state="readonly")
+
+        secenekler = []
+        for r in uygunlar:
+            try:
+                tip = self.app.otel.oda_bul(r.oda_no).tip
+            except OtelHatasi:
+                tip = "Çift Kişilik"
+            etiket = (
+                f"{oda_tipi_metni(tip)}  "
+                f"({r.no} • {r.giris.strftime(config.EKRAN_TARIH_FORMATI)} → {r.cikis.strftime(config.EKRAN_TARIH_FORMATI)})"
+            )
+            self._yorum_rez_haritasi[etiket] = r.no
+            secenekler.append(etiket)
+
+        self.yorum_konaklama_combo.configure(values=secenekler)
+        if secenekler:
+            self.yorum_konaklama_var.set(secenekler[0])
+
+    def _yorum_formu_ac_kapat(self, zorla=None):
+        hedef = (not self._yorum_formu_acik) if zorla is None else bool(zorla)
+        if hedef and not self._uygun_yorum_rezleri:
+            hedef = False
+        self._yorum_formu_acik = hedef
+        if hedef:
+            if not self.yorum_form_kart.winfo_manager():
+                self.yorum_form_kart.pack(fill=tk.X, pady=(14, 0))
+            self.yorum_metin_text.focus_set()
+        else:
+            if self.yorum_form_kart.winfo_manager():
+                self.yorum_form_kart.pack_forget()
+        self.after_idle(self._on_icerik_configure)
+
+    def _yorum_puan_sec(self, puan):
+        self._secili_puan = max(1, min(5, int(puan)))
+        for idx, btn in enumerate(self._yildiz_btnleri, start=1):
+            btn.config(fg=RENK["bronz"] if idx <= self._secili_puan else RENK["kenarlik_koyu"])
+        self.yorum_puan_lbl.config(text=f"{self._secili_puan} / 5")
+
+    def _yorum_yayinla(self):
+        kullanici = self.app.hesap.aktif_kullanici
+        secilen_etiket = self.yorum_konaklama_var.get()
+        rez_no = self._yorum_rez_haritasi.get(secilen_etiket)
+        metin = self.yorum_metin_text.get("1.0", tk.END)
+        try:
+            self.app.otel.yorum_ekle(kullanici, rez_no, self._secili_puan, metin)
+        except OtelHatasi as e:
+            messagebox.showerror(t("yorum_hata_baslik"), str(e))
+            return
+
+        self.yorum_metin_text.delete("1.0", tk.END)
+        self._yorum_puan_sec(5)
+        self._yorum_formu_ac_kapat(zorla=False)
+        self._yorum_index = 0
+        self._yorumlari_yeniden_ciz()
+        self._yorum_yazma_durumunu_guncelle()
+        messagebox.showinfo(t("yorum_basarili_baslik"), t("yorum_basarili_mesaj"))
 
     def _yorum_gorsel_yukle(self, adaylar):
         for rel_yol in adaylar:
@@ -1617,21 +1815,28 @@ class MusteriPaneli(Sayfa):
     def _yorum_noktalari_guncelle(self):
         if not hasattr(self, "yorum_nokta_canvas"):
             return
+        w = self.yorum_nokta_canvas.winfo_width()
+        if w <= 1:
+            w = max(88, 3 * self._yorum_kart_w + 2 * self._yorum_gap)
+        n = len(self._yorum_nokta_idleri)
+        start_x = w * 0.5 - ((max(1, n) - 1) * 20) * 0.5
         for i, did in enumerate(self._yorum_nokta_idleri):
-            cx = 14 + i * 20
+            cx = start_x + i * 20
             aktif = i == self._yorum_index
             r = 5 if aktif else 4
-            self.yorum_nokta_canvas.coords(did, cx - r, 9 - r, cx + r, 9 + r)
+            self.yorum_nokta_canvas.coords(did, cx - r, 11 - r, cx + r, 11 + r)
             self.yorum_nokta_canvas.itemconfigure(
-                did, fill=RENK["marka"] if aktif else "#D1D5DB"
+                did, fill=RENK["marka"] if aktif else RENK["kenarlik_koyu"]
             )
 
     def _yorum_kaydir(self, delta):
-        hedef = (self._yorum_index + delta) % 4
+        toplam = max(1, self._yorum_sayfa_sayisi)
+        hedef = (self._yorum_index + delta) % toplam
         self._yorum_git(hedef)
 
     def _yorum_git(self, hedef_idx):
-        hedef_idx = max(0, min(3, int(hedef_idx)))
+        maks = max(0, self._yorum_sayfa_sayisi - 1)
+        hedef_idx = max(0, min(maks, int(hedef_idx)))
         if self._yorum_anim_id is not None:
             try:
                 self.after_cancel(self._yorum_anim_id)
@@ -1700,26 +1905,37 @@ class MusteriPaneli(Sayfa):
     # Bölüm C: Sıkça Sorulan Sorular (SSS Akordeonu)
     # ------------------------------------------------------------------
     def _build_sss_bolumu(self):
-        bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"], padx=48, pady=24)
+        bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"])
+        _arkaplan_deseni_ekle(bolum)
 
-        tk.Label(
-            bolum,
-            text="Sıkça Sorulan Sorular",
-            bg=RENK["acik_bg"],
-            fg=RENK["metin"],
+        sss_ust = _DesenTuvali(bolum, height=84)
+        sss_ust.pack(fill=tk.X, pady=(18, 8))
+
+        s_baslik = sss_ust.create_text(
+            600,
+            32,
+            text=t("sss_baslik"),
+            fill=RENK["metin"],
             font=FONT_SAYFA_BASLIK,
-        ).pack()
-
-        tk.Label(
-            bolum,
-            text="Rezervasyon süreci, oda tipleri ve otel olanaklarımız hakkında hızlı yanıtlar",
-            bg=RENK["acik_bg"],
-            fg=RENK["ikincil"],
+        )
+        s_alt = sss_ust.create_text(
+            600,
+            62,
+            text=t("sss_alt"),
+            fill=RENK["ikincil"],
             font=FONT_NORMAL,
-        ).pack(pady=(4, 20))
+        )
+        sss_ust.bind(
+            "<Configure>",
+            lambda e: (
+                sss_ust.coords(s_baslik, e.width * 0.5, 32),
+                sss_ust.coords(s_alt, e.width * 0.5, 62),
+            ),
+            add="+",
+        )
 
         kart = kart_cerceve(bolum, padx=0, pady=0)
-        kart.pack(fill=tk.X, pady=(0, 16))
+        kart.pack(fill=tk.X, padx=48, pady=(0, 28))
 
         sorular = _sss_sorulari()
         for idx, (soru, cevap) in enumerate(sorular):
@@ -1761,7 +1977,7 @@ class MusteriPaneli(Sayfa):
                 cevap_frame,
                 text=cevap,
                 bg=RENK["beyaz"],
-                fg="#4B5563",
+                fg=RENK["ikincil"],
                 font=FONT_NORMAL,
                 anchor="w",
                 justify=tk.LEFT,
@@ -1788,7 +2004,7 @@ class MusteriPaneli(Sayfa):
 
     def _sss_hover(self, idx, giris):
         oge = self._sss_ogeleri[idx]
-        bg = "#F9FAFB" if giris else RENK["beyaz"]
+        bg = RENK["yuzey"] if giris else RENK["beyaz"]
         oge["baslik_frame"].config(bg=bg)
         oge["soru_lbl"].config(bg=bg)
         oge["ok_lbl"].config(bg=bg)
@@ -2067,7 +2283,7 @@ class MusteriPaneli(Sayfa):
             ic,
             text=metin,
             bg=RENK["beyaz"],
-            fg="#374151",
+            fg=RENK["ikincil"],
             font=FONT_NORMAL,
             justify=tk.LEFT,
             anchor="w",
@@ -2120,15 +2336,6 @@ class MusteriPaneli(Sayfa):
             try:
                 if lbl.winfo_exists():
                     lbl.config(wraplength=max(320, genislik - pay))
-            except tk.TclError:
-                pass
-        dest_w = min(360, max(296, (genislik - 144) // 3))
-        dest_h = max(168, int(round(dest_w * 202 / 360)))
-        for bilgi in self._dest_kartlari.values():
-            try:
-                c = bilgi["canvas"]
-                if c.winfo_exists():
-                    c.configure(width=dest_w, height=dest_h)
             except tk.TclError:
                 pass
         if hasattr(self, "yorum_viewport"):
@@ -2208,8 +2415,8 @@ class MusteriPaneli(Sayfa):
     def _sekme_butonlarini_guncelle(self):
         for k, btn in self.sekme_btnleri.items():
             if self._calisma_alani_acik and k == self.aktif_sekme:
-                btn.config(bg=RENK["marka"], fg="#FFFFFF")
-                hover_bagla(btn, RENK["marka"], RENK["marka_hover"], normal_fg="#FFFFFF", hover_fg="#FFFFFF")
+                btn.config(bg=RENK["marka"], fg=RENK["marka_fg"])
+                hover_bagla(btn, RENK["marka"], RENK["marka_hover"], normal_fg=RENK["marka_fg"], hover_fg=RENK["marka_fg"])
             else:
                 btn.config(bg=RENK["yuzey"], fg=RENK["metin"])
                 hover_bagla(btn, RENK["yuzey"], RENK["yuzey_hover"], normal_fg=RENK["metin"], hover_fg=RENK["marka"])
@@ -2304,27 +2511,89 @@ class MusteriPaneli(Sayfa):
         self.smooth_scroll_to(self.rez_bolumu)
 
     def kaydir_odalar(self, oda_tipi=None):
-        if oda_tipi and oda_tipi in (["Tümü"] + list(config.ODA_TIPLERI)):
-            self.tip_var.set(oda_tipi)
+        if oda_tipi:
+            if oda_tipi in self._tip_kod_to_etiket:
+                self.tip_var.set(self._tip_kod_to_etiket[oda_tipi])
+            elif oda_tipi in self._tip_etiket_to_kod:
+                self.tip_var.set(oda_tipi)
         self._calisma_alanini_ac("odalar")
         self._oda_tablosunu_doldur()
         self.smooth_scroll_to(self.rez_bolumu)
 
     # ------------------------------------------------------------------
-    # Tarih Doğrulama, Oda Arama, Kat Planı ve Rezervasyon İşlemleri
+    # Açılır Takvim Seçicisi & Tarih Doğrulama Yardımcıları
     # ------------------------------------------------------------------
+    def _takvim_kapat(self):
+        if self._acik_takvim is not None:
+            try:
+                self._acik_takvim.kapat()
+            except tk.TclError:
+                pass
+            self._acik_takvim = None
+
+    def _takvim_ac(self, alan):
+        self._takvim_kapat()
+        bugun = date.today()
+        if alan == "giris":
+            try:
+                secili = dogrulama.tarih_coz(self.giris_var.get())
+            except OtelHatasi:
+                secili = bugun + timedelta(days=1)
+            min_t = bugun
+            anchor = self.giris_entry
+            on_sec = self._giris_takvim_secildi
+        else:
+            try:
+                giris_t = dogrulama.tarih_coz(self.giris_var.get())
+            except OtelHatasi:
+                giris_t = bugun + timedelta(days=1)
+            min_t = max(bugun + timedelta(days=1), giris_t + timedelta(days=1))
+            try:
+                secili = dogrulama.tarih_coz(self.cikis_var.get())
+            except OtelHatasi:
+                secili = min_t
+            if secili < min_t:
+                secili = min_t
+            anchor = self.cikis_entry
+            on_sec = self._cikis_takvim_secildi
+
+        self._acik_takvim = TakvimSecici(
+            self,
+            anchor,
+            on_sec=on_sec,
+            secili_tarih=secili,
+            min_tarih=min_t,
+        )
+
+    def _giris_takvim_secildi(self, gun):
+        self._acik_takvim = None
+        self.giris_var.set(gun.strftime(config.EKRAN_TARIH_FORMATI))
+        try:
+            cikis_t = dogrulama.tarih_coz(self.cikis_var.get())
+        except OtelHatasi:
+            cikis_t = None
+        if cikis_t is None or cikis_t <= gun:
+            self.cikis_var.set((gun + timedelta(days=1)).strftime(config.EKRAN_TARIH_FORMATI))
+        self._gun_sayisini_guncelle()
+
+    def _cikis_takvim_secildi(self, gun):
+        self._acik_takvim = None
+        self.cikis_var.set(gun.strftime(config.EKRAN_TARIH_FORMATI))
+        self._gun_sayisini_guncelle()
+
     def _gun_sayisini_guncelle(self):
         try:
             giris = dogrulama.tarih_coz(self.giris_var.get())
             cikis = dogrulama.tarih_coz(self.cikis_var.get())
             fark = (cikis - giris).days
             if fark > 0:
+                anahtar = "gece_tek" if fark == 1 else "gece_cogul"
                 self.gece_lbl.config(
-                    text=f"{fark} Gece", bg=RENK["marka_acik"], fg=RENK["marka"]
+                    text=t(anahtar, n=fark), bg=RENK["marka_acik"], fg=RENK["marka"]
                 )
             else:
                 self.gece_lbl.config(
-                    text="Geçersiz aralık", bg=RENK["dolu_bg"], fg=RENK["dolu"]
+                    text=t("tarih_gecersiz"), bg=RENK["dolu_bg"], fg=RENK["dolu"]
                 )
         except OtelHatasi:
             self.gece_lbl.config(text="-", bg=RENK["yuzey"], fg=RENK["ikincil"])
@@ -2364,9 +2633,13 @@ class MusteriPaneli(Sayfa):
         gece = (cikis - giris).days
         toplam_oda = len(self.app.otel.odalar)
         self.rez_ozet_serit_lbl.config(
-            text=(
-                f"{giris.strftime(config.EKRAN_TARIH_FORMATI)} → {cikis.strftime(config.EKRAN_TARIH_FORMATI)} "
-                f"({gece} Gece)  •  {kisi} Kişi  •  {len(uygunlar)} / {toplam_oda} oda uygun"
+            text=t(
+                "ozet_arama",
+                giris=giris.strftime(config.EKRAN_TARIH_FORMATI),
+                cikis=cikis.strftime(config.EKRAN_TARIH_FORMATI),
+                gece=gece,
+                kisi=kisi,
+                sayi=len(uygunlar),
             )
         )
 
@@ -2408,14 +2681,12 @@ class MusteriPaneli(Sayfa):
         self.secili_oda = oda
         self.aktif_giris = giris
         self.aktif_cikis = cikis
-        self.cekmece_baslik_lbl.config(text=f"Seçilen Oda: {oda.no} ({oda.tip}) — 3D İç Görünüm")
+        self.cekmece_baslik_lbl.config(text=f"{t('rez_ozet_oda', no=oda.no, tip=oda_tipi_metni(oda.tip))}")
 
         self.secim_durum_lbl.config(
             text=(
-                f"Seçili Oda: {onizleme['oda_no']} ({onizleme['oda_tipi']})  •  "
-                f"{oda.kapasite} Kişi  •  {onizleme['gece']} Gece\n"
-                f"Gecelik: {para_formatla(onizleme['gecelik_fiyat'])}  •  "
-                f"Toplam Tutar: {para_formatla(onizleme['toplam'])}"
+                f"{t('rez_ozet_oda', no=onizleme['oda_no'], tip=oda_tipi_metni(onizleme['oda_tipi']))}\n"
+                f"{t('rez_ozet_detay', giris=giris.strftime(config.EKRAN_TARIH_FORMATI), cikis=cikis.strftime(config.EKRAN_TARIH_FORMATI), gece=onizleme['gece'], toplam=para_formatla(onizleme['toplam']))}"
             ),
             fg=RENK["metin"],
         )
@@ -2515,25 +2786,27 @@ class MusteriPaneli(Sayfa):
 
         if kullanici is None:
             self.hesap_bilgi_lbl.config(
-                text="Rezervasyon yapmak için giriş yapın. Bilgileriniz hesabınızdan otomatik doldurulur.",
+                text=t("hesap_giris_uyari"),
                 fg=RENK["uyari"],
             )
             self.btn_hesaba_git.grid()
             self.rezlerim_girisli.pack_forget()
             self.rezlerim_girissiz.pack(fill=tk.X)
             self.sorgulanan_rez = None
+            self._yorum_yazma_durumunu_guncelle()
             return
 
         aktif = self.app.otel.aktif_rezervasyon_sayisi(kullanici)
         sinir = config.HESAP_BASINA_AKTIF_REZ_SINIRI
         self.hesap_bilgi_lbl.config(
-            text=f"Rezervasyon {kullanici.tam_ad} adına yapılacak.  •  Aktif rezervasyon hakkı: {aktif} / {sinir}",
+            text=f"{t('hesap_aktif_bilgi', ad=kullanici.tam_ad)}  •  {aktif} / {sinir}",
             fg=RENK["musait"] if aktif < sinir else RENK["dolu"],
         )
         self.btn_hesaba_git.grid_remove()
         self.rezlerim_girissiz.pack_forget()
         self.rezlerim_girisli.pack(fill=tk.X)
         self._rezervasyonlarimi_doldur()
+        self._yorum_yazma_durumunu_guncelle()
 
     def _rezervasyonlarimi_doldur(self):
         kullanici = self.app.hesap.aktif_kullanici
@@ -2544,7 +2817,7 @@ class MusteriPaneli(Sayfa):
         satirlar = []
         for r in rezler:
             try:
-                oda_metni = f"{r.oda_no} - {self.app.otel.oda_bul(r.oda_no).tip}"
+                oda_metni = f"{r.oda_no} - {oda_tipi_metni(self.app.otel.oda_bul(r.oda_no).tip)}"
             except OtelHatasi:
                 oda_metni = str(r.oda_no)
             satirlar.append((r.no, (
@@ -2554,10 +2827,10 @@ class MusteriPaneli(Sayfa):
                 r.cikis.strftime(config.EKRAN_TARIH_FORMATI),
                 r.kisi,
                 para_formatla(r.toplam),
-                r.durum,
+                durum_metni(r.durum),
             )))
         self.rez_tablo.doldur(satirlar)
-        self.rezlerim_baslik_lbl.config(text=f"{kullanici.tam_ad} - {len(rezler)} rezervasyon")
+        self.rezlerim_baslik_lbl.config(text=f"{t('sorgu_baslik')} — {kullanici.tam_ad} ({len(rezler)})")
         if onceki and onceki in [s[0] for s in satirlar]:
             self.rez_tablo.tree.selection_set(onceki)
         self._rez_secildi()
@@ -2614,10 +2887,11 @@ class MusteriPaneli(Sayfa):
             self.viewport.refresh_current_view()
 
     def _oda_tablosunu_doldur(self):
-        tip = self.tip_var.get()
-        odalar = self.app.otel.odalari_getir(None if tip == "Tümü" else tip)
+        secilen = self.tip_var.get()
+        tip_kodu = self._tip_etiket_to_kod.get(secilen, None if secilen == "Tümü" else secilen)
+        odalar = self.app.otel.odalari_getir(tip_kodu)
         satirlar = [
-            (oda.no, (oda.no, oda.tip, f"{oda.kapasite} Kişi", para_formatla(oda.fiyat)))
+            (oda.no, (oda.no, oda_tipi_metni(oda.tip), str(oda.kapasite), para_formatla(oda.fiyat)))
             for oda in sorted(odalar, key=lambda o: o.no)
         ]
         iidler = [str(iid) for iid, _ in satirlar]
@@ -2647,10 +2921,12 @@ class MusteriPaneli(Sayfa):
 
         self.oda_galeri.goster(oda.tip)
         self.oda_bilgi_lbl.config(
-            text=(
-                f"Oda {oda.no} - {oda.tip}\n"
-                f"Kapasite: {oda.kapasite} kişi\n"
-                f"Gecelik Fiyat: {para_formatla(oda.fiyat)}"
+            text=t(
+                "tum_odalar_bilgi",
+                no=oda.no,
+                tip=oda_tipi_metni(oda.tip),
+                kapasite=oda.kapasite,
+                fiyat=para_formatla(oda.fiyat),
             )
         )
 
@@ -2692,7 +2968,7 @@ class MusteriPaneli(Sayfa):
         self.btn_asistan_fab.tkraise()
         self._chatbot_acik = True
         self.btn_asistan_fab.config(
-            text="✕ Asistanı Kapat",
+            text=t("asistan_kapat"),
             bg=RENK["panel_bg"],
             fg=RENK["bronz_acik"],
         )
@@ -2716,16 +2992,16 @@ class MusteriPaneli(Sayfa):
                 self.chatbot_panel.place_forget()
             if self.btn_asistan_fab.winfo_exists():
                 self.btn_asistan_fab.config(
-                    text="✦ Otel Asistanı",
+                    text=t("asistan_ac"),
                     bg=RENK["marka"],
-                    fg="#FFFFFF",
+                    fg=RENK["marka_fg"],
                 )
                 hover_bagla(
                     self.btn_asistan_fab,
                     RENK["marka"],
                     RENK["marka_hover"],
-                    normal_fg="#FFFFFF",
-                    hover_fg="#FFFFFF",
+                    normal_fg=RENK["marka_fg"],
+                    hover_fg=RENK["marka_fg"],
                 )
         except tk.TclError:
             pass
@@ -2759,6 +3035,7 @@ class MusteriPaneli(Sayfa):
         self.oturum_degisti()
 
     def gizlendi(self):
+        self._takvim_kapat()
         for anim_id_attr in ("_scroll_anim_id", "_arama_vurgu_id"):
             anim_id = getattr(self, anim_id_attr, None)
             if anim_id is not None:
@@ -2768,14 +3045,6 @@ class MusteriPaneli(Sayfa):
                     pass
                 setattr(self, anim_id_attr, None)
         self._yorum_oto_durdur()
-        for bilgi in self._dest_kartlari.values():
-            tid = bilgi.get("timer_id")
-            if tid is not None:
-                try:
-                    self.after_cancel(tid)
-                except tk.TclError:
-                    pass
-                bilgi["timer_id"] = None
         if hasattr(self, "chatbot_panel"):
             self.asistani_kapat()
         self.hero.durdur()

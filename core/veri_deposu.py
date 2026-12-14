@@ -11,6 +11,87 @@ VARSAYILAN_ADMIN = {
     "sifre": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
 }
 
+VARSAYILAN_YORUMLAR = [
+    {
+        "id": "YR-0001",
+        "rez_no": "RZ-0001",
+        "yazar": "Selin & Emre Karaca",
+        "telefon": "",
+        "bas_harfler": "SK",
+        "oda_tipi": "Suit",
+        "etiket": "Doğrulanmış Misafir",
+        "puan": 5,
+        "yorum": "Gün batımında deniz manzaralı suitimizle unutulmaz bir balayı yaşadık.",
+        "tarih": "2026-11-18",
+        "gorsel": ["assets/gallery/big_03.png", "assets/gallery/small_03.png"],
+    },
+    {
+        "id": "YR-0002",
+        "rez_no": "RZ-0002",
+        "yazar": "Zeynep Arslan",
+        "telefon": "",
+        "bas_harfler": "ZA",
+        "oda_tipi": "Çift Kişilik",
+        "etiket": "Doğrulanmış Misafir",
+        "puan": 5,
+        "yorum": "Sonsuzluk havuzu ve aromaterapi spa ritüeli tüm yılın yorgunluğunu aldı.",
+        "tarih": "2026-12-04",
+        "gorsel": ["assets/gallery/big_07.png", "assets/gallery/small_07.png"],
+    },
+    {
+        "id": "YR-0003",
+        "rez_no": "RZ-0003",
+        "yazar": "Murat Demir",
+        "telefon": "",
+        "bas_harfler": "MD",
+        "oda_tipi": "Aile Odası",
+        "etiket": "Doğrulanmış Misafir",
+        "puan": 5,
+        "yorum": "3D kat planından seçtiğimiz aile odası tatilimizi çok kolaylaştırdı.",
+        "tarih": "2026-11-29",
+        "gorsel": ["assets/odalar/aile_1.png", "assets/gallery/small_04.png"],
+    },
+    {
+        "id": "YR-0004",
+        "rez_no": "RZ-0004",
+        "yazar": "Deniz Kaya",
+        "telefon": "",
+        "bas_harfler": "DK",
+        "oda_tipi": "Çift Kişilik",
+        "etiket": "Doğrulanmış Misafir",
+        "puan": 5,
+        "yorum": "Ege mutfağının taze lezzetleri ve 7/24 güler yüzlü resepsiyon harikaydı.",
+        "tarih": "2026-11-22",
+        "gorsel": ["assets/gallery/big_05.png", "assets/gallery/small_05.png"],
+    },
+    {
+        "id": "YR-0005",
+        "rez_no": "RZ-0005",
+        "yazar": "Elif Aydın",
+        "telefon": "",
+        "bas_harfler": "EA",
+        "oda_tipi": "Suit",
+        "etiket": "Doğrulanmış Misafir",
+        "puan": 5,
+        "yorum": "Mavi bayraklı sakin kumsalı ve ahşap iskelesiyle huzur arayanlar için birebir.",
+        "tarih": "2026-11-12",
+        "gorsel": ["assets/gallery/big_06.png", "assets/gallery/small_06.png"],
+    },
+    {
+        "id": "YR-0006",
+        "rez_no": "RZ-0006",
+        "yazar": "Burak Şahin",
+        "telefon": "",
+        "bas_harfler": "BŞ",
+        "oda_tipi": "Tek Kişilik",
+        "etiket": "Doğrulanmış Misafir",
+        "puan": 5,
+        "yorum": "Sabah kahvemizi panoramik terasta içmek her kuruşuna değen bir ayrıcalıktı.",
+        "tarih": "2026-12-03",
+        "gorsel": ["assets/gallery/big_08.png", "assets/gallery/small_08.png"],
+    },
+]
+
 
 class VeriDeposu:
     """JSON dosyalarından okuma ve yazma işlemlerini yöneten veri katmanı."""
@@ -21,11 +102,13 @@ class VeriDeposu:
             self.rezervasyonlar_yolu = config.REZERVASYONLAR_DOSYASI
             self.admin_yolu = config.ADMIN_DOSYASI
             self.kullanicilar_yolu = config.KULLANICILAR_DOSYASI
+            self.yorumlar_yolu = config.YORUMLAR_DOSYASI
         else:
             self.odalar_yolu = os.path.join(klasor, "odalar.json")
             self.rezervasyonlar_yolu = os.path.join(klasor, "rezervasyonlar.json")
             self.admin_yolu = os.path.join(klasor, "admin.json")
             self.kullanicilar_yolu = os.path.join(klasor, "kullanicilar.json")
+            self.yorumlar_yolu = os.path.join(klasor, "yorumlar.json")
 
     @staticmethod
     def _varsayilan_odalar():
@@ -121,3 +204,15 @@ class VeriDeposu:
         if isinstance(ham_veri, dict) and "kullanici" in ham_veri and "sifre" in ham_veri:
             return ham_veri
         return dict(VARSAYILAN_ADMIN)
+
+    def yorumlari_yukle(self):
+        """Misafir yorumlarını okur; dosya yoksa veya bozuksa başlangıç yorumlarını oluşturur."""
+        ham_veri = self._json_oku(self.yorumlar_yolu)
+        if isinstance(ham_veri, list) and all(isinstance(k, dict) and "yorum" in k for k in ham_veri):
+            return ham_veri
+        baslangic = [dict(y) for y in VARSAYILAN_YORUMLAR]
+        self.yorumlari_kaydet(baslangic)
+        return baslangic
+
+    def yorumlari_kaydet(self, yorumlar):
+        self._json_yaz(self.yorumlar_yolu, list(yorumlar))
