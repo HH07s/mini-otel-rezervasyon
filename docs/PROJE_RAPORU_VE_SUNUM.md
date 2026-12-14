@@ -88,22 +88,162 @@ Aşağıdaki tablo, proje yönergesindeki Müşteri ve Yönetici gereksinimlerin
 ## 4. Akış Şemaları *(Selim + Erdem)*
 
 > [!NOTE]
-> Bu bölümde 4.1–4.5 alt başlıkları **Selim** tarafından Draw.io / Mermaid diyagramlarıyla doldurulacaktır. **4.6 Yönetici Giriş Kontrolü Akış Şeması (Erdem)** bölümü eksiksiz ve yayına hazır olarak aşağıda yer almaktadır.
+> 4.1–4.5 akış şemaları **Selim**, 4.6 Yönetici Giriş Kontrolü akış şeması **Erdem** tarafından hazırlanmıştır. Şemalar Mermaid ile yazılmıştır; GitHub'da doğrudan çizilir, Word/PDF raporu için `docs/akis_semalari/` klasöründeki görseller kullanılır.
 
 ### 4.1 Genel Program Akışı *(Selim)*
-`[Selim Eklentisi: AnaEkran -> Müşteri Paneli / Yönetici Giriş -> AdminPaneli genel akış şeması (Draw.io görseli veya Mermaid diyagramı) buraya eklenecek.]`
+
+Program `main.py` ile başlar. Önce `VeriDeposu` JSON dosyalarını okur (dosya yoksa ya da bozuksa program çökmez, boş listeyle başlar), ardından `Otel`, `IstatistikServisi`, `YetkiServisi` ve `HesapServisi` nesneleri **bir kez** oluşturulup bütün ekranlara aynı nesneler verilir. Böylece bir ekranda yapılan değişiklik (ör. yeni rezervasyon) diğer ekranlarda da hemen görünür. Ekranlar arası geçiş yeni pencere açmadan, `App.goster(sayfa_adi)` ile ilgili `Frame`'in öne getirilmesiyle yapılır. Yönetici paneline giriş yapılmadan gidilmek istenirse `goster` isteği otomatik olarak Yönetici Giriş ekranına yönlendirir.
+
+```mermaid
+flowchart TD
+    A(["Başla: python main.py"]) --> B["VeriDeposu: odalar, rezervasyonlar,<br/>admin, kullanıcılar ve yorumlar JSON'dan okunur"]
+    B --> B1{"Dosya var ve<br/>okunabilir mi?"}
+    B1 -- "Hayır" --> B2["Boş liste ile devam et<br/>(program çökmez)"]
+    B1 -- "Evet" --> C
+    B2 --> C["Otel, IstatistikServisi, YetkiServisi,<br/>HesapServisi nesneleri bir kez oluşturulur"]
+    C --> D["App penceresi kurulur,<br/>Müşteri Paneli gösterilir"]
+    D --> E{"Kullanıcı ne yapmak istiyor?"}
+
+    E -- "Oda ara / görüntüle" --> F["Uygun Oda Arama (Şema 4.2)"]
+    E -- "Rezervasyon yap" --> G{"Müşteri hesabıyla<br/>giriş yapılmış mı?"}
+    G -- "Hayır" --> G1["Müşteri Giriş / Kayıt ekranı"]
+    G1 --> G
+    G -- "Evet" --> H["Rezervasyon Oluşturma (Şema 4.4)"]
+    E -- "Rezervasyonlarım: sorgula / iptal" --> I["Rezervasyon İptali (Şema 4.5)"]
+    E -- "Yönetici girişi" --> J{"admin_girisli?"}
+    J -- "Hayır" --> K["Yönetici Giriş ekranı (Şema 4.6)"]
+    K --> K1{"Kullanıcı adı ve<br/>şifre doğru mu?"}
+    K1 -- "Hayır" --> K2["Hata mesajı gösterilir"] --> K
+    K1 -- "Evet" --> L["admin_girisli = True"]
+    J -- "Evet" --> M
+    L --> M["Yönetici Paneli: Özet, Oda Yönetimi,<br/>Rezervasyon Yönetimi, Müşteriler,<br/>Doluluk, Gelir ve İstatistik"]
+    M --> N["Çıkış Yap: admin_girisli = False"]
+    N --> D
+
+    F --> E
+    H --> E
+    I --> E
+    E -- "Pencereyi kapat" --> Z(["Bitiş: Veriler her işlemde<br/>zaten JSON'a kaydedilmiştir"])
+```
 
 ### 4.2 Uygun Oda Arama Akış Şeması *(Selim)*
-`[Selim Eklentisi: uygun_odalari_bul(giris, cikis, kisi) akış şeması buraya eklenecek — tarih/kişi doğrulama -> kapasite filtresi -> oda_musait_mi kontrolü -> fiyata göre sıralama.]`
+
+Müşteri giriş tarihi, çıkış tarihi ve kişi sayısını girer. Arayüz önce metni tarihe çevirir (`dogrulama.tarih_coz`), sonra `Otel.uygun_odalari_bul(giris, cikis, kisi)` çağrılır. Fonksiyon önce girdileri kontrol eder; ardından her odaya iki soru sorar: *"kapasitesi yetiyor mu?"* ve *"bu tarihlerde boş mu?"*. Kapasite kontrolü ucuz olduğu için önce yapılır; kapasitesi yetmeyen odanın rezervasyonlarına hiç bakılmaz. İki soruyu da geçen odalar fiyata göre ucuzdan pahalıya sıralanıp döndürülür.
+
+```mermaid
+flowchart TD
+    A(["Başla: Oda Bul butonu"]) --> B[/"Giriş tarihi, çıkış tarihi,<br/>kişi sayısı girilir"/]
+    B --> C{"Tarihler GG.AA.YYYY<br/>biçiminde geçerli mi?"}
+    C -- "Hayır" --> X1["DogrulamaHatasi:<br/>'Geçersiz tarih'"] --> XE
+    C -- "Evet" --> D{"cikis <= giris?"}
+    D -- "Evet" --> X2["DogrulamaHatasi: 'Çıkış tarihi giriş<br/>tarihinden sonra olmalıdır.'"] --> XE
+    D -- "Hayır" --> E{"giris < bugün?"}
+    E -- "Evet" --> X3["DogrulamaHatasi: 'Giriş tarihi<br/>bugünden önce olamaz.'"] --> XE
+    E -- "Hayır" --> F{"kişi pozitif bir<br/>tam sayı mı?"}
+    F -- "Hayır" --> X4["DogrulamaHatasi: 'Kişi sayısı pozitif<br/>bir tam sayı olmalıdır.'"] --> XE
+    F -- "Evet" --> G["uygunlar = [ ]"]
+    G --> H{"Sırada kontrol edilecek<br/>oda var mı?"}
+    H -- "Evet" --> I{"oda.kapasite < kisi?"}
+    I -- "Evet (atla)" --> H
+    I -- "Hayır" --> J{"oda_musait_mi(oda, giris, cikis)?<br/>(Şema 4.3)"}
+    J -- "Hayır (atla)" --> H
+    J -- "Evet" --> K["uygunlar.append(oda)"] --> H
+    H -- "Hayır" --> L["uygunlar fiyata göre sıralanır<br/>(ucuzdan pahalıya)"]
+    L --> M{"Liste boş mu?"}
+    M -- "Evet" --> N["'Uygun Oda Bulunamadı'<br/>bilgisi gösterilir"] --> Z
+    M -- "Hayır" --> O["Uygun odalar kat planında<br/>ve listede gösterilir"] --> Z
+    XE["messagebox.showerror ile<br/>hata nedeni gösterilir"] --> Z(["Bitiş"])
+```
 
 ### 4.3 Tarih Çakışması Kontrolü Akış Şeması *(Selim)*
-`[Selim Eklentisi: tarihler_cakisiyor_mu(g1, c1, g2, c2) ve oda_musait_mi(...) akış şeması buraya eklenecek.]`
+
+Bir odanın belirli tarihlerde boş olup olmadığını `Otel.oda_musait_mi(oda_no, giris, cikis, haric_rez_no=None)` belirler. Fonksiyon bütün rezervasyonları tek tek dolaşır; iptal edilmiş olanları, başka odaya ait olanları ve (güncelleme sırasında) güncellenen rezervasyonun kendisini atlar. Kalan her rezervasyon için `tarihler_cakisiyor_mu` çağrılır; **bir tane bile** çakışma bulunursa döngü beklemeden `False` döndürür. Hiç çakışma yoksa oda müsaittir.
+
+```mermaid
+flowchart TD
+    A(["Başla: oda_musait_mi(oda_no, giris, cikis, haric_rez_no)"]) --> B{"Sırada kontrol edilecek<br/>rezervasyon var mı?"}
+    B -- "Hayır" --> T(["Bitiş: True döndür<br/>(oda müsait)"])
+    B -- "Evet" --> C{"rez.aktif_mi()?"}
+    C -- "Hayır: iptal edilmiş,<br/>odayı tutmaz" --> B
+    C -- "Evet" --> D{"rez.oda_no == oda_no?"}
+    D -- "Hayır: başka oda" --> B
+    D -- "Evet" --> E{"rez.no == haric_rez_no?"}
+    E -- "Evet: güncellenen<br/>rezervasyonun kendisi" --> B
+    E -- "Hayır" --> F{"tarihler_cakisiyor_mu:<br/>rez.giris < cikis<br/>VE giris < rez.cikis ?"}
+    F -- "Hayır" --> B
+    F -- "Evet" --> Y(["Bitiş: False döndür<br/>(oda dolu)"])
+```
+
+**Örnek (10–15 Kasım rezervasyonu varken):**
+
+| Yeni talep | `10 < cikis` | `giris < 15` | Sonuç |
+|---|---|---|---|
+| 12–17 Kasım | 10 < 17 ✔ | 12 < 15 ✔ | **Çakışır → oda dolu** |
+| 15–17 Kasım | 10 < 17 ✔ | 15 < 15 ✘ | Çakışmaz → oda müsait (çıkış günü yeni giriş yapılabilir) |
+| 05–10 Kasım | 10 < 10 ✘ | 5 < 15 ✔ | Çakışmaz → oda müsait |
 
 ### 4.4 Rezervasyon Oluşturma Akış Şeması *(Selim)*
-`[Selim Eklentisi: rezervasyon_olustur(...) akış şeması buraya eklenecek — alan doğrulama -> oda_bul -> kapasite kontrolü -> müsaitlik kontrolü -> ücret hesabı -> _yeni_rez_no -> _kaydet.]`
+
+Müşteri kat planından boş bir odaya tıklar ve "Rezervasyonu Tamamla" der. Rezervasyon müşteri hesabına bağlı olduğundan ad, soyad ve telefon hesap bilgilerinden alınır. Önce `rezervasyon_onizle` ile **kayıt yapmadan** bütün kontroller çalıştırılır ve müşteriye oda, tarihler, gece sayısı, gecelik fiyat ve toplam tutar gösterilir. Müşteri onaylarsa `hesap_ile_rezervasyon_olustur` hesap başına aktif rezervasyon sınırını (3) kontrol eder ve `rezervasyon_olustur`'u çağırır. Arama ekranında oda uygun görünmüş olsa bile kontroller burada **bir kez daha** yapılır; çünkü arama ile onay arasında başka biri aynı odayı almış olabilir.
+
+```mermaid
+flowchart TD
+    A(["Başla: Rezervasyonu Tamamla"]) --> B{"Oda seçildi mi?"}
+    B -- "Hayır" --> X0["'Lütfen önce kat planından<br/>müsait bir oda seçin' uyarısı"] --> Z
+    B -- "Evet" --> C{"Müşteri hesabıyla<br/>giriş yapılmış mı?"}
+    C -- "Hayır" --> C1["'Giriş yapmanız gerekiyor'<br/>Giriş / Kayıt ekranına yönlendir"] --> Z
+    C -- "Evet" --> D["rezervasyon_onizle(oda, giris, cikis, kisi)<br/>(kayıt YAPMAZ, sadece kontrol eder)"]
+    D --> D1{"Kontroller geçti mi?<br/>(tarih, oda var mı, kapasite, çakışma)"}
+    D1 -- "Hayır" --> XE
+    D1 -- "Evet" --> E[/"Onay penceresi: oda, tarihler, gece sayısı,<br/>gecelik fiyat, gece × fiyat = toplam"/]
+    E --> F{"Müşteri onaylıyor mu?"}
+    F -- "Hayır" --> Z
+    F -- "Evet" --> G{"Hesabın aktif rezervasyon<br/>sayısı >= 3 mü?"}
+    G -- "Evet" --> X1["SinirHatasi"] --> XE
+    G -- "Hayır" --> H{"Ad, soyad, telefon dolu mu?<br/>Ad harf, telefon 10-11 rakam mı?"}
+    H -- "Hayır" --> X2["DogrulamaHatasi"] --> XE
+    H -- "Evet" --> I{"_girdi_kontrol: cikis > giris,<br/>giris >= bugün, kişi > 0 ?"}
+    I -- "Hayır" --> X3["DogrulamaHatasi"] --> XE
+    I -- "Evet" --> J{"oda_bul: oda sistemde var mı?"}
+    J -- "Hayır" --> X4["BulunamadiHatasi"] --> XE
+    J -- "Evet" --> K{"kisi > oda.kapasite?"}
+    K -- "Evet" --> X5["KapasiteHatasi"] --> XE
+    K -- "Hayır" --> L{"oda_musait_mi?<br/>(Şema 4.3)"}
+    L -- "Hayır" --> X6["CakismaHatasi"] --> XE
+    L -- "Evet" --> M["gece = (cikis - giris).days<br/>toplam = gece × oda.fiyat"]
+    M --> N["_yeni_rez_no(): en büyük numara + 1<br/>(ör. RZ-0007)"]
+    N --> O["Rezervasyon nesnesi oluşturulur,<br/>durum = Aktif, listeye eklenir"]
+    O --> P["_kaydet(): odalar.json ve<br/>rezervasyonlar.json güncellenir"]
+    P --> Q["'Rezervasyon oluşturuldu: RZ-0007'<br/>bilgi mesajı"] --> Z
+    XE["messagebox.showerror ile<br/>hata nedeni gösterilir"] --> Z(["Bitiş"])
+```
 
 ### 4.5 Rezervasyon İptal Akış Şeması *(Selim)*
-`[Selim Eklentisi: rezervasyon_iptal(rez_no) akış şeması buraya eklenecek — rezervasyon_bul -> aktif_mi kontrolü -> iptal_et -> _kaydet.]`
+
+Müşteri "Rezervasyonlarım" listesinden bir rezervasyon seçer. İptal butonu yalnızca rezervasyon aktifse ve çıkış tarihi henüz geçmemişse etkin olur. Müşteri onay verince `hesap_ile_rezervasyon_iptal` rezervasyonun gerçekten bu müşteriye ait olduğunu kontrol eder, ardından `rezervasyon_iptal` çağrılır. Kayıt **silinmez**; yalnızca durumu `İptal` yapılır. Böylece geçmiş korunur, `oda_musait_mi` iptal edilen kaydı atladığı için oda o tarihler için tekrar müsait olur ve gelir hesabı bu kaydı dışarıda bırakır. Yönetici panelindeki iptal de aynı `rezervasyon_iptal` fonksiyonunu kullanır (sahiplik kontrolü olmadan).
+
+```mermaid
+flowchart TD
+    A(["Başla: Rezervasyonlarım"]) --> B[/"Listeden rezervasyon seçilir<br/>(RZ no ile detay gösterilir)"/]
+    B --> C{"Durum Aktif VE<br/>çıkış tarihi > bugün?"}
+    C -- "Hayır" --> C1["İptal butonu pasif kalır"] --> Z
+    C -- "Evet" --> D["İptal Et butonuna basılır"]
+    D --> E{"'Emin misiniz?'<br/>onayı verildi mi?"}
+    E -- "Hayır" --> Z
+    E -- "Evet" --> F{"Müşteri giriş yapmış mı?"}
+    F -- "Hayır" --> X1["YetkiHatasi"] --> XE
+    F -- "Evet" --> G{"rezervasyon_bul: RZ no<br/>sistemde var mı?"}
+    G -- "Hayır" --> X2["BulunamadiHatasi"] --> XE
+    G -- "Evet" --> H{"Rezervasyon bu müşterinin mi?<br/>(telefon eşleşiyor mu)"}
+    H -- "Hayır" --> X3["YetkiHatasi: 'Bu rezervasyon size ait değil.'"] --> XE
+    H -- "Evet" --> I{"rez.aktif_mi()?"}
+    I -- "Hayır" --> X4["DogrulamaHatasi: 'zaten iptal edilmiş'"] --> XE
+    I -- "Evet" --> J["rez.iptal_et(): durum = İptal<br/>(kayıt silinmez)"]
+    J --> K["_kaydet(): rezervasyonlar.json güncellenir"]
+    K --> L["Oda bu tarihlerde yeniden müsait olur<br/>(oda_musait_mi iptalleri atlar)"]
+    L --> M["'RZ-xxxx iptal edildi' mesajı,<br/>liste yenilenir"] --> Z
+    XE["messagebox.showerror ile<br/>hata nedeni gösterilir"] --> Z(["Bitiş"])
+```
 
 ---
 
@@ -250,7 +390,7 @@ App(tk.Tk) ──► Sayfa(tk.Frame) ◄── AnaEkran, MusteriPaneli, AdminGir
 
 ## 6. Tarih ve Oda Uygunluğu, Doluluk ve Gelir Algoritmaları *(Selim + Erdem)*
 
-### 6.1 Tarih Çakışması ve Oda Uygunluğu Algoritması *(Selim — Özet + Eklenti Alanı)*
+### 6.1 Tarih Çakışması ve Oda Uygunluğu Algoritması *(Selim)*
 `core/otel.py` içindeki rezervasyon motoru, her rezervasyonu **`[giris, cikis)` yarı açık aralığı** olarak modeller; giriş günü konaklamaya dahildir, çıkış günü ise oda boşaldığı için hariç tutulur.
 
 İki rezervasyon aralığının çakışma koşulu (`Otel.tarihler_cakisiyor_mu`):
@@ -271,7 +411,59 @@ Diğer çekirdek kurallar (`core/otel.py`):
 - **`rezervasyon_olustur(...)`:** Arayüzde arama yapılmış olsa bile `_rezervasyon_kontrol` ile oda varlığı (`BulunamadiHatasi`), kapasite (`KapasiteHatasi`) ve çakışma (`CakismaHatasi`) kontrollerini sunucu/core tarafında tekrar uygular.
 - **`_yeni_rez_no()`:** `len(rezervasyonlar) + 1` yerine mevcut numaralardaki en büyük sayıyı bulup `+ 1` ekleyerek (`RZ-0001` formatında) silme veya bozuk kayıt durumlarında numara çakışmasını önler.
 
-`[Selim Eklentisi: Tarih çakışması mantığının tersinden ispatı (De Morgan) ve uygun oda arama / rezervasyon güncelleme adımlarının Selim'in kendi cümleleriyle anlatımı buraya eklenecek.]`
+#### 6.1.1 Çakışma formülü nasıl bulundu? (Tersinden düşünme ve De Morgan)
+
+İki rezervasyonun ne zaman çakıştığını doğrudan yazmak zordur; çünkü kısmi binme, biri diğerinin içinde olma, biri diğerini kapsama gibi birçok durum vardır. Bunun yerine **ne zaman çakışmadığını** düşündük. İki aralık yalnızca iki durumda çakışmaz:
+
+1. Birinci rezervasyon, ikincisi başlamadan **bitmiştir**: `cikis1 <= giris2`
+2. İkinci rezervasyon, birincisi başlamadan **bitmiştir**: `cikis2 <= giris1`
+
+Yani: `Çakışmıyor = (cikis1 <= giris2) VEYA (cikis2 <= giris1)`
+
+Çakışma bunun tersidir. De Morgan kuralına göre `DEĞİL (A VEYA B) = (DEĞİL A) VE (DEĞİL B)` olduğundan:
+
+`Çakışıyor = DEĞİL(cikis1 <= giris2) VE DEĞİL(cikis2 <= giris1)`
+`Çakışıyor = (giris2 < cikis1) VE (giris1 < cikis2)`
+
+Koddaki tek satır tam olarak budur: `return giris1 < cikis2 and giris2 < cikis1`. Bu formül yukarıdaki tablodaki beş durumun hepsini tek bir koşulla doğru sonuçlandırır; her durum için ayrı `if` yazmaya gerek kalmaz.
+
+**Neden `<` kullanıldı, `<=` değil?** Çıkış günü oda boşalır. 10–15 Kasım rezervasyonu varken 15–17 Kasım talebinde `15 < 15` yanlış olduğu için çakışma çıkmaz ve yönergedeki *"ilk müşterinin çıkış yaptığı tarihten itibaren oda yeni rezervasyonlar için kullanılabilir olmalıdır"* kuralı sağlanır. `<=` kullansaydık aynı gün çıkış-giriş yapılamazdı.
+
+#### 6.1.2 Uygun oda arama adımları (`uygun_odalari_bul`)
+
+1. **Girdiler kontrol edilir** (`_girdi_kontrol`): çıkış girişten sonra mı, giriş bugünden önce değil mi, kişi sayısı pozitif bir tam sayı mı. Bu kontrol olmasaydı, örneğin ters tarihler girildiğinde hiçbir rezervasyonla çakışma bulunmaz ve bütün odalar "uygun" görünürdü.
+2. Boş bir `uygunlar` listesi açılır ve otelin bütün odaları tek tek dolaşılır.
+3. **Kapasite kontrolü önce yapılır:** `oda.kapasite < kisi` ise oda hemen atlanır. Bu kontrol tek bir karşılaştırmadır; kapasitesi yetmeyen oda için rezervasyon listesini taramaya gerek kalmaz.
+4. **Tarih kontrolü:** `oda_musait_mi` o odanın aktif rezervasyonlarından herhangi biriyle çakışma var mı diye bakar (Şema 4.3).
+5. İki kontrolü de geçen oda listeye eklenir; liste sonunda `sort(key=lambda oda: oda.fiyat)` ile ucuzdan pahalıya sıralanır.
+
+Böylece yönergenin istediği gibi oda yalnızca "genel olarak dolu/boş" diye değil, **seçilen tarih aralığına göre** değerlendirilir. Odalar `n`, rezervasyonlar `r` adet ise en kötü durumda `n × r` karşılaştırma yapılır; 20 oda ve yüzlerce rezervasyon için bu anında sonuç verir.
+
+#### 6.1.3 Kapasite kontrolü
+
+Kapasite iki yerde kontrol edilir: aramada (`oda.kapasite < kisi` olan oda listelenmez) ve rezervasyon oluşturulurken (`_rezervasyon_kontrol` içinde `kisi > oda.kapasite` ise `KapasiteHatasi`). İkinci kontrol gereklidir, çünkü yönetici panelinden ya da başka bir yoldan arama yapılmadan rezervasyon oluşturulmak istenebilir. Motor arayüze güvenmez; her kural motorun içinde de vardır.
+
+#### 6.1.4 Konaklama süresi ve ücret hesabı
+
+- `gece_sayisi(giris, cikis) = (cikis - giris).days`. İki `date` nesnesinin farkı bir `timedelta` verir; `.days` gün sayısını döndürür. Kullanıcıdan gece sayısı ayrıca istenmez.
+- `ucret_hesapla(oda, giris, cikis)`: `toplam = gece × oda.fiyat`.
+- **Örnek:** Oda 201 (Çift Kişilik, 2.700 ₺/gece), 10.03.2027 → 13.03.2027: `gece = 3`, `toplam = 3 × 2.700 = 8.100 ₺`.
+- Hesaplanan `gece` ve `toplam` rezervasyon kaydına **o anki fiyatla** yazılır. Yönetici daha sonra odanın fiyatını değiştirse bile eski rezervasyonların tutarı değişmez; müşteri onayladığı fiyatı öder.
+
+#### 6.1.5 Rezervasyon güncelleme adımları (`rezervasyon_guncelle`)
+
+Yönetici bir rezervasyonun odasını, tarihlerini veya kişi sayısını değiştirdiğinde:
+
+1. Rezervasyon numarayla bulunur; yoksa `BulunamadiHatasi`, iptal edilmişse `DogrulamaHatasi` verilir.
+2. Yeni değerler, yeni rezervasyon oluştururken kullanılan **aynı** `_rezervasyon_kontrol` fonksiyonundan geçer: tarih, oda var mı, kapasite, çakışma.
+3. **`haric_rez_no` parametresi:** Çakışma kontrolünde güncellenen rezervasyonun kendisi atlanır. Bu olmasaydı, örneğin 10–15 Kasım rezervasyonunu 10–14 Kasım'a kısaltmak isteyen yönetici, rezervasyonun kendi eski tarihleriyle "çakışıyor" hatası alırdı.
+4. Gece sayısı ve toplam ücret yeni değerlere göre yeniden hesaplanır, kayıt güncellenir ve `_kaydet()` ile dosyaya yazılır.
+
+Yönetici eski kayıtları düzeltebilsin diye güncellemede geçmiş tarihe izin verilir (`gecmise_izin=True`); yeni rezervasyonda ise geçmiş tarih kabul edilmez.
+
+#### 6.1.6 Rezervasyon numarası (`_yeni_rez_no`)
+
+Numara `len(rezervasyonlar) + 1` ile değil, mevcut numaraların **en büyüğü + 1** ile üretilir. Kayıt sayısı ile numara her zaman aynı olmayabilir; örneğin dosyadan bir kayıt elle silinirse `len + 1` daha önce verilmiş bir numarayı tekrar üretir. En büyük + 1 yöntemi numaraların her zaman benzersiz kalmasını sağlar. Biçim `RZ-0001`, `RZ-0002` şeklindedir (`config.REZ_NO_ONEKI`).
 
 ---
 
