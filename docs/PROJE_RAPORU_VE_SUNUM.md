@@ -815,7 +815,6 @@ Ayrıca dosya katmanında `FileNotFoundError` ve `JSONDecodeError` yakalanır (B
 | `python3 -m test.test_algoritma` | Tarih çakışması (6 senaryo), gece/ücret hesabı, `oda_musait_mi`, `uygun_odalari_bul`, `_yeni_rez_no`, `rezervasyon_olustur/onizle/iptal/guncelle/ara`, `musterileri_getir`, Türkçe `İ/I` ve kenar durumlar | **100 / 100 test geçti** |
 | `python3 -m test.test_servisler` | `YetkiServisi` (SHA-256, 3 deneme 30 sn kilit, kilitliyken doğru şifre reddi, süre sonu sıfırlama, `admin.json` eksik/bozuk), `IstatistikServisi` (20 odada 15 dolu = %75.0, 0 odada `ZeroDivisionError` koruması, iptaller hariç gelir, silinmiş oda koruması), `dogrulama`, `VeriDeposu` entegrasyonu | **99 / 99 test geçti** |
 | `python3 -m test.test_senaryolar` | `PROJE_PLANI.md` Bölüm 10'daki 17 uçtan uca senaryonun gerçek çekirdek ve dosya katmanı üzerinden doğrulanması | **17 / 17 senaryo geçti** |
-
 | `python3 -m test.test_hesap` | Müşteri hesabı: kayıt, giriş, tuzlu şifre, telefon biçimi, hesap başına rezervasyon sınırı, başkasının rezervasyonunu iptal edememe | **39 / 39 test geçti** |
 | `python3 -m unittest test.test_giris_arkaplan` | Giriş ekranlarının iki fazlı arka plan animasyonu, görsellerin bulunması, eksik görselde ve Pillow kurulu değilken çökmeden çalışma (Tkinter) | **7 / 7 test geçti** |
 
