@@ -319,6 +319,23 @@ class Otel:
             )
         return self.rezervasyon_olustur(kullanici.musteri(), oda_no, giris, cikis, kisi)
 
+    def hesap_ile_rezervasyon_bul(self, kullanici, rez_no):
+        """Müşterinin rezervasyon numarasıyla sorgulaması: yalnızca kendi kaydını bulabilir.
+
+        Numara hiç yoksa da başkasına aitse de aynı mesaj verilir; böylece başka
+        müşterilerin rezervasyon numaraları dışarıdan tahmin edilip doğrulanamaz.
+        """
+        if kullanici is None:
+            raise YetkiHatasi("Sorgulama için önce giriş yapmalısınız.")
+        aranan = dogrulama.bos_olmayan(rez_no, "Rezervasyon numarası").upper()
+        try:
+            rez = self.rezervasyon_bul(aranan)
+        except BulunamadiHatasi:
+            rez = None
+        if rez is None or rez.musteri.telefon != kullanici.telefon:
+            raise BulunamadiHatasi(f"{aranan} numaralı rezervasyon hesabınızda bulunamadı.")
+        return rez
+
     def hesap_ile_rezervasyon_iptal(self, kullanici, rez_no):
         """Müşteri yalnızca kendi rezervasyonunu iptal edebilir."""
         if kullanici is None:

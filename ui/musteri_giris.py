@@ -50,7 +50,7 @@ class MusteriGiris(Sayfa):
         # Üstte ince 3px zümrüt vurgu şeridi
         tk.Frame(dis, bg=RENK["marka"], height=3).pack(fill=tk.X)
 
-        ic = tk.Frame(dis, bg=RENK["beyaz"], padx=26, pady=22)
+        ic = tk.Frame(dis, bg=RENK["beyaz"], padx=26, pady=18)
         ic.pack(fill=tk.BOTH, expand=True)
 
         tk.Label(
@@ -118,7 +118,7 @@ class MusteriGiris(Sayfa):
             anchor="w",
         ).pack(fill=tk.X)
         entry = girdi_olustur(kart, show="*" if gizli else "", width=width, font=FONT_NORMAL)
-        entry.pack(fill=tk.X, pady=(3, 9), ipady=5)
+        entry.pack(fill=tk.X, pady=(3, 7), ipady=5)
         return entry
 
     def _giris_kartini_kur(self, ebeveyn):
