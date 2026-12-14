@@ -1,3 +1,11 @@
+"""Rezervasyon motoru (core/otel.py) testleri.
+
+Tarih çakışması, ücret hesabı, oda müsaitliği, rezervasyon numarası, oluşturma,
+önizleme, iptal, güncelleme ve arama kuralları kontrol edilir. Gerçek data/ dosyalarına
+dokunulmaz: dosyaya yazmayan bellek içi bir TestOteli kullanılır.
+Çalıştırma: python -m test.test_algoritma
+"""
+
 from datetime import date, timedelta
 
 import config
@@ -19,10 +27,12 @@ toplam_test = 0
 
 
 def tarih(gun, ay=11, yil=2026):
+    """Testlerde kısa yazmak için verilen gün/ay/yıldan date oluşturur (varsayılan Kasım 2026)."""
     return date(yil, ay, gun)
 
 
 def kontrol(aciklama, sonuc, beklenen):
+    """Sonucu beklenen değerle karşılaştırır, sonucu ekrana yazar ve sayaçları günceller."""
     global gecen_test, toplam_test
     toplam_test += 1
     if sonuc == beklenen:
@@ -34,6 +44,7 @@ def kontrol(aciklama, sonuc, beklenen):
 
 
 def cakisma_testleri():
+    """10-15 Kasım rezervasyonuna göre çakışan ve çakışmayan tarih aralıklarını dener."""
     print("--- Tarih çakışması (mevcut rezervasyon: 10-15 Kasım) ---")
     mevcut_giris = tarih(10)
     mevcut_cikis = tarih(15)
@@ -56,6 +67,7 @@ def cakisma_testleri():
 
 
 def ucret_testleri():
+    """Gece sayısı ve toplam ücret hesabını kontrol eder."""
     print("--- Gece sayısı ve ücret ---")
     oda = Oda(201, "Çift Kişilik", 2, 2700)
 
@@ -110,6 +122,7 @@ class TestOteli(Otel):
         self.kayit_sayisi = 0
 
     def oda_bul(self, no):
+        """Numarası verilen odayı listeden döndürür."""
         for oda in self.odalar:
             if oda.no == no:
                 return oda
@@ -154,6 +167,7 @@ def numaralar(liste):
 # ---------------------------------------------------------------------------
 
 def musaitlik_testleri():
+    """Aktif ve iptal edilmiş rezervasyonların oda müsaitliğine etkisini dener."""
     print("--- Oda müsaitliği (201: aktif, 301: iptal edilmiş rezervasyon) ---")
     otel = ornek_otel([
         rez("RZ-0001", 201, ileri(10), ileri(15)),
@@ -183,6 +197,7 @@ def musaitlik_testleri():
 
 
 def rez_no_testleri():
+    """Yeni rezervasyon numarası üretimini ve numarayla kayıt bulmayı dener."""
     print("--- Rezervasyon numarası ve rezervasyon bulma ---")
     kontrol("Hiç rezervasyon yok -> RZ-0001",
             ornek_otel()._yeni_rez_no(), "RZ-0001")
@@ -208,6 +223,7 @@ def rez_no_testleri():
 
 
 def olusturma_testleri():
+    """Geçerli ve geçersiz girdilerle rezervasyon oluşturmayı dener."""
     print("--- Rezervasyon oluşturma ---")
     otel = ornek_otel()
     musteri = ornek_musteri()
@@ -281,6 +297,7 @@ def olusturma_testleri():
 
 
 def onizleme_testleri():
+    """Onay ekranı önizlemesinin doğru özet verdiğini ve kayıt yapmadığını kontrol eder."""
     print("--- Rezervasyon önizleme ---")
     otel = ornek_otel([rez("RZ-0001", 201, ileri(10), ileri(15))])
 
@@ -313,6 +330,7 @@ def onizleme_testleri():
 
 
 def iptal_testleri():
+    """İptal işlemini ve iptal edilmiş kaydın tekrar iptal edilememesini dener."""
     print("--- Rezervasyon iptali ---")
     otel = ornek_otel([rez("RZ-0001", 201, ileri(10), ileri(15))])
 
@@ -333,6 +351,7 @@ def iptal_testleri():
 
 
 def guncelleme_testleri():
+    """Oda, tarih ve kişi sayısı güncellemesini ve ücretin yeniden hesaplanmasını dener."""
     print("--- Rezervasyon güncelleme ---")
     otel = ornek_otel([
         rez("RZ-0001", 201, ileri(10), ileri(15), kisi=2),
@@ -375,6 +394,7 @@ def guncelleme_testleri():
 
 
 def arama_testleri():
+    """Ad, telefon, oda ve rezervasyon numarasıyla aramayı ve müşteri listesini dener."""
     print("--- Rezervasyon arama ve müşteri listesi ---")
     otel = ornek_otel([
         rez("RZ-0001", 201, ileri(10), ileri(15),
@@ -413,6 +433,8 @@ def arama_testleri():
 
 
 def kenar_durum_testleri():
+    """Kod incelemesinde bulunan uç durumların (ters tarih, 0 kişi vb.) doğru reddedildiğini dener.
+    """
     print("--- Kenar durumlar (kod incelemesinde bulunanlar) ---")
     otel = ornek_otel([
         rez("RZ-0001", 201, ileri(10), ileri(15),

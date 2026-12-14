@@ -1,3 +1,9 @@
+"""Eski karşılama (seçim) ekranı: Müşteri Portalı / Yönetici Girişi.
+
+Program artık doğrudan müşteri vitriniyle açıldığı için bu sayfa hiçbir yerden açılmaz;
+proje raporunda (Bölüm 8.1) anlatıldığı için dosya korunmuştur.
+"""
+
 import tkinter as tk
 
 from ui.ortak import (
@@ -18,6 +24,7 @@ class AnaEkran(Sayfa):
     """Müşteri Rezervasyon Portalı ve Yönetici Girişi arasında seçim sunan karşılama ekranı."""
 
     def __init__(self, ebeveyn, app):
+        """Ortadaki kartı, başlığı ve iki giriş düğmesini kurar."""
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
 
         merkez = kart_cerceve(self, bg=RENK["beyaz"], padx=0, pady=0)

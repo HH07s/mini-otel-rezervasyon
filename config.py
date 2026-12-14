@@ -1,3 +1,9 @@
+"""Uygulama genelinde kullanılan sabit ayarlar.
+
+Dosya yolları, oda tipleri, rezervasyon durumları, tarih biçimleri ve hesap sınırları
+tek yerde tutulur; diğer modüller bu değerleri doğrudan buradan okur.
+"""
+
 import os
 
 # Dosyaların Bulunduğu Konumlar

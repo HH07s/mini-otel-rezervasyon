@@ -1,3 +1,9 @@
+"""JSON dosyalarıyla okuma/yazma yapan veri katmanı (VeriDeposu).
+
+Odalar, rezervasyonlar, yönetici bilgisi, müşteri hesapları ve yorumlar ayrı JSON
+dosyalarında tutulur. Dosya yoksa veya bozuksa program çökmez; varsayılan değerlerle açılır.
+"""
+
 import json
 import os
 
@@ -97,6 +103,11 @@ class VeriDeposu:
     """JSON dosyalarından okuma ve yazma işlemlerini yöneten veri katmanı."""
 
     def __init__(self, klasor=None):
+        """Dosya yollarını belirler.
+
+        klasor verilmezse config.py'deki gerçek veri dosyaları, verilirse (testlerde)
+        o klasördeki dosyalar kullanılır.
+        """
         if klasor is None:
             self.odalar_yolu = config.ODALAR_DOSYASI
             self.rezervasyonlar_yolu = config.REZERVASYONLAR_DOSYASI
@@ -155,6 +166,7 @@ class VeriDeposu:
             json.dump(veri, dosya, ensure_ascii=False, indent=2)
 
     def odalari_yukle(self):
+        """Odaları okur; dosya yoksa veya bozuksa 20 varsayılan odayı oluşturup kaydeder."""
         ham_veri = self._json_oku(self.odalar_yolu)
         if isinstance(ham_veri, list):
             try:
@@ -168,10 +180,12 @@ class VeriDeposu:
         return odalar
 
     def odalari_kaydet(self, odalar):
+        """Oda listesini odalar.json dosyasına yazar."""
         veri = [oda.to_dict() for oda in odalar]
         self._json_yaz(self.odalar_yolu, veri)
 
     def rezervasyonlari_yukle(self):
+        """Rezervasyonları okur; dosya yoksa veya bozuksa boş liste döndürür."""
         ham_veri = self._json_oku(self.rezervasyonlar_yolu)
         if not isinstance(ham_veri, list):
             return []
@@ -182,6 +196,7 @@ class VeriDeposu:
             return []
 
     def rezervasyonlari_kaydet(self, rezervasyonlar):
+        """Rezervasyon listesini rezervasyonlar.json dosyasına yazar."""
         veri = [rez.to_dict() for rez in rezervasyonlar]
         self._json_yaz(self.rezervasyonlar_yolu, veri)
 
@@ -196,10 +211,12 @@ class VeriDeposu:
             return []
 
     def kullanicilari_kaydet(self, kullanicilar):
+        """Müşteri hesaplarını kullanicilar.json dosyasına yazar."""
         veri = [kullanici.to_dict() for kullanici in kullanicilar]
         self._json_yaz(self.kullanicilar_yolu, veri)
 
     def admin_bilgisi_yukle(self):
+        """Yönetici kullanıcı adı ve şifre özetini okur; yoksa varsayılan bilgiyi döndürür."""
         ham_veri = self._json_oku(self.admin_yolu)
         if isinstance(ham_veri, dict) and "kullanici" in ham_veri and "sifre" in ham_veri:
             return ham_veri
@@ -215,4 +232,5 @@ class VeriDeposu:
         return baslangic
 
     def yorumlari_kaydet(self, yorumlar):
+        """Misafir yorumlarını yorumlar.json dosyasına yazar."""
         self._json_yaz(self.yorumlar_yolu, list(yorumlar))

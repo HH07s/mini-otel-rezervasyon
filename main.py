@@ -1,5 +1,5 @@
 # Uygulama giriş noktası (Proje Planı Bölüm 6.2).
-# Tüm arayüz ekranlarının paylaşacağı tekil (singleton) servis nesnelerini başlatır.
+# Tüm arayüz ekranlarının paylaşacağı ortak servis nesnelerini (her birinden tek bir tane) başlatır.
 
 from core.hesap import HesapServisi
 from core.istatistik import IstatistikServisi
@@ -10,6 +10,7 @@ from ui.app import App
 
 
 def main():
+    """Servisleri oluşturur, ana pencereyi açar ve Tkinter olay döngüsünü başlatır."""
     # 1. Veri deposu ve temel servisler program açılışında bir kez oluşturulur.
     # Tüm ekranlar aynı otel, istatistik ve yetki örnekleri üzerinden çalışır.
     depo = VeriDeposu()

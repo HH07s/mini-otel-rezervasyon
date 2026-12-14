@@ -79,6 +79,7 @@ class TestOteli(Otel):
         self.kayit_sayisi = 0
 
     def oda_bul(self, no):
+        """Numarası verilen odayı listeden döndürür."""
         for oda in self.odalar:
             if oda.no == no:
                 return oda

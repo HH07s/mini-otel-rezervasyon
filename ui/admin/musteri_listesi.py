@@ -1,3 +1,5 @@
+"""Yönetici paneli Müşteri Listesi sayfası: rezervasyonlardan türetilen müşteri tablosu ve arama."""
+
 from datetime import date
 import tkinter as tk
 from tkinter import ttk
@@ -21,14 +23,15 @@ from ui.ortak import (
 
 
 class MusteriListesiSayfasi(Sayfa):
-    """Rezervasyonlardan türetilen CRM müşteri kayıtları dizini."""
+    """Rezervasyonlardan türetilen müşteri listesi sayfası."""
 
     def __init__(self, ebeveyn, app):
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
         self._build_ui()
 
     def _build_ui(self):
-        # 1. Üst Başlık ve 3 Kompakt KPI Pili
+        """Başlığı, özet çiplerini, arama/filtre çubuğunu ve müşteri tablosunu kurar."""
+        # 1. Üst başlık ve 3 küçük özet kutusu
         ust = tk.Frame(self, bg=RENK["acik_bg"], padx=24)
         ust.pack(fill=tk.X, pady=(18, 10))
 
@@ -138,6 +141,7 @@ class MusteriListesiSayfasi(Sayfa):
         self.tablo.pack(fill=tk.BOTH, expand=True)
 
     def _kpi_cip_olustur(self, ebeveyn, baslik, deger_renk, son=False):
+        """Başlık ve değerden oluşan küçük bir özet kutusu (çip) oluşturur."""
         cip = kart_cerceve(ebeveyn, padx=14, pady=8)
         cip.pack(side=tk.LEFT, padx=(0, 0 if son else 8))
         tk.Label(
@@ -165,6 +169,7 @@ class MusteriListesiSayfasi(Sayfa):
         self.yenile()
 
     def yenile(self):
+        """Müşteri listesini ve özet sayılarını yeniden hesaplayıp tabloyu doldurur."""
         tum_musteriler = self.app.otel.musterileri_getir()
         toplam_kayit = len(tum_musteriler)
         tekil_misafir = self.app.istatistik.toplam_musteri()

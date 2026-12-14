@@ -1,3 +1,5 @@
+"""Müşteri hesabını (kayıt olan kullanıcıyı) temsil eden veri modeli."""
+
 from models.musteri import Musteri
 
 
@@ -9,6 +11,10 @@ class Kullanici:
     """
 
     def __init__(self, ad, soyad, telefon, sifre_ozeti, tuz, olusturma=""):
+        """Hesap bilgilerini saklar.
+
+        Şifrenin kendisi tutulmaz; tuz (salt) ile birlikte hesaplanan özeti saklanır.
+        """
         self.ad = ad
         self.soyad = soyad
         self.telefon = telefon
@@ -18,6 +24,7 @@ class Kullanici:
 
     @property
     def tam_ad(self):
+        """'Ad Soyad' biçiminde tam adı döndürür."""
         return f"{self.ad} {self.soyad}"
 
     def musteri(self):
@@ -25,6 +32,7 @@ class Kullanici:
         return Musteri(self.ad, self.soyad, self.telefon)
 
     def to_dict(self):
+        """JSON'a yazmak için hesabı sözlüğe çevirir."""
         return {
             "ad": self.ad,
             "soyad": self.soyad,
@@ -36,7 +44,9 @@ class Kullanici:
 
     @classmethod
     def from_dict(cls, d):
+        """JSON'dan okunan sözlükten Kullanici nesnesi oluşturur."""
         return cls(d["ad"], d["soyad"], d["telefon"], d["sifre_ozeti"], d["tuz"], d.get("olusturma", ""))
 
     def __str__(self):
+        """Hesabı 'Ad Soyad - telefon' biçiminde gösterir."""
         return f"{self.tam_ad} - {self.telefon}"

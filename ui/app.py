@@ -1,3 +1,10 @@
+"""Ana uygulama penceresi (App) ve sayfalar arası geçiş.
+
+Üst menü çubuğunu kurar, tüm sayfaları (müşteri vitrini, giriş ekranları, yönetici paneli,
+kampanyalar) aynı pencerede üst üste oluşturur ve goster() ile istenen sayfayı öne getirir.
+Dil (TR/EN) ve gece modu tercihleri de buradan yönetilir.
+"""
+
 import tkinter as tk
 
 from core.hesap import HesapServisi
@@ -35,6 +42,10 @@ class App(tk.Tk):
     """Ana pencere ve site tarzı sayfa yöneticisi."""
 
     def __init__(self, otel=None, istatistik=None, yetki=None, hesap=None):
+        """Pencereyi ayarlar, servisleri saklar, menüyü ve sayfaları oluşturur.
+
+        otel, istatistik ve yetki main.py'de bir kez oluşturulup bütün sayfalarla paylaşılır.
+        """
         super().__init__()
         self.title(t("pencere_baslik"))
         self.geometry("1280x800")
@@ -72,6 +83,8 @@ class App(tk.Tk):
         self.ana_sayfaya_don()
 
     def _build_nav(self):
+        """Üst menü çubuğunu kurar: logo, sayfa bağlantıları, hesap düğmeleri ve ayarlar çekmecesi.
+        """
         nav = tk.Frame(self, height=64, bg=RENK["beyaz"], padx=28)
         nav.pack(side=tk.TOP, fill=tk.X)
         nav.pack_propagate(False)
@@ -291,6 +304,7 @@ class App(tk.Tk):
         adimlar = 10
 
         def _adim(i):
+            """Ayarlar çekmecesini bir animasyon adımı kadar açar ya da kapatır."""
             try:
                 if not self.ayarlar_cekmece.winfo_exists():
                     self._ayarlar_anim_id = None
@@ -337,6 +351,7 @@ class App(tk.Tk):
         self.btn_nav_admin.pack(side=tk.LEFT)
 
     def _kampanya_nav_vurgusu_guncelle(self, sayfa_adi):
+        """Kampanyalar sayfası açıkken menüdeki bağlantıyı vurgulu gösterir."""
         if sayfa_adi == "kampanyalar":
             self.btn_nav_kampanyalar.config(bg=RENK["marka_acik"], fg=RENK["marka"])
             hover_bagla(
@@ -373,18 +388,21 @@ class App(tk.Tk):
         self.ana_sayfaya_don()
 
     def musteri_giris_ac(self):
+        """Müşteri giriş sayfasını açar ve giriş formuna odaklanır."""
         self.goster("musteri_giris")
         giris_sayfasi = self.sayfalar.get("musteri_giris")
         if giris_sayfasi is not None and hasattr(giris_sayfasi, "giris_odakla"):
             giris_sayfasi.giris_odakla()
 
     def musteri_kayit_ac(self):
+        """Müşteri giriş sayfasını açar ve kayıt formuna odaklanır."""
         self.goster("musteri_giris")
         giris_sayfasi = self.sayfalar.get("musteri_giris")
         if giris_sayfasi is not None and hasattr(giris_sayfasi, "kayit_odakla"):
             giris_sayfasi.kayit_odakla()
 
     def musteri_arama_ac(self):
+        """Müşteri vitrinine geçip oda arama kartına odaklanır."""
         self.goster("musteri")
         musteri = self.sayfalar.get("musteri")
         if musteri is None:
@@ -402,6 +420,7 @@ class App(tk.Tk):
             musteri.kaydir_sorgula()
 
     def musteri_cikis_yap(self):
+        """Müşterinin oturumunu kapatır, menüyü günceller ve vitrine döner."""
         self.hesap.cikis_yap()
         self.musteri_oturumu_degisti()
         self.goster("musteri")
@@ -415,6 +434,7 @@ class App(tk.Tk):
             musteri.oturum_degisti()
 
     def _build_pages(self):
+        """Tüm sayfaları aynı hücrede üst üste oluşturur; görünür olan goster() ile seçilir."""
         konteyner = tk.Frame(self, bg=RENK["acik_bg"])
         konteyner.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         konteyner.grid_rowconfigure(0, weight=1)
@@ -518,6 +538,10 @@ class App(tk.Tk):
         self._arayuzu_yeniden_kur()
 
     def goster(self, sayfa_adi):
+        """Adı verilen sayfayı öne getirir ve yenile() metodunu çağırır.
+
+        Yönetici girişi yapılmadan yönetici paneli istenirse giriş ekranı açılır.
+        """
         if sayfa_adi == "admin" and not self.admin_girisli:
             sayfa_adi = "admin_giris"
 

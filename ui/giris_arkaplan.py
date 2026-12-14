@@ -1,3 +1,9 @@
+"""Giriş ekranlarının animasyonlu arka planı (GirisArkaPlan).
+
+Önce karakalem eskiz, ardından renkli görsel soldan sağa yumuşak bir geçişle açılır.
+Pillow kurulu değilse animasyon yapılmaz, düz zemin rengi gösterilir.
+"""
+
 from __future__ import annotations
 
 import time
@@ -84,6 +90,7 @@ class GirisArkaPlan(tk.Frame):
         vurgu_rengi: str = "#B08D57",
         sure_sn: float = 2.6,
     ):
+        """Eskiz ve renkli görsel yollarını, zemin rengini ve animasyon süresini saklar."""
         super().__init__(ebeveyn, bg=zemin_rengi, highlightthickness=0, bd=0)
         self._eskiz_yolu = eskiz_yolu
         self._renkli_yolu = renkli_yolu
@@ -180,6 +187,7 @@ class GirisArkaPlan(tk.Frame):
     # Görsel hazırlama ve boyutlandırma
     # ------------------------------------------------------------------
     def _olay_boyut_degisti(self, event) -> None:
+        """Pencere boyutu değişince görselleri kısa bir gecikmeyle yeniden boyutlandırır."""
         w, h = event.width, event.height
         if w <= 1 or h <= 1:
             return
@@ -204,6 +212,7 @@ class GirisArkaPlan(tk.Frame):
             pass
 
     def _yeniden_boyutla(self) -> None:
+        """Görselleri yeni pencere boyutuna göre hazırlar ve görünümü günceller."""
         self._resize_id = None
         try:
             if not self.winfo_exists():
@@ -229,6 +238,7 @@ class GirisArkaPlan(tk.Frame):
         return item_id
 
     def _tuy_seridi_olustur(self, h: int):
+        """Geçişin kenarını yumuşatan, saydamlığı kademeli değişen şeridi üretir."""
         if not _PIL_VAR:
             return None
         r, g, b = _hex_to_rgb(self._zemin_rengi)
@@ -241,6 +251,7 @@ class GirisArkaPlan(tk.Frame):
         return ImageTk.PhotoImage(serit)
 
     def _gorselleri_hazirla(self, w: int, h: int) -> None:
+        """Eskiz ve renkli görselleri pencereyi dolduracak şekilde kırpar ve ölçekler."""
         try:
             if not self.winfo_exists():
                 return
@@ -327,6 +338,7 @@ class GirisArkaPlan(tk.Frame):
     # Animasyon adımları
     # ------------------------------------------------------------------
     def _adim(self) -> None:
+        """Animasyonun bir karesini çizer ve sıradaki kareyi zamanlar."""
         self._anim_id = None
         try:
             if not self.winfo_exists():
@@ -371,6 +383,7 @@ class GirisArkaPlan(tk.Frame):
             self._anim_id = None
 
     def _tamamla_gorunum(self) -> None:
+        """Animasyon bitince renkli görseli tam haliyle gösterir."""
         try:
             if not self.winfo_exists():
                 return

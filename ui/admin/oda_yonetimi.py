@@ -1,3 +1,8 @@
+"""Yönetici paneli Oda Yönetimi sayfası.
+
+Solda oda listesi, sağda seçili odanın bilgi kartı ve ekleme/güncelleme/silme formu bulunur.
+"""
+
 from datetime import date
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -27,7 +32,7 @@ from ui.ortak import (
 
 
 class OdaYonetimiSayfasi(Sayfa):
-    """Yönetici CRM oda envanteri, doluluk görünümü ve CRUD sayfası."""
+    """Oda listesi, bugünkü doluluk durumu ve oda ekleme/güncelleme/silme sayfası."""
 
     def __init__(self, ebeveyn, app):
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
@@ -36,7 +41,8 @@ class OdaYonetimiSayfasi(Sayfa):
         self._build_ui()
 
     def _build_ui(self):
-        # 1. Üst Başlık ve KPI Çipleri
+        """Başlık ve özet çiplerini, filtre çubuğunu, oda tablosunu ve sağdaki oda formunu kurar."""
+        # 1. Üst başlık ve özet kutuları
         ust = tk.Frame(self, bg=RENK["acik_bg"], padx=24)
         ust.pack(fill=tk.X, pady=(18, 10))
 
@@ -122,7 +128,7 @@ class OdaYonetimiSayfasi(Sayfa):
             pady=5,
         ).pack(side=tk.RIGHT)
 
-        # 3. Master-Detail Bölünmüş Gövde
+        # 3. İki bölmeli gövde: solda liste, sağda seçili oda
         govde = tk.Frame(self, bg=RENK["acik_bg"], padx=24)
         govde.pack(fill=tk.BOTH, expand=True, pady=(0, 18))
 
@@ -171,7 +177,7 @@ class OdaYonetimiSayfasi(Sayfa):
         self.tablo.pack(fill=tk.BOTH, expand=True)
         self.tablo.secim_bagla(self._satir_secildi)
 
-        # Sağ Panel: Oda Kartı & Düzenleme (CRM Inspector)
+        # Sağ panel: oda kartı ve düzenleme formu
         form_kart = kart_cerceve(govde, padx=18, pady=16, width=380)
         form_kart.pack(side=tk.RIGHT, fill=tk.Y)
         form_kart.pack_propagate(False)
@@ -305,6 +311,7 @@ class OdaYonetimiSayfasi(Sayfa):
         ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(6, 0))
 
     def _kpi_cip_olustur(self, ebeveyn, baslik, deger_renk, son=False):
+        """Başlık ve değerden oluşan küçük bir özet kutusu (çip) oluşturur."""
         cip = kart_cerceve(ebeveyn, padx=14, pady=8)
         cip.pack(side=tk.LEFT, padx=(0, 0 if son else 8))
         tk.Label(
@@ -327,6 +334,7 @@ class OdaYonetimiSayfasi(Sayfa):
         return deger_lbl
 
     def _ozet_metrik_olustur(self, ebeveyn, baslik, deger, sutun):
+        """Oda kartındaki özet kutusuna bir başlık-değer hücresi ekler."""
         hucre = tk.Frame(ebeveyn, bg=RENK["acik_bg"])
         hucre.grid(row=0, column=sutun, sticky="nsew")
         ebeveyn.grid_columnconfigure(sutun, weight=1)
@@ -369,6 +377,7 @@ class OdaYonetimiSayfasi(Sayfa):
         self.no_entry.focus_set()
 
     def _inspector_oda_goster(self, oda, dolu_mu, aktif_rez_sayisi, aktif_gelir):
+        """Seçilen odanın numarasını, bugünkü durumunu ve özet bilgilerini sağ kartta gösterir."""
         self.kart_baslik_lbl.config(text=f"ODA {oda.no}")
         if dolu_mu:
             self.kart_durum_lbl.config(
@@ -389,6 +398,7 @@ class OdaYonetimiSayfasi(Sayfa):
         self._ozet_mod_ayarla("oda")
 
     def _oda_istatistikleri(self):
+        """Bugün dolu odaları ve her odanın aktif rezervasyon sayısı ile gelirini hesaplar."""
         bugun = date.today()
         dolu_nolari = {o.no for o in self.app.istatistik.dolu_odalar(bugun)}
         rez_sayilari = {}
@@ -400,6 +410,7 @@ class OdaYonetimiSayfasi(Sayfa):
         return dolu_nolari, rez_sayilari, rez_gelirleri
 
     def _satir_secildi(self):
+        """Tablodan seçilen odanın bilgilerini forma ve oda kartına aktarır."""
         secim = self.tablo.secili_id()
         if not secim:
             return
@@ -426,6 +437,7 @@ class OdaYonetimiSayfasi(Sayfa):
         )
 
     def _form_temizle(self):
+        """Seçimi kaldırır ve formu yeni oda girişi için boşaltır."""
         self._secili_oda_no = None
         secili = self.tablo.tree.selection()
         if secili:
@@ -459,6 +471,7 @@ class OdaYonetimiSayfasi(Sayfa):
                 admin_panel.rozetleri_guncelle()
 
     def _oda_ekle(self):
+        """Formdaki bilgilerle yeni oda ekler; hata olursa mesaj gösterir."""
         try:
             no, tip, kap, fiyat = self._form_degerleri()
             oda = self.app.otel.oda_ekle(no, tip, kap, fiyat)
@@ -471,6 +484,7 @@ class OdaYonetimiSayfasi(Sayfa):
         self._admin_rozet_yenile()
 
     def _oda_guncelle(self):
+        """Seçili odanın bilgilerini formdaki değerlerle günceller."""
         try:
             no, tip, kap, fiyat = self._form_degerleri()
             oda = self.app.otel.oda_guncelle(no, tip, kap, fiyat)
@@ -483,6 +497,7 @@ class OdaYonetimiSayfasi(Sayfa):
         self._admin_rozet_yenile()
 
     def _oda_sil(self):
+        """Onay aldıktan sonra seçili odayı siler; aktif rezervasyonu varsa silinmez."""
         no_metin = self.no_entry.get().strip() or self.tablo.secili_id()
         if not no_metin:
             messagebox.showwarning("Seçim Yok", "Lütfen silmek için bir oda seçin.")
@@ -500,6 +515,7 @@ class OdaYonetimiSayfasi(Sayfa):
         self._admin_rozet_yenile()
 
     def yenile(self):
+        """Oda tablosunu, özet çiplerini ve oda kartını güncel verilerle yeniler."""
         tum_odalar = sorted(self.app.otel.odalari_getir(), key=lambda o: o.no)
         dolu_nolari, rez_sayilari, rez_gelirleri = self._oda_istatistikleri()
 

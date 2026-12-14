@@ -1,3 +1,9 @@
+"""Yönetici paneli: sol menü ve altı yönetim sayfası.
+
+Özet, Oda Yönetimi, Rezervasyon Yönetimi, Doluluk, Müşteri Listesi ve İstatistikler
+sayfaları aynı alanda üst üste oluşturulur; menüden seçilen sayfa öne getirilir.
+"""
+
 import tkinter as tk
 
 from ui.admin.doluluk_sayfasi import DolulukSayfasi
@@ -24,6 +30,7 @@ class AdminPaneli(Sayfa):
     """Sol minimalist yan menü ve 6 yönetim sayfasından oluşan Admin Paneli."""
 
     def __init__(self, ebeveyn, app):
+        """Menü durumunu hazırlar, arayüzü kurar ve özet sayfasını açar."""
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
         self.aktif_sayfa = "ozet"
         self.menu_butonlari = {}
@@ -36,6 +43,7 @@ class AdminPaneli(Sayfa):
         self._build_ui()
 
     def _build_ui(self):
+        """Sol yan menüyü (sayfa bağlantıları, sayaç rozetleri, çıkış) ve içerik alanını kurar."""
         # Sol yan menü
         sol_menu = tk.Frame(self, width=242, bg=RENK["beyaz"], padx=14, pady=20)
         sol_menu.pack(side=tk.LEFT, fill=tk.Y)
@@ -207,6 +215,7 @@ class AdminPaneli(Sayfa):
             pass
 
     def _hover_cik_uygula(self, key):
+        """Fare menü satırından ayrılınca satırı normal görünümüne döndürür."""
         self._hover_zamanlayici.pop(key, None)
         try:
             if not self.winfo_exists():
@@ -237,6 +246,7 @@ class AdminPaneli(Sayfa):
             pass
 
     def alt_sayfa_goster(self, sayfa_adi):
+        """Menüden seçilen yönetim sayfasını öne getirir, vurgular ve yeniler."""
         self.aktif_sayfa = sayfa_adi
         for key in self.menu_butonlari:
             self._zamanlayici_iptal(key)
@@ -256,6 +266,7 @@ class AdminPaneli(Sayfa):
         self.rozetleri_guncelle()
 
     def gizlendi(self):
+        """Panel gizlenirken bekleyen zamanlayıcıları ve alt sayfaları durdurur."""
         for key in list(self._hover_zamanlayici):
             self._zamanlayici_iptal(key)
         for sayfa in self.sayfalar.values():

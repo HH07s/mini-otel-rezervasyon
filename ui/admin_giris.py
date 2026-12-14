@@ -1,3 +1,5 @@
+"""Yönetici giriş ekranı: kullanıcı adı/şifre formu ve animasyonlu arka plan."""
+
 import os
 import tkinter as tk
 from tkinter import messagebox
@@ -26,6 +28,7 @@ class AdminGiris(Sayfa):
     """Yönetici kimlik doğrulama ekranı (YetkiServisi üzerinden SHA-256 + 30 sn kilit)."""
 
     def __init__(self, ebeveyn, app):
+        """Arka plan animasyonunu, giriş kartını ve 'Ana Sayfaya Dön' bağlantısını kurar."""
         super().__init__(ebeveyn, app, bg=_BLUEPRINT_ZEMIN)
 
         self._arkaplan = GirisArkaPlan(
@@ -133,6 +136,10 @@ class AdminGiris(Sayfa):
         kart.lift()
 
     def giris_yap(self):
+        """Bilgileri YetkiServisi ile doğrular; başarılıysa yönetici paneline geçer.
+
+        Hatalı girişte mesaj kartın altında gösterilir; üst üste hatalarda hesap geçici kilitlenir.
+        """
         kullanici = self.kullanici_entry.get()
         sifre = self.sifre_entry.get()
         try:
@@ -148,6 +155,7 @@ class AdminGiris(Sayfa):
         self.app.goster("admin")
 
     def yenile(self):
+        """Sayfa her açıldığında formu temizler ve arka plan animasyonunu yeniden başlatır."""
         self.durum_lbl.config(text="")
         self.sifre_entry.delete(0, tk.END)
         self.kullanici_entry.focus_set()

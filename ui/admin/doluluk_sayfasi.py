@@ -1,3 +1,9 @@
+"""Yönetici paneli Doluluk sayfası.
+
+Solda aylık doluluk takvimi, sağda seçilen günün doluluk oranı, konaklayan müşteriler ve
+dolu/boş oda listeleri gösterilir.
+"""
+
 import calendar
 import tkinter as tk
 from datetime import date, timedelta
@@ -71,6 +77,7 @@ class DolulukSayfasi(Sayfa):
     """İnteraktif aylık doluluk takvimi ve seçili gün canlı detay denetleyicisi."""
 
     def __init__(self, ebeveyn, app):
+        """Seçili tarihi ve gösterilen ayı bugüne ayarlar, arayüzü kurar."""
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
         bugun = date.today()
         self.secili_tarih = bugun
@@ -88,6 +95,7 @@ class DolulukSayfasi(Sayfa):
         self._build_ui()
 
     def _build_ui(self):
+        """Sayfa başlığını ve takvim/ayrıntı panellerinden oluşan iki sütunlu alanı kurar."""
         # Sayfa üst başlığı
         ust = tk.Frame(self, bg=RENK["acik_bg"], padx=24)
         ust.pack(fill=tk.X, pady=(18, 10))
@@ -148,6 +156,7 @@ class DolulukSayfasi(Sayfa):
         self._sag_paneli_kur(govde)
 
     def _sol_paneli_kur(self, ebeveyn):
+        """Ay gezinme çubuğunu, aylık özet kutularını, takvimi ve renk açıklamasını kurar."""
         sol_kart = kart_cerceve(ebeveyn, padx=18, pady=16)
         sol_kart.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
 
@@ -221,7 +230,7 @@ class DolulukSayfasi(Sayfa):
         for idx in range(7):
             self.takvim_izgara.grid_columnconfigure(idx, weight=1, uniform="gun")
 
-        # Alt renk açıklaması (legend)
+        # Alttaki renk açıklaması
         aciklama = tk.Frame(sol_kart, bg=RENK["beyaz"])
         aciklama.pack(fill=tk.X, pady=(12, 0))
 
@@ -272,6 +281,7 @@ class DolulukSayfasi(Sayfa):
         ).pack(side=tk.LEFT)
 
     def _metrik_kutusu_olustur(self, ebeveyn, sutun, baslik, padx):
+        """Aylık özet şeridine başlık-değer kutusu ekler ve değer etiketini döndürür."""
         kutu = tk.Frame(
             ebeveyn,
             bg=RENK["acik_bg"],
@@ -303,6 +313,7 @@ class DolulukSayfasi(Sayfa):
         return deger_lbl
 
     def _sag_paneli_kur(self, ebeveyn):
+        """Seçili günün başlığını, doluluk çubuğunu, müşteri tablosunu ve oda sekmelerini kurar."""
         sag_kart = kart_cerceve(ebeveyn, padx=18, pady=16)
         sag_kart.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
 
@@ -331,7 +342,7 @@ class DolulukSayfasi(Sayfa):
         )
         self.secili_oran_pill.pack(side=tk.RIGHT)
 
-        # İnce Progressbar
+        # İnce doluluk çubuğu
         self.progress = ttk.Progressbar(
             sag_kart,
             style="Otel.Horizontal.TProgressbar",
@@ -468,6 +479,7 @@ class DolulukSayfasi(Sayfa):
             pass
 
     def _ay_degistir(self, yon):
+        """Takvimde bir önceki ya da sonraki aya geçer."""
         yeni_ay = self.gosterilen_ay + yon
         yeni_yil = self.gosterilen_yil
         if yeni_ay < 1:
@@ -494,6 +506,7 @@ class DolulukSayfasi(Sayfa):
         self.yenile()
 
     def _gun_sec(self, gun):
+        """Takvimde tıklanan günü seçer; gerekirse ayı da değiştirir."""
         ay_degisti = (
             gun.year != self.gosterilen_yil or gun.month != self.gosterilen_ay
         )
@@ -560,6 +573,7 @@ class DolulukSayfasi(Sayfa):
         return RENK["dolu_bg"], RENK["metin"], RENK["dolu"]
 
     def _takvimi_guncelle(self):
+        """Gösterilen ayın doluluk verisini hesaplar ve takvimi, özeti yeniden çizer."""
         yil = self.gosterilen_yil
         ay = self.gosterilen_ay
         self.ay_baslik_lbl.config(text=f"{AY_ADLARI[ay]} {yil}")
@@ -602,11 +616,12 @@ class DolulukSayfasi(Sayfa):
                 self._gun_kutu_kenarlik_guncelle(gun)
 
     def _takvim_izgarasini_olustur(self, haftalar):
+        """Ayın günlerini, doluluk oranına göre renklendirilmiş kutular olarak çizer."""
         for cocuk in self.takvim_izgara.winfo_children():
             cocuk.destroy()
         self._gun_kareleri.clear()
 
-        # Eski satır ağırlıklarını sıfırla, aktif haftalar için uniform ağırlık ata
+        # Eski satır ağırlıklarını sıfırla, aktif haftalara eşit yükseklik ver
         for r in range(6):
             self.takvim_izgara.grid_rowconfigure(r, weight=0, uniform="")
         for r in range(len(haftalar)):
@@ -678,6 +693,7 @@ class DolulukSayfasi(Sayfa):
         kutu.bind("<Leave>", lambda e, k=kutu, g=gun: self._gun_leave(e, k, g))
 
     def _gun_hover_ayarla(self, kutu, gun, giris):
+        """Fare bir gün kutusunun üstündeyken kutunun kenarını vurgular."""
         try:
             if not kutu.winfo_exists():
                 return
@@ -690,6 +706,7 @@ class DolulukSayfasi(Sayfa):
             pass
 
     def _gun_leave(self, event, kutu, gun):
+        """Fare gün kutusundan gerçekten çıktıysa vurguyu kaldırır."""
         try:
             if not kutu.winfo_exists():
                 return
@@ -703,6 +720,7 @@ class DolulukSayfasi(Sayfa):
         self._gun_hover_ayarla(kutu, gun, False)
 
     def _gun_kutu_kenarlik_guncelle(self, gun):
+        """Gün kutusunun kenarını seçili olup olmamasına göre çizer."""
         bilesen = self._gun_kareleri.get(gun)
         if not bilesen:
             return
@@ -718,6 +736,7 @@ class DolulukSayfasi(Sayfa):
             pass
 
     def _ay_ozetini_guncelle(self, yil, ay):
+        """Ayın ortalama doluluğunu, rezervasyonlu gün sayısını ve en yoğun gününü gösterir."""
         ay_gunleri = sorted(g for g in self._ay_verisi if g.month == ay and g.year == yil)
         if not ay_gunleri:
             self.ozet_ort_lbl.config(text="%0.0")
@@ -743,6 +762,7 @@ class DolulukSayfasi(Sayfa):
             )
 
     def _gun_detay_guncelle(self):
+        """Seçili günün doluluk oranını, konaklayan müşterileri ve dolu/boş odaları gösterir."""
         tarih = self.secili_tarih
         oran = self.app.istatistik.doluluk_orani(tarih)
         dolular = self.app.istatistik.dolu_odalar(tarih)
@@ -827,6 +847,7 @@ class DolulukSayfasi(Sayfa):
         )
 
     def _musteri_secildi(self):
+        """Tablodan seçilen misafirin oda ve konaklama özetini gösterir."""
         secili_id = self.musteri_tablo.secili_id()
         if not secili_id:
             return
@@ -853,6 +874,7 @@ class DolulukSayfasi(Sayfa):
         self._oda_sekmesi_guncelle()
 
     def _oda_sekmesi_guncelle(self):
+        """Dolu ve boş oda tabloları arasında geçiş yapar."""
         dolu_aktif = self.aktif_oda_sekme == "dolu"
 
         if dolu_aktif:
@@ -866,6 +888,7 @@ class DolulukSayfasi(Sayfa):
         self._sekme_buton_stil(self.btn_bos_tab, not dolu_aktif)
 
     def _sekme_buton_stil(self, btn, aktif):
+        """Sekme düğmesini aktif ya da pasif görünüme getirir."""
         if aktif:
             normal_bg, hover_bg = RENK["marka"], RENK["marka_hover"]
             normal_fg, hover_fg = RENK["marka_fg"], RENK["marka_fg"]

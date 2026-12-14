@@ -1,3 +1,11 @@
+"""Giriş ekranlarının animasyonlu arka planı (ui/giris_arkaplan.py) testleri.
+
+Animasyon zamanlama fonksiyonları, görsel dosyalarının varlığı, görsel ya da Pillow
+olmadan çökmeden çalışma ve giriş kartlarının pencereye sığması kontrol edilir.
+Ekran olmayan ortamlarda arayüz testleri atlanır.
+Çalıştırma: python -m unittest test.test_giris_arkaplan
+"""
+
 from __future__ import annotations
 
 import os
@@ -10,6 +18,7 @@ from ui.giris_arkaplan import GirisArkaPlan, ease_in_out_quad, faz_ilerleme
 
 
 def _tk_kullanilabilir_mi() -> bool:
+    """Bu ortamda Tkinter penceresi açılabiliyorsa True döndürür."""
     # Windows ve macOS'ta DISPLAY değişkeni olmaz ama ekran vardır;
     # bu ön kontrol yalnızca Linux gibi X11/Wayland kullanan sistemler için.
     linux_benzeri = os.name != "nt" and sys.platform != "darwin"
@@ -28,7 +37,9 @@ _TK_VAR = _tk_kullanilabilir_mi()
 
 
 class TestGirisArkaPlanYardimcilari(unittest.TestCase):
+    """Arayüz açmadan test edilebilen yardımcı fonksiyonların testleri."""
     def test_ease_in_out_quad_sinirlar_ve_monotonluk(self):
+        """Yumuşatma eğrisi 0-1 aralığında kalmalı ve hep artmalı."""
         self.assertEqual(ease_in_out_quad(-0.5), 0.0)
         self.assertEqual(ease_in_out_quad(0.0), 0.0)
         self.assertAlmostEqual(ease_in_out_quad(0.5), 0.5, places=6)
@@ -40,6 +51,7 @@ class TestGirisArkaPlanYardimcilari(unittest.TestCase):
             self.assertLessEqual(onceki, sonraki)
 
     def test_faz_ilerleme_iki_fazli_sozlesme(self):
+        """Önce eskiz, sonra renkli görsel açılmalı; süre sonunda ikisi de tamamlanmalı."""
         toplam = 2.6
 
         e0, r0, b0 = faz_ilerleme(0.0, toplam)
@@ -75,6 +87,7 @@ class TestGirisArkaPlanYardimcilari(unittest.TestCase):
         self.assertEqual(faz_ilerleme(0.5, 0.0), (1.0, 1.0, True))
 
     def test_giris_gorselleri_mevcut(self):
+        """Giriş ekranlarının dört arka plan görseli assets/giris klasöründe bulunmalı."""
         beklenenler = (
             "musteri_eskiz.png",
             "musteri_renkli.png",
@@ -88,18 +101,22 @@ class TestGirisArkaPlanYardimcilari(unittest.TestCase):
 
 @unittest.skipUnless(_TK_VAR, "Tkinter ekranı (DISPLAY) kullanılamıyor")
 class TestGirisArkaPlanWidget(unittest.TestCase):
+    """Gerçek Tkinter penceresi açarak arka plan bileşenini ve giriş ekranlarını test eder."""
     def setUp(self):
+        """Her test için yeni bir pencere açar."""
         self.root = tk.Tk()
         self.root.geometry("1060x680")
         self.root.update_idletasks()
 
     def tearDown(self):
+        """Test sonunda pencereyi kapatır."""
         try:
             self.root.destroy()
         except tk.TclError:
             pass
 
     def test_eksik_gorselle_cokmeden_calisir(self):
+        """Görsel dosyası bulunamazsa program çökmemeli."""
         arkaplan = GirisArkaPlan(
             self.root,
             eskiz_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "olmayan_eskiz.png"),
@@ -120,6 +137,7 @@ class TestGirisArkaPlanWidget(unittest.TestCase):
         self.assertIsNone(arkaplan._resize_id)
 
     def test_gercek_gorsellerle_animasyon_ve_iptal(self):
+        """Animasyon başlamalı ve durdurulunca zamanlayıcı kalmamalı."""
         arkaplan = GirisArkaPlan(
             self.root,
             eskiz_yolu=os.path.join(config.GIRIS_GORSEL_KLASORU, "musteri_eskiz.png"),
@@ -138,6 +156,7 @@ class TestGirisArkaPlanWidget(unittest.TestCase):
         self.assertIsNone(arkaplan._resize_id)
 
     def test_pillow_olmadan_fallback_calisir(self):
+        """Pillow kurulu değilken düz zemin rengiyle çalışmalı."""
         import ui.giris_arkaplan as mod
 
         onceki_pil = mod._PIL_VAR
@@ -161,6 +180,7 @@ class TestGirisArkaPlanWidget(unittest.TestCase):
             mod._PIL_VAR = onceki_pil
 
     def test_giris_ekranlari_ve_boyut_uyumu(self):
+        """Giriş ekranları gerekli alanlara sahip olmalı ve kartlar en küçük pencereye sığmalı."""
         from ui.admin_giris import AdminGiris
         from ui.musteri_giris import MusteriGiris
 

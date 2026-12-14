@@ -1,3 +1,10 @@
+"""Yönetici paneli İstatistikler sayfası.
+
+Üstte gelir ve doluluk özet kartları, altta üç sekme (Genel Bakış, Gelir Analizi,
+Doluluk & Performans) bulunur. Grafikler matplotlib ile çizilir; matplotlib kurulu
+değilse aynı bilgiler sade kutular halinde gösterilir.
+"""
+
 from datetime import date, timedelta
 import tkinter as tk
 from tkinter import ttk
@@ -100,7 +107,7 @@ def _kisa_para(deger):
 
 
 class IstatistikSayfasi(Sayfa):
-    """Gelir, doluluk ve otelcilik performans göstergeleri için Matplotlib BI paneli."""
+    """Gelir, doluluk ve oda tipi performansını kart ve grafiklerle gösteren istatistik sayfası."""
 
     GORUNUMLER = (
         ("genel", "Genel Bakış"),
@@ -109,6 +116,7 @@ class IstatistikSayfasi(Sayfa):
     )
 
     def __init__(self, ebeveyn, app):
+        """Kart ve grafik kayıtlarını hazırlar, sayfayı kurar."""
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
         self.kartlar = {}
         self.kart_altlar = {}
@@ -120,7 +128,9 @@ class IstatistikSayfasi(Sayfa):
         self.bind("<Destroy>", self._on_destroy, add="+")
 
     def _build_ui(self):
-        # Kaydırılabilir BI sayfa konteyneri
+        """Kaydırılabilir sayfayı, başlık ve sekme düğmelerini, özet kartlarını ve içerik alanını kurar.
+        """
+        # Kaydırılabilir sayfa alanı
         self.page_canvas = tk.Canvas(self, bg=RENK["acik_bg"], highlightthickness=0)
         self.vbar = ttk.Scrollbar(self, orient=tk.VERTICAL, command=self.page_canvas.yview)
         self.page_canvas.configure(yscrollcommand=self.vbar.set)
@@ -141,7 +151,7 @@ class IstatistikSayfasi(Sayfa):
         except tk.TclError:
             pass
 
-        # 1. Executive Header Bar
+        # 1. Sayfa başlığı
         ust = tk.Frame(self.icerik, bg=RENK["acik_bg"])
         ust.pack(fill=tk.X, padx=24, pady=(18, 12))
 
@@ -169,7 +179,7 @@ class IstatistikSayfasi(Sayfa):
         sag_bar = tk.Frame(ust, bg=RENK["acik_bg"])
         sag_bar.pack(side=tk.RIGHT, anchor="e")
 
-        # Segmented view toggle
+        # Sekme düğmeleri (Genel Bakış / Gelir Analizi / Doluluk & Performans)
         sekme_cerceve = tk.Frame(
             sag_bar,
             bg=RENK["beyaz"],
@@ -210,7 +220,7 @@ class IstatistikSayfasi(Sayfa):
 
         self._sekme_butonlarini_guncelle()
 
-        # 2. 5 Hospitality KPI Cards Row
+        # 2. Beş özet kartından oluşan satır
         kpi_row = tk.Frame(self.icerik, bg=RENK["acik_bg"])
         kpi_row.pack(fill=tk.X, padx=24, pady=(0, 14))
 
@@ -265,6 +275,7 @@ class IstatistikSayfasi(Sayfa):
             pass
 
     def _on_mousewheel(self, event):
+        """Fare tekerleğiyle sayfayı kaydırır (yalnızca bu sayfa açıkken)."""
         if getattr(self.app, "aktif_sayfa_adi", None) != "admin":
             return
         sayfalar = getattr(self.app, "sayfalar", None)
@@ -281,6 +292,7 @@ class IstatistikSayfasi(Sayfa):
             pass
 
     def _grafikleri_temizle(self):
+        """Önceki grafikleri kapatarak belleği boşaltır."""
         for canvas, fig in self._grafik_nesneleri:
             try:
                 if fig is not None:
@@ -312,6 +324,7 @@ class IstatistikSayfasi(Sayfa):
     # ----- Sekme Yönetimi -----
 
     def _sekme_butonlarini_guncelle(self):
+        """Seçili sekmenin düğmesini vurgular, diğerlerini normal gösterir."""
         for key, btn in self.gorunum_butonlari.items():
             aktif = key == self._aktif_gorunum
             if aktif:
@@ -344,6 +357,7 @@ class IstatistikSayfasi(Sayfa):
                 )
 
     def _gorunum_sec(self, gorunum):
+        """Seçilen sekmenin grafiklerini çizer."""
         if gorunum == self._aktif_gorunum and self.govde.winfo_children():
             return
         self._aktif_gorunum = gorunum
@@ -362,6 +376,11 @@ class IstatistikSayfasi(Sayfa):
     # ----- Veri Hesaplama -----
 
     def _metrikleri_hesapla(self):
+        """Kartlar ve grafikler için gereken bütün değerleri tek seferde hesaplar.
+
+        Toplam gelir, aylık ve oda tipine göre gelir, 30 günlük doluluk eğilimi ve oda tipi
+        performansı bir sözlükte döndürülür.
+        """
         ist = self.app.istatistik
         otel = self.app.otel
         bugun = date.today()
@@ -434,7 +453,7 @@ class IstatistikSayfasi(Sayfa):
             else 0.0
         )
 
-        # KPI 3: [today - 14 .. today + 15] (30 gün) ortalama doluluk
+        # 3. kart: bugünden 14 gün öncesi ile 15 gün sonrası arası (30 gün) ortalama doluluk
         kpi_doluluklar = [
             ist.doluluk_orani(bugun + timedelta(days=offset))
             for offset in range(-14, 16)
@@ -442,7 +461,7 @@ class IstatistikSayfasi(Sayfa):
         kpi_doluluk_ort = sum(kpi_doluluklar) / len(kpi_doluluklar)
         bugun_doluluk = ist.doluluk_orani(bugun)
 
-        # Chart C: [today - 7 .. today + 22] (30 gün) doluluk eğilimi
+        # C grafiği: bugünden 7 gün öncesi ile 22 gün sonrası arası (30 gün) doluluk eğilimi
         doluluk_serisi = []
         for offset in range(-7, 23):
             gun = bugun + timedelta(days=offset)
@@ -477,6 +496,7 @@ class IstatistikSayfasi(Sayfa):
         }
 
     def _kpi_guncelle(self, veri):
+        """Üstteki özet kartlarının değerlerini ve alt bilgilerini yazar."""
         sayilar = veri["sayilar"]
         self.kartlar["gelir"].config(text=para_formatla(veri["toplam_gelir"]))
         self.kart_altlar["gelir"].config(
@@ -507,6 +527,7 @@ class IstatistikSayfasi(Sayfa):
     # ----- Kart & Grafik Çerçeve Yardımcıları -----
 
     def _grafik_karti_olustur(self, ebeveyn, baslik, alt_bilgi="", yukseklik=290):
+        """Başlıklı bir grafik kartı oluşturur; (kart, grafik alanı) döndürür."""
         kart = kart_cerceve(ebeveyn, padx=18, pady=14)
 
         baslik_satir = tk.Frame(kart, bg=RENK["beyaz"])
@@ -546,6 +567,7 @@ class IstatistikSayfasi(Sayfa):
 
     @staticmethod
     def _eksen_bicimlendir(ax, izgara_ekseni="y"):
+        """Grafik eksenlerini sitenin renklerine ve sade görünümüne uyarlar."""
         ax.set_facecolor(RENK["beyaz"])
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
@@ -562,6 +584,7 @@ class IstatistikSayfasi(Sayfa):
 
     @staticmethod
     def _bos_grafik_ciz(ax, mesaj="Görüntülenecek veri bulunmuyor"):
+        """Gösterilecek veri yoksa grafiğin yerine bilgi mesajı yazar."""
         ax.set_facecolor(RENK["beyaz"])
         ax.axis("off")
         ax.text(
@@ -576,6 +599,7 @@ class IstatistikSayfasi(Sayfa):
         )
 
     def _fallback_kutu_ciz(self, alan, baslik_ozet, satirlar):
+        """matplotlib yoksa grafik verisini satır satır listeleyen sade bir kutu gösterir."""
         kutu = tk.Frame(
             alan,
             bg=RENK["yuzey"],
@@ -624,9 +648,10 @@ class IstatistikSayfasi(Sayfa):
                 anchor="e",
             ).pack(side=tk.RIGHT)
 
-    # ----- 4 Executive Matplotlib Grafiği -----
+    # ----- Dört matplotlib grafiği -----
 
     def _grafik_a_aylik_gelir(self, alan, veri, yukseklik_inc=2.95):
+        """Son 12 ayın gelirini sütun grafiği olarak çizer."""
         aylik = list(veri["aylik_gelir"].items())
         if len(aylik) > 12:
             aylik = aylik[-12:]
@@ -703,6 +728,7 @@ class IstatistikSayfasi(Sayfa):
         self._kanvas_bagla(alan, fig)
 
     def _grafik_b_tip_donut(self, alan, veri, yukseklik_inc=2.95):
+        """Gelirin oda tiplerine dağılımını halka grafik olarak çizer."""
         tip_gelir = veri["tip_gelir"]
         sirali_tipler = [t for t in config.ODA_TIPLERI if tip_gelir.get(t, 0) > 0]
         for t, val in tip_gelir.items():
@@ -783,6 +809,7 @@ class IstatistikSayfasi(Sayfa):
         self._kanvas_bagla(alan, fig)
 
     def _grafik_c_doluluk_egilimi(self, alan, veri, yukseklik_inc=2.95, genis=False):
+        """30 günlük doluluk oranını, ortalama ve bugün çizgileriyle birlikte çizer."""
         serisi = veri["doluluk_serisi"]
         oranlar = [oran for _, oran in serisi]
         ort = sum(oranlar) / len(oranlar) if oranlar else 0.0
@@ -877,6 +904,7 @@ class IstatistikSayfasi(Sayfa):
         self._kanvas_bagla(alan, fig)
 
     def _grafik_d_tip_performans(self, alan, veri, yukseklik_inc=2.95):
+        """Oda tiplerini rezervasyon sayısı ve gelire göre yatay çubuklarla karşılaştırır."""
         tip_detay = veri["tip_detay"]
         tipler = list(config.ODA_TIPLERI)
         for t in tip_detay:
@@ -985,6 +1013,7 @@ class IstatistikSayfasi(Sayfa):
             self._gorunum_doluluk_ciz(veri)
 
     def _gorunum_genel_ciz(self, veri):
+        """Genel Bakış sekmesini (dört grafik) çizer."""
         izgara = tk.Frame(self.govde, bg=RENK["acik_bg"])
         izgara.pack(fill=tk.BOTH, expand=True)
         izgara.grid_columnconfigure(0, weight=1, uniform="genel_col")
@@ -1027,6 +1056,8 @@ class IstatistikSayfasi(Sayfa):
         self._grafik_d_tip_performans(alan_d, veri, yukseklik_inc=2.95)
 
     def _gorunum_gelir_ciz(self, veri):
+        """Gelir Analizi sekmesini: gelir grafikleri ile oda tipi ve aylık gelir tablolarını çizer.
+        """
         ust_izgara = tk.Frame(self.govde, bg=RENK["acik_bg"])
         ust_izgara.pack(fill=tk.X, pady=(0, 14))
         ust_izgara.grid_columnconfigure(0, weight=1, uniform="gelir_ust")
@@ -1055,7 +1086,7 @@ class IstatistikSayfasi(Sayfa):
         alt_izgara.grid_columnconfigure(0, weight=3, uniform="gelir_alt")
         alt_izgara.grid_columnconfigure(1, weight=2, uniform="gelir_alt")
 
-        # Sol tablo: Oda Tipine Göre Gelir & ADR
+        # Sol tablo: oda tipine göre gelir ve ortalama gecelik fiyat
         sol_kart = kart_cerceve(alt_izgara, padx=18, pady=16)
         sol_kart.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
         tk.Label(
@@ -1148,6 +1179,7 @@ class IstatistikSayfasi(Sayfa):
         ay_tablo.doldur(ay_satirlar)
 
     def _gorunum_doluluk_ciz(self, veri):
+        """Doluluk & Performans sekmesini çizer."""
         kart_c, alan_c = self._grafik_karti_olustur(
             self.govde,
             "30 Günlük Doluluk Eğilimi (%)",
@@ -1214,6 +1246,7 @@ class IstatistikSayfasi(Sayfa):
     # ----- Yenile -----
 
     def yenile(self):
+        """Değerleri yeniden hesaplar, kartları ve açık sekmeyi günceller."""
         veri = self._metrikleri_hesapla()
         self._son_veri = veri
         self._kpi_guncelle(veri)

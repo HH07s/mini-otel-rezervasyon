@@ -1,3 +1,9 @@
+"""Tüm sayfaların ortak kullandığı tasarım sistemi ve yardımcı bileşenler.
+
+Renk paleti (gündüz/gece), yazı tipleri, buton/girdi/kart oluşturucuları, Tablo,
+TakvimSecici, para ve tarih biçimlendirme ile oda görseli yükleme burada bulunur.
+"""
+
 import calendar
 import os
 import sys
@@ -25,7 +31,7 @@ ACIK_TEMA = {
     "beyaz": "#FFFFFF",
     "acik_bg": "#F7F7F5",       # Sıcak taş / kırık beyaz sayfa zemini
     "yuzey": "#F3F4F2",         # İkincil yumuşak yüzey, pill / readonly arka planı
-    "yuzey_hover": "#E9ECE9",   # İkincil / hayalet buton hover
+    "yuzey_hover": "#E9ECE9",   # İkincil / çerçevesiz buton, fare üstündeyken
     "kenarlik": "#E5E7EB",      # İnce yumuşak kart ve ayırıcı çizgisi
     "kenarlik_koyu": "#D1D5DB", # Form girdisi ve belirgin çerçeve çizgisi
 
@@ -36,7 +42,7 @@ ACIK_TEMA = {
 
     # Marka vurgu renkleri (Gündüz: Derin Zümrüt birincil + Logo Sarısı/Bronz vurgu)
     "marka": "#1B4332",         # Ana vurgu rengi (birincil butonlar, aktif sekmeler)
-    "marka_hover": "#143326",   # Ana vurgu hover
+    "marka_hover": "#143326",   # Ana vurgu rengi, fare üstündeyken
     "marka_fg": "#FFFFFF",      # Birincil vurgu üzerindeki metin rengi
     "marka_fg_ikincil": "#E5E7EB",
     "marka_disabled_fg": "#D1D5DB",
@@ -96,7 +102,7 @@ KOYU_TEMA = {
     "beyaz": "#161F1C",         # Kart, üst bar, yan menü ve form zemini
     "acik_bg": "#0E1412",       # Ana sayfa karanlık zemini
     "yuzey": "#1E2B26",         # İkincil koyu yüzey, tablo başlığı, readonly alan
-    "yuzey_hover": "#283932",   # Hayalet buton / satır hover
+    "yuzey_hover": "#283932",   # Çerçevesiz buton / satır, fare üstündeyken
     "kenarlik": "#2A3B34",      # Kart ve ayırıcı çizgisi
     "kenarlik_koyu": "#3D544B", # Form girdisi çerçevesi
 
@@ -107,7 +113,7 @@ KOYU_TEMA = {
 
     # Marka vurgu renkleri (Gece: Logo sarısı birincil + Kapalı yeşil ikincil)
     "marka": "#D4B06A",         # Logo sarısı (birincil CTA butonları, aktif sekmeler)
-    "marka_hover": "#E2C382",   # Parlak logo sarısı hover
+    "marka_hover": "#E2C382",   # Parlak logo sarısı, fare üstündeyken
     "marka_fg": "#141D1A",      # Sarı buton üzerinde yüksek kontrastlı koyu metin
     "marka_fg_ikincil": "#2A3631",
     "marka_disabled_fg": "#6D5E3F",
@@ -169,7 +175,7 @@ def gece_modu_mu():
 
 
 def tema_uygula(gece_mi):
-    """Aktif temayı günceller ve RENK sözlüğünü yerinde (in-place) değiştirir."""
+    """Aktif temayı günceller ve RENK sözlüğünü yeniden oluşturmadan içeriğini değiştirir."""
     global _GECE_MODU
     _GECE_MODU = bool(gece_mi)
     RENK.clear()
@@ -183,7 +189,7 @@ elif sys.platform == "darwin":
     FONT_AILE = "Helvetica Neue"
     FONT_MONO = "Menlo"
 else:
-    # Linux üzerinde kurulu temiz geometrik CRM sans-serif fontu
+    # Linux'ta yaygın olarak kurulu gelen yazı tipleri
     FONT_AILE = "Ubuntu"
     FONT_MONO = "Ubuntu Mono"
 
@@ -303,7 +309,7 @@ def hover_bagla(
     normal_border=None,
     hover_border=None,
 ):
-    """Widget'a güvenli Enter/Leave hover renk geçişi bağlar."""
+    """Fare widget'ın üstüne gelince ve ayrılınca renk değiştirmesini sağlar."""
     widget._hover_cfg = {
         "normal_bg": normal_bg,
         "hover_bg": hover_bg,
@@ -316,6 +322,7 @@ def hover_bagla(
         return
 
     def _uygula(giris):
+        """Fare üstündeyken ve ayrılınca widget'ın renklerini değiştirir."""
         try:
             if not widget.winfo_exists():
                 return
@@ -349,6 +356,7 @@ class EtiketButon(tk.Label):
     """
 
     def __init__(self, ebeveyn=None, cnf=None, **kw):
+        """Label'ı butona çevirir: tıklama, basılı görünüm ve klavye olaylarını bağlar."""
         kw = {**(cnf or {}), **kw}
         self._komut = kw.pop("command", None)
         super().__init__(ebeveyn, **kw)
@@ -360,6 +368,7 @@ class EtiketButon(tk.Label):
         self.bind("<Leave>", self._ayril, add="+")
 
     def configure(self, cnf=None, **kw):
+        """tk.Button gibi command ve state ayarlarını da kabul eden configure."""
         if isinstance(cnf, dict):           # btn.config({...}) ve btn["command"] = ...
             kw = {**cnf, **kw}
             cnf = None
@@ -372,6 +381,7 @@ class EtiketButon(tk.Label):
     config = configure
 
     def cget(self, key):
+        """command istenirse saklanan fonksiyonu, diğerlerinde Label değerini döndürür."""
         if key == "command":
             return self._komut
         return super().cget(key)
@@ -385,6 +395,7 @@ class EtiketButon(tk.Label):
         return str(super().cget("state")) != "disabled"
 
     def invoke(self):
+        """Buton etkinse bağlı komutu çalıştırır (tk.Button.invoke ile aynı davranış)."""
         if self._aktif_mi() and self._komut is not None:
             return self._komut()
         return None
@@ -423,7 +434,7 @@ Buton = EtiketButon if sys.platform == "darwin" else tk.Button
 
 
 def buton_olustur(ebeveyn, text, command, stil="birincil", padx=16, pady=8, font=None, bg=None, **kwargs):
-    """Tasarım sistemine uygun hover destekli standart buton oluşturur (macOS'ta EtiketButon)."""
+    """Sitenin renklerine uygun, fare üstündeyken renk değiştiren buton oluşturur (macOS'ta EtiketButon)."""
     stiller = {
         "birincil": {
             "bg": RENK["marka"],
@@ -590,7 +601,7 @@ def canvas_piksel_kaydir(canvas, piksel):
 
 
 def canvas_kaydir(canvas, event):
-    """Fare tekerleğinde satır satır, trackpad'de parmağı izleyerek piksel piksel kaydırır."""
+    """Fare tekerleğinde satır satır, dokunmatik yüzeyde parmağı izleyerek piksel piksel kaydırır."""
     if touchpad_olayi_mi(event):
         piksel = -touchpad_dy(event)
         if piksel:
@@ -602,7 +613,7 @@ def canvas_kaydir(canvas, event):
 
 
 def mousewheel_birimi(event):
-    """Linux, Windows ve macOS fare tekerleği / trackpad olayını (-1, 0, 1) olarak normalize eder."""
+    """Linux, Windows ve macOS'taki fare tekerleği / dokunmatik yüzey olayını -1, 0 veya 1'e çevirir."""
     if touchpad_olayi_mi(event):
         dy = touchpad_dy(event)
         return -1 if dy > 0 else (1 if dy < 0 else 0)
@@ -802,6 +813,7 @@ class Tablo(tk.Frame):
     """Dikey kaydırma çubuklu, string iid tabanlı güvenli Treeview tablosu."""
 
     def __init__(self, ebeveyn, sutunlar, genislikler=None, yukseklik=10):
+        """Kenarlıklı çerçeve içinde kaydırma çubuklu bir Treeview oluşturur."""
         super().__init__(
             ebeveyn,
             bg=RENK["beyaz"],
@@ -863,6 +875,7 @@ class Tablo(tk.Frame):
         return str(secim[0]) if secim else None
 
     def secili_degerler(self):
+        """Seçili satırın değerlerini döndürür; seçim yoksa None."""
         secim = self.tree.selection()
         if not secim:
             return None
@@ -897,7 +910,7 @@ def form_alani(ebeveyn, etiket, satir, varsayilan="", gizli=False, bg=None):
 
 
 def kart_olustur(ebeveyn, baslik, deger="0", renk=None):
-    """Yönetici özet ve istatistik ekranları için KPI kartı oluşturur; değer Label'ını döner."""
+    """Yönetici özet ve istatistik ekranları için özet kartı oluşturur; değer etiketini döndürür."""
     renk = renk or RENK["marka"]
     kart = tk.Frame(
         ebeveyn,
@@ -935,6 +948,7 @@ class TakvimSecici(tk.Toplevel):
     """Tema ve dil destekli açılır tarih seçici takvim penceresi."""
 
     def __init__(self, ebeveyn, anchor_widget, on_sec, secili_tarih=None, min_tarih=None):
+        """Açılır takvim penceresini kurar ve verilen tarih alanının altına yerleştirir."""
         super().__init__(ebeveyn)
         self.on_sec = on_sec
         self.secili_tarih = secili_tarih
@@ -1025,6 +1039,7 @@ class TakvimSecici(tk.Toplevel):
             pass
 
     def _konumlan(self, anchor_widget):
+        """Takvimi bağlı olduğu alanın altına, ekrandan taşmayacak şekilde yerleştirir."""
         try:
             ax = anchor_widget.winfo_rootx()
             ay = anchor_widget.winfo_rooty() + anchor_widget.winfo_height() + 4
@@ -1041,6 +1056,7 @@ class TakvimSecici(tk.Toplevel):
             pass
 
     def _odak_cikti(self, _event=None):
+        """Takvim dışında bir yere tıklanınca takvimi kapatır."""
         if self._kapaniyor:
             return
 
@@ -1059,6 +1075,7 @@ class TakvimSecici(tk.Toplevel):
         self.after(60, _kontrol)
 
     def kapat(self):
+        """Takvim penceresini güvenli şekilde kapatır (iki kez kapatmayı önler)."""
         if self._kapaniyor:
             return
         self._kapaniyor = True
@@ -1069,6 +1086,7 @@ class TakvimSecici(tk.Toplevel):
             pass
 
     def _ay_degistir(self, delta):
+        """Gösterilen ayı ileri ya da geri alır, gerekirse yılı da değiştirir."""
         yeni_ay = self.ay + delta
         if yeni_ay < 1:
             self.ay = 12
@@ -1081,6 +1099,10 @@ class TakvimSecici(tk.Toplevel):
         self._takvimi_ciz()
 
     def _takvimi_ciz(self):
+        """Seçili ayın günlerini ızgaraya çizer.
+
+        Bugünden önceki (veya en küçük tarihten önceki) günler seçilemez gösterilir.
+        """
         for cocuk in self.gun_izgara.winfo_children():
             cocuk.destroy()
 

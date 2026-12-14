@@ -1,3 +1,10 @@
+"""Yönetici paneli Rezervasyon Yönetimi sayfası.
+
+Solda aranabilir/filtrelenebilir rezervasyon tablosu, sağda seçili rezervasyonun fatura
+özeti ve düzenleme formu bulunur. Yönetici buradan oda, tarih ve kişi sayısını
+güncelleyebilir, rezervasyonu iptal edebilir ve fatura önizlemesi açabilir.
+"""
+
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -26,7 +33,7 @@ from ui.ortak import (
 
 
 class RezervasyonYonetimiSayfasi(Sayfa):
-    """Yönetici rezervasyon CRM, fatura inceleme ve doğrudan düzenleme çalışma alanı."""
+    """Rezervasyonları listeleme, fatura inceleme ve düzenleme sayfası."""
 
     def __init__(self, ebeveyn, app):
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
@@ -38,7 +45,8 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self._build_ui()
 
     def _build_ui(self):
-        # 1. Üst başlık + kompakt KPI özet çipleri
+        """Başlığı, özet çiplerini, arama/durum filtresini, tabloyu ve sağ paneli kurar."""
+        # 1. Üst başlık ve özet kutuları
         ust = tk.Frame(self, bg=RENK["acik_bg"])
         ust.pack(fill=tk.X, padx=24, pady=(18, 10))
 
@@ -141,11 +149,11 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         )
         self.kayit_sayisi_lbl.pack(side=tk.RIGHT)
 
-        # 3. Bölünmüş Master-Detail Gövdesi
+        # 3. İki bölmeli gövde: solda liste, sağda seçili rezervasyon
         govde = tk.Frame(self, bg=RENK["acik_bg"])
         govde.pack(fill=tk.BOTH, expand=True, padx=24, pady=(0, 18))
 
-        # Sol Master Kart (~60% genişlik)
+        # Sol kart: rezervasyon listesi (genişliğin yaklaşık %60'ı)
         liste_kart = kart_cerceve(govde, padx=16, pady=14)
         liste_kart.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 14))
 
@@ -199,6 +207,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self._bos_durum_goster()
 
     def _kpi_cip_olustur(self, ebeveyn, baslik, deger_rengi, padx_sol=8):
+        """Başlık ve değerden oluşan küçük bir özet kutusu (çip) oluşturur."""
         cip = kart_cerceve(ebeveyn, padx=14, pady=8)
         cip.pack(side=tk.LEFT, padx=(padx_sol, 0))
 
@@ -223,6 +232,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         return deger_lbl
 
     def _build_empty_inspector(self):
+        """Henüz rezervasyon seçilmemişken sağ panelde gösterilen bilgi alanını kurar."""
         self.bos_panel = tk.Frame(self.sag_kart, bg=RENK["beyaz"])
         ortali = tk.Frame(self.bos_panel, bg=RENK["beyaz"])
         ortali.place(relx=0.5, rely=0.48, anchor="center", relwidth=0.88)
@@ -254,6 +264,11 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         ).pack()
 
     def _build_invoice_inspector(self):
+        """Seçili rezervasyonun sağ panelini kurar.
+
+        Fatura başlığı, ücret özeti, düzenleme formu (oda, kişi, giriş, çıkış), canlı ücret
+        önizlemesi ve işlem düğmeleri (Kaydet, İptal Et, Fatura) burada oluşturulur.
+        """
         self.fatura_panel = tk.Frame(self.sag_kart, bg=RENK["beyaz"])
 
         # --- Fatura Başlığı ---
@@ -531,6 +546,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self.btn_makbuz.pack(fill=tk.X)
 
     def _ozet_kalem_satiri(self, ebeveyn, satir, baslik):
+        """Fatura özetine başlık-değer satırı ekler ve değer etiketini döndürür."""
         tk.Label(
             ebeveyn,
             text=baslik,
@@ -552,7 +568,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         return deger_lbl
 
     # ------------------------------------------------------------------
-    # Veri Yükleme, KPI ve Filtreleme
+    # Veri yükleme, özet kutuları ve filtreleme
     # ------------------------------------------------------------------
     def _kpi_guncelle(self):
         tum = list(self.app.otel.rezervasyonlar)
@@ -564,6 +580,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self.kpi_iptal_lbl.configure(text=str(iptal))
 
     def _oda_seceneklerini_tazele(self, zorunlu_oda_no=None):
+        """Düzenleme formundaki oda listesini güncel odalarla doldurur."""
         odalar = sorted(self.app.otel.odalari_getir(), key=lambda o: o.no)
         self._oda_secenek_haritasi = {}
         self._oda_no_etiket_haritasi = {}
@@ -588,6 +605,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self._ara()
 
     def _ara(self):
+        """Arama metnine ve durum filtresine uyan rezervasyonları tabloya yazar."""
         anahtar = self.ara_entry.get().strip()
         durum_filtre = self.durum_var.get()
         kayitlar = self.app.otel.rezervasyon_ara(anahtar)
@@ -638,6 +656,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
             self._bos_durum_goster()
 
     def _satir_secildi(self):
+        """Tablodan seçilen rezervasyonu sağ panele yükler."""
         if self._tablo_yukleniyor:
             return
         rez_no = self.tablo.secili_id()
@@ -662,6 +681,8 @@ class RezervasyonYonetimiSayfasi(Sayfa):
             self.bos_panel.pack(fill=tk.BOTH, expand=True)
 
     def _rezervasyon_yukle(self, rez):
+        """Rezervasyonun müşteri, oda, tarih ve ücret bilgilerini sağ paneldeki alanlara doldurur.
+        """
         self.secili_rez_no = rez.no
         if self.bos_panel.winfo_manager():
             self.bos_panel.pack_forget()
@@ -708,7 +729,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         # Hızlı düzenleme alanlarını doldur
         self._duzenleme_yukleniyor = True
         try:
-            # Disabled alanlara yazı yazılabilmesi için geçici olarak normal yap
+            # Kilitli (disabled) alanlara yazabilmek için geçici olarak kilidi aç
             self.edit_giris_entry.configure(state="normal")
             self.edit_cikis_entry.configure(state="normal")
             self.edit_kisi_spin.configure(state="normal")
@@ -736,6 +757,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
             )
 
     def _duzenleme_durumu_ayarla(self, aktif_mi):
+        """İptal edilmiş rezervasyonlarda düzenleme alanlarını ve düğmeleri kilitler."""
         if aktif_mi:
             self.edit_oda_combo.configure(state="readonly")
             self.edit_kisi_spin.configure(state="normal")
@@ -769,6 +791,10 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         return dogrulama.pozitif_tamsayi(secim, "Oda numarası")
 
     def _canli_onizleme_guncelle(self):
+        """Formdaki yeni değerlere göre gece sayısını ve ücreti anında hesaplayıp gösterir.
+
+        Değişiklik kaydedilmez; uygunluk sorunu varsa önizleme satırında uyarı gösterilir.
+        """
         if self._duzenleme_yukleniyor or not self.secili_rez_no:
             return
         try:
@@ -824,6 +850,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
     # Doğrudan Kaydet, İptal Et ve Fatura Önizleme
     # ------------------------------------------------------------------
     def _secili_rez(self):
+        """Seçili rezervasyonu döndürür; seçim yoksa uyarı gösterip None döndürür."""
         rez_no = self.secili_rez_no or self.tablo.secili_id()
         if not rez_no:
             messagebox.showwarning(
@@ -837,6 +864,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
             return None
 
     def _kaydet_degisiklik(self):
+        """Formdaki oda, tarih ve kişi değişikliklerini kaydeder (ücret yeniden hesaplanır)."""
         rez = self._secili_rez()
         if not rez:
             return
@@ -867,6 +895,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         )
 
     def _iptal_et(self):
+        """Onay aldıktan sonra seçili rezervasyonu iptal eder."""
         rez = self._secili_rez()
         if not rez:
             return
@@ -892,6 +921,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         messagebox.showinfo("İptal Edildi", f"{rez.no} iptal edildi.")
 
     def _fatura_metni_olustur(self, rez, oda_metni, gecelik_fiyat):
+        """Panoya kopyalanabilecek düz metin fatura içeriğini hazırlar."""
         giris_str = rez.giris.strftime(config.EKRAN_TARIH_FORMATI)
         cikis_str = rez.cikis.strftime(config.EKRAN_TARIH_FORMATI)
         durum_str = "AKTİF" if rez.aktif_mi() else "İPTAL"
@@ -917,6 +947,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         return "\n".join(satirlar)
 
     def _fatura_onizleme_ac(self):
+        """Seçili rezervasyonun faturasını ayrı bir pencerede gösterir."""
         rez = self._secili_rez()
         if not rez:
             return
@@ -987,7 +1018,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
 
         tk.Frame(kagit, bg=RENK["kenarlik"], height=1).pack(fill=tk.X, pady=(12, 12))
 
-        # Monospace fatura bilgi tablosu (Label grid tabanlı)
+        # Sabit genişlikli yazı tipiyle fatura bilgi tablosu
         bilgi_kutu = tk.Frame(
             kagit,
             bg=RENK["acik_bg"],
@@ -1071,6 +1102,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         fatura_metni = self._fatura_metni_olustur(rez, oda_metni, gecelik_fiyat)
 
         def metni_kopyala():
+            """Fatura metnini panoya kopyalar."""
             pencere.clipboard_clear()
             pencere.clipboard_append(fatura_metni)
             pencere.update()
@@ -1101,6 +1133,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
     # Geriye Dönük Uyumluluk & Sayfa Yenileme
     # ------------------------------------------------------------------
     def _fisi_ac(self, rez):
+        """Verilen rezervasyonu tabloda seçip sağ panelde açar."""
         if rez is None:
             return
         self.secili_rez_no = rez.no
@@ -1124,6 +1157,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         self._bos_durum_goster()
 
     def _admin_rozet_guncelle(self):
+        """Yan menüdeki rezervasyon sayısı rozetini günceller."""
         adaylar = [
             self.master,
             getattr(self.master, "master", None),

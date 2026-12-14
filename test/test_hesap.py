@@ -22,6 +22,7 @@ def ileri(gun):
 
 
 def kontrol(aciklama, sonuc, beklenen):
+    """Sonucu beklenen değerle karşılaştırır, sonucu ekrana yazar ve sayaçları günceller."""
     global gecen_test, toplam_test
     toplam_test += 1
     if sonuc == beklenen:
@@ -33,6 +34,7 @@ def kontrol(aciklama, sonuc, beklenen):
 
 
 def hata_bekle(aciklama, fonksiyon, hata_sinifi, iceren_metin=None):
+    """Fonksiyonun beklenen hata türünü fırlattığını kontrol eder."""
     global gecen_test, toplam_test
     toplam_test += 1
     try:
@@ -52,6 +54,8 @@ def hata_bekle(aciklama, fonksiyon, hata_sinifi, iceren_metin=None):
 
 
 def kayit_testleri():
+    """Kayıt olma kurallarını (zorunlu alanlar, telefon, şifre, aynı telefon) ve şifrenin açık tutulmadığını dener.
+    """
     print("\n--- Kayıt olma ---")
     with tempfile.TemporaryDirectory() as klasor:
         hesap = HesapServisi(VeriDeposu(klasor))
@@ -95,6 +99,7 @@ def kayit_testleri():
 
 
 def giris_testleri():
+    """Giriş, hatalı şifre, geçici kilit ve çıkış işlemlerini dener."""
     print("\n--- Giriş ve çıkış ---")
     with tempfile.TemporaryDirectory() as klasor:
         hesap = HesapServisi(VeriDeposu(klasor))
@@ -127,6 +132,7 @@ def giris_testleri():
 
 
 def rezervasyon_kurali_testleri():
+    """Hesapla rezervasyon, başkasının kaydını iptal edememe ve hesap başına sınırı dener."""
     print("\n--- Hesapla rezervasyon kuralları ---")
     with tempfile.TemporaryDirectory() as klasor:
         depo = VeriDeposu(klasor)
@@ -174,6 +180,7 @@ def rezervasyon_kurali_testleri():
 
 
 def rezervasyon_no_sorgu_testleri():
+    """Rezervasyon numarasıyla sorgulamanın yalnızca kendi kayıtlarını bulduğunu dener."""
     print("\n--- Rezervasyon numarasıyla sorgulama ---")
     with tempfile.TemporaryDirectory() as klasor:
         depo = VeriDeposu(klasor)
