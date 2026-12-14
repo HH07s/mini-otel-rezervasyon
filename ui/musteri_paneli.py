@@ -2745,7 +2745,9 @@ class MusteriPaneli(Sayfa):
             f"Tarihler: {giris.strftime(config.EKRAN_TARIH_FORMATI)} → "
             f"{cikis.strftime(config.EKRAN_TARIH_FORMATI)} ({onizleme['gece']} gece)\n"
             f"Kişi: {kisi}\n"
-            f"Toplam Tutar: {para_formatla(onizleme['toplam'])}\n\n"
+            f"Gecelik Fiyat: {para_formatla(onizleme['gecelik_fiyat'])}\n"
+            f"Toplam Tutar: {onizleme['gece']} gece × {para_formatla(onizleme['gecelik_fiyat'])} = "
+            f"{para_formatla(onizleme['toplam'])}\n\n"
             "Rezervasyonu onaylıyor musunuz?",
         )
         if not onay:
@@ -2860,10 +2862,18 @@ class MusteriPaneli(Sayfa):
             return
 
         self.sorgulanan_rez = rez
+        try:
+            oda = self.app.otel.oda_bul(rez.oda_no)
+            oda_bilgi = (f"{rez.oda_no} - {oda_tipi_metni(oda.tip)} "
+                         f"({oda.kapasite} kişilik, {para_formatla(oda.fiyat)}/gece)")
+        except OtelHatasi:
+            oda_bilgi = f"{rez.oda_no} (oda artık sistemde yok)"
         self.sorgu_detay_lbl.config(
             text=(
-                f"Rezervasyon No: {rez.no}   •   Durum: {rez.durum}\n"
-                f"Oda: {rez.oda_no}   •   Kişi: {rez.kisi}   •   "
+                f"Rezervasyon No: {rez.no}   •   Durum: {durum_metni(rez.durum)}\n"
+                f"Müşteri: {rez.musteri.tam_ad}   •   Telefon: {rez.musteri.telefon}\n"
+                f"Oda: {oda_bilgi}\n"
+                f"Kişi: {rez.kisi}   •   "
                 f"{rez.giris.strftime(config.EKRAN_TARIH_FORMATI)} → "
                 f"{rez.cikis.strftime(config.EKRAN_TARIH_FORMATI)} ({rez.gece} gece)\n"
                 f"Toplam Tutar: {para_formatla(rez.toplam)}"

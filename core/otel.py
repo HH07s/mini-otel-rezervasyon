@@ -2,6 +2,7 @@ import math
 from datetime import date, datetime
 
 import config
+from core import dogrulama
 from core.hatalar import (BulunamadiHatasi, CakismaHatasi, DogrulamaHatasi,
                           KapasiteHatasi, OdaSilinemezHatasi, SinirHatasi,
                           YetkiHatasi)
@@ -243,6 +244,11 @@ class Otel:
     def rezervasyon_olustur(self, musteri, oda_no, giris, cikis, kisi):
         if not (musteri.ad.strip() and musteri.soyad.strip() and musteri.telefon.strip()):
             raise DogrulamaHatasi("Ad, soyad ve telefon boş bırakılamaz.")
+        # Biçim kontrolü: ad/soyad rakam içeremez, telefon 10-11 haneli rakam olmalı.
+        # (Arayüz hesap açarken de kontrol eder; motor yine de kendi başına güvenli olmalı.)
+        dogrulama.ad_dogrula(musteri.ad, "Ad")
+        dogrulama.ad_dogrula(musteri.soyad, "Soyad")
+        dogrulama.telefon_dogrula(musteri.telefon)
 
         # Arama ekranında uygun görünse bile burada tekrar kontrol edilir.
         oda = self._rezervasyon_kontrol(oda_no, giris, cikis, kisi)
