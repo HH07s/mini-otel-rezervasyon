@@ -311,8 +311,11 @@ class MusteriPaneli(Sayfa):
         self.page_canvas.bind_all("<MouseWheel>", self._on_global_mousewheel)
         self.page_canvas.bind_all("<Button-4>", self._on_global_mousewheel)
         self.page_canvas.bind_all("<Button-5>", self._on_global_mousewheel)
-        # macOS trackpad (Tk 9) MouseWheel yerine TouchpadScroll gönderir
-        self.page_canvas.bind_all("<TouchpadScroll>", self._on_global_mousewheel)
+        # macOS trackpad (Tk 9) MouseWheel yerine TouchpadScroll gönderir (Tk 8.6'da yok)
+        try:
+            self.page_canvas.bind_all("<TouchpadScroll>", self._on_global_mousewheel)
+        except tk.TclError:
+            pass
 
         # Sağ alt yüzen Yapay Zekâ Asistanı FAB butonu
         self.btn_asistan_fab = buton_olustur(

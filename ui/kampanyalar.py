@@ -189,7 +189,10 @@ class KampanyalarSayfasi(Sayfa):
         self.page_canvas.bind_all("<MouseWheel>", self._on_mousewheel, add="+")
         self.page_canvas.bind_all("<Button-4>", self._on_mousewheel, add="+")
         self.page_canvas.bind_all("<Button-5>", self._on_mousewheel, add="+")
-        self.page_canvas.bind_all("<TouchpadScroll>", self._on_mousewheel, add="+")
+        try:
+            self.page_canvas.bind_all("<TouchpadScroll>", self._on_mousewheel, add="+")
+        except tk.TclError:
+            pass
 
     def _gorsel_yukle(self, aday_yollar):
         """Aday görselleri sırayla dener; yüklenebilen ilk PhotoImage'ı döndürür."""

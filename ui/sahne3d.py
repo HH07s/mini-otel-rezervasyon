@@ -1540,7 +1540,10 @@ class HotelViewport3D(tk.Frame):
         self.canvas.bind("<Motion>", self._on_mouse_move)
         self.canvas.bind("<Leave>", self._on_mouse_leave)
         self.canvas.bind("<MouseWheel>", self._on_mouse_wheel)
-        self.canvas.bind("<TouchpadScroll>", self._on_touchpad_scroll)
+        try:
+            self.canvas.bind("<TouchpadScroll>", self._on_touchpad_scroll)
+        except tk.TclError:
+            pass
         self.canvas.bind("<Button-4>", lambda _e: self._zoom_by(-1.0))
         self.canvas.bind("<Button-5>", lambda _e: self._zoom_by(1.0))
         self.canvas.bind("<Configure>", self._on_resize)

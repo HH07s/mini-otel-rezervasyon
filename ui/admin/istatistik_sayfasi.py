@@ -136,7 +136,10 @@ class IstatistikSayfasi(Sayfa):
         self.page_canvas.bind_all("<MouseWheel>", self._on_mousewheel, add="+")
         self.page_canvas.bind_all("<Button-4>", self._on_mousewheel, add="+")
         self.page_canvas.bind_all("<Button-5>", self._on_mousewheel, add="+")
-        self.page_canvas.bind_all("<TouchpadScroll>", self._on_mousewheel, add="+")
+        try:
+            self.page_canvas.bind_all("<TouchpadScroll>", self._on_mousewheel, add="+")
+        except tk.TclError:
+            pass
 
         # 1. Executive Header Bar
         ust = tk.Frame(self.icerik, bg=RENK["acik_bg"])
