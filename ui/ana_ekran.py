@@ -10,6 +10,7 @@ from ui.ortak import (
     Sayfa,
     buton_olustur,
     kart_cerceve,
+    t,
 )
 
 
@@ -46,7 +47,7 @@ class AnaEkran(Sayfa):
 
         tk.Label(
             ic,
-            text="Online Otel Rezervasyon ve Yönetim Sistemi",
+            text=t("ana_ekran_alt"),
             bg=RENK["beyaz"],
             fg=RENK["ikincil"],
             font=FONT_NORMAL,
@@ -54,7 +55,7 @@ class AnaEkran(Sayfa):
 
         buton_olustur(
             ic,
-            text="Müşteri Rezervasyon Portalı",
+            text=t("ana_ekran_musteri"),
             command=lambda: app.goster("musteri"),
             stil="birincil",
             padx=24,
@@ -65,7 +66,7 @@ class AnaEkran(Sayfa):
 
         buton_olustur(
             ic,
-            text="Yönetici Paneli Girişi",
+            text=t("ana_ekran_admin"),
             command=lambda: app.goster("admin"),
             stil="ikincil",
             padx=24,

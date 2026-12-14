@@ -67,13 +67,14 @@ AY_KISA = {
     12: "Ara",
 }
 
-GRAFIK_PALET = [
-    RENK["marka"],
-    RENK["marka_yumusak"],
-    RENK["bronz"],
-    RENK["mor"],
-    RENK["ikincil"],
-]
+def _grafik_paleti():
+    return [
+        RENK["marka"],
+        RENK["marka_yumusak"],
+        RENK["bronz"],
+        RENK["mor"],
+        RENK["ikincil"],
+    ]
 
 
 def _ay_etiketi(ay_anahtari):
@@ -310,16 +311,16 @@ class IstatistikSayfasi(Sayfa):
             if aktif:
                 btn.configure(
                     bg=RENK["marka"],
-                    fg="#FFFFFF",
+                    fg=RENK["marka_fg"],
                     activebackground=RENK["marka_hover"],
-                    activeforeground="#FFFFFF",
+                    activeforeground=RENK["marka_fg"],
                 )
                 hover_bagla(
                     btn,
                     RENK["marka"],
                     RENK["marka_hover"],
-                    normal_fg="#FFFFFF",
-                    hover_fg="#FFFFFF",
+                    normal_fg=RENK["marka_fg"],
+                    hover_fg=RENK["marka_fg"],
                 )
             else:
                 btn.configure(
@@ -725,7 +726,8 @@ class IstatistikSayfasi(Sayfa):
             self._kanvas_bagla(alan, fig)
             return
 
-        renkler = [GRAFIK_PALET[i % len(GRAFIK_PALET)] for i in range(len(degerler))]
+        palet = _grafik_paleti()
+        renkler = [palet[i % len(palet)] for i in range(len(degerler))]
         wedges, _ = ax.pie(
             degerler,
             startangle=90,

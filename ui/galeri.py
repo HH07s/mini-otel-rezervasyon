@@ -5,7 +5,7 @@ import time
 import tkinter as tk
 
 import config
-from ui.ortak import RENK, buton_olustur
+from ui.ortak import RENK, buton_olustur, t
 
 GALERI_BASLIKLARI = [
     "Sonsuzluk Havuzu & Deniz Manzarası",
@@ -35,6 +35,8 @@ class HeroBanner(tk.Frame):
         self.width = 1260
         self.height = 460
         self.images = []
+        self._scaled_cache = {}
+        self._aktif_katman = (1, 1)
         self.arama_widget = None
         self.index = 0
         self.next_index = 0
@@ -81,14 +83,15 @@ class HeroBanner(tk.Frame):
             self.width * 1.5, self.height * 0.5, anchor=tk.CENTER, state="hidden", tags="hero_bg"
         )
         if self.images:
-            self.canvas.itemconfigure(self.img_curr_id, image=self.images[0])
+            self._aktif_katman = self._katman_sec()
+            self.canvas.itemconfigure(self.img_curr_id, image=self._gorsel_getir(0))
 
         # Kapak yazıları (daima arka planın üstünde, net kontrast gölgeli)
         baslik_ozellikleri = (
             ("✦  GRAND HORIZON RESORT & SPA  ✦", 62, ("Segoe UI", 10, "bold"), RENK["bronz_acik"], 1),
-            ("Denizin Kıyısında Seçkin Bir Kaçış", 108, ("Segoe UI", 26, "bold"), "#FFFFFF", 2),
+            (t("hero_baslik"), 108, ("Segoe UI", 26, "bold"), "#FFFFFF", 2),
             (
-                "Özel plaj, sonsuzluk havuzu ve 3D kat planı ile dilediğiniz odayı anında seçin",
+                t("hero_alt"),
                 146,
                 ("Segoe UI", 10),
                 "#E5E7EB",
@@ -174,16 +177,6 @@ class HeroBanner(tk.Frame):
                 self.width * 0.5, 290, window=bar, anchor=tk.CENTER, tags="hero_ui"
             )
 
-        # Sol / Sağ sakin gezinme okları
-        self.btn_prev = self.canvas.create_text(
-            32, self.height * 0.5, text="‹", fill="#F8FAFC", font=("Segoe UI", 30, "bold"), tags="hero_ui"
-        )
-        self.btn_next = self.canvas.create_text(
-            self.width - 32, self.height * 0.5, text="›", fill="#F8FAFC", font=("Segoe UI", 30, "bold"), tags="hero_ui"
-        )
-        self.canvas.tag_bind(self.btn_prev, "<Button-1>", lambda _e: self.go_relative(-1))
-        self.canvas.tag_bind(self.btn_next, "<Button-1>", lambda _e: self.go_relative(1))
-
         # Alt sayfa noktaları
         self.dot_ids = []
         say = max(1, len(self.images))
@@ -226,6 +219,39 @@ class HeroBanner(tk.Frame):
                 did, fill=RENK["bronz_acik"] if i == self.index else "#9CA3AF"
             )
 
+    def _katman_sec(self):
+        if not self.images:
+            return (1, 1)
+        orig = self.images[0]
+        orig_w, orig_h = orig.width(), orig.height()
+        hedef_w = self.width + 36
+        hedef_h = self.height
+        if orig_w >= hedef_w and orig_h >= hedef_h:
+            return (1, 1)
+        if (orig_w * 3) // 2 >= hedef_w and (orig_h * 3) // 2 >= hedef_h:
+            return (3, 2)
+        if orig_w * 2 >= hedef_w and orig_h * 2 >= hedef_h:
+            return (2, 1)
+        return (3, 1)
+
+    def _gorsel_getir(self, idx):
+        if not self.images:
+            return None
+        katman = self._aktif_katman
+        anahtar = (katman, idx)
+        if anahtar in self._scaled_cache:
+            return self._scaled_cache[anahtar]
+        base = self.images[idx]
+        z, s = katman
+        if z == 1 and s == 1:
+            sonuc = base
+        elif s == 1:
+            sonuc = base.zoom(z, z)
+        else:
+            sonuc = base.zoom(z, z).subsample(s, s)
+        self._scaled_cache[anahtar] = sonuc
+        return sonuc
+
     def _on_resize(self, event):
         self.width = max(400, event.width)
         self.height = max(320, event.height)
@@ -240,8 +266,12 @@ class HeroBanner(tk.Frame):
             self.canvas.itemconfigure(
                 self.bar_win, width=min(920, max(740, self.width - 100))
             )
-        self.canvas.coords(self.btn_prev, 30, self.height * 0.5)
-        self.canvas.coords(self.btn_next, self.width - 30, self.height * 0.5)
+        yeni_katman = self._katman_sec()
+        if yeni_katman != self._aktif_katman and self.images:
+            self._aktif_katman = yeni_katman
+            self.canvas.itemconfigure(self.img_curr_id, image=self._gorsel_getir(self.index))
+            if self.transitioning:
+                self.canvas.itemconfigure(self.img_next_id, image=self._gorsel_getir(self.next_index))
         self._layout_dots()
         if not self.transitioning:
             self.canvas.coords(self.img_curr_id, self.width * 0.5, self.height * 0.5)
@@ -263,7 +293,7 @@ class HeroBanner(tk.Frame):
         self.direction = direction
         self.transitioning = True
         self.trans_frame = 0
-        self.canvas.itemconfigure(self.img_next_id, image=self.images[hedef], state="normal")
+        self.canvas.itemconfigure(self.img_next_id, image=self._gorsel_getir(hedef), state="normal")
         self.canvas.tag_raise("hero_ui")
 
     def _on_destroy(self, event):
@@ -306,14 +336,20 @@ class HeroBanner(tk.Frame):
                     self.index = self.next_index
                     self.transitioning = False
                     self.last_switch = now
-                    self.canvas.itemconfigure(self.img_curr_id, image=self.images[self.index])
+                    self.canvas.itemconfigure(self.img_curr_id, image=self._gorsel_getir(self.index))
                     self.canvas.coords(self.img_curr_id, cx, cy)
                     self.canvas.itemconfigure(self.img_next_id, state="hidden")
                     self._layout_dots()
             else:
-                # Beklerken çok sakin Ken Burns yatay drift (±14 px)
+                # Beklerken çok sakin Ken Burns yatay drift (kenar taşması olmadan)
                 elapsed = now - self.last_switch
-                drift = math.sin(elapsed * 0.65) * 14.0
+                curr_img = self._gorsel_getir(self.index)
+                max_drift = (
+                    max(0.0, min(14.0, (curr_img.width() - self.width) * 0.5 - 2.0))
+                    if curr_img is not None
+                    else 0.0
+                )
+                drift = math.sin(elapsed * 0.65) * max_drift
                 self.canvas.coords(self.img_curr_id, self.width * 0.5 + drift, self.height * 0.5)
                 if elapsed >= self.hold_seconds:
                     self._start_transition((self.index + 1) % len(self.images), 1)
