@@ -177,7 +177,7 @@ class KampanyalarSayfasi(Sayfa):
 
         self._izgarayi_yerlestir(3)
 
-        # Sakin Alt Bilgi (Footer)
+        # Sayfa alt bilgisi
         footer = tk.Frame(self.icerik, bg=RENK["koyu_bg"], pady=18)
         footer.pack(fill=tk.X, pady=(16, 0))
         tk.Label(
@@ -220,7 +220,7 @@ class KampanyalarSayfasi(Sayfa):
             highlightbackground=RENK["kenarlik"],
         )
 
-        # Üst Görsel Alanı (object-fit: cover görünümü için ortalanmış Canvas)
+        # Üst görsel alanı: görsel kartı tamamen dolduracak şekilde ortalanır
         gorsel_canvas = tk.Canvas(
             kart,
             height=168,

@@ -32,7 +32,7 @@ from ui.ortak import (
 
 
 class OdaYonetimiSayfasi(Sayfa):
-    """Yönetici CRM oda envanteri, doluluk görünümü ve CRUD sayfası."""
+    """Oda listesi, bugünkü doluluk durumu ve oda ekleme/güncelleme/silme sayfası."""
 
     def __init__(self, ebeveyn, app):
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
@@ -42,7 +42,7 @@ class OdaYonetimiSayfasi(Sayfa):
 
     def _build_ui(self):
         """Başlık ve özet çiplerini, filtre çubuğunu, oda tablosunu ve sağdaki oda formunu kurar."""
-        # 1. Üst Başlık ve KPI Çipleri
+        # 1. Üst başlık ve özet kutuları
         ust = tk.Frame(self, bg=RENK["acik_bg"], padx=24)
         ust.pack(fill=tk.X, pady=(18, 10))
 
@@ -128,7 +128,7 @@ class OdaYonetimiSayfasi(Sayfa):
             pady=5,
         ).pack(side=tk.RIGHT)
 
-        # 3. Master-Detail Bölünmüş Gövde
+        # 3. İki bölmeli gövde: solda liste, sağda seçili oda
         govde = tk.Frame(self, bg=RENK["acik_bg"], padx=24)
         govde.pack(fill=tk.BOTH, expand=True, pady=(0, 18))
 
@@ -177,7 +177,7 @@ class OdaYonetimiSayfasi(Sayfa):
         self.tablo.pack(fill=tk.BOTH, expand=True)
         self.tablo.secim_bagla(self._satir_secildi)
 
-        # Sağ Panel: Oda Kartı & Düzenleme (CRM Inspector)
+        # Sağ panel: oda kartı ve düzenleme formu
         form_kart = kart_cerceve(govde, padx=18, pady=16, width=380)
         form_kart.pack(side=tk.RIGHT, fill=tk.Y)
         form_kart.pack_propagate(False)

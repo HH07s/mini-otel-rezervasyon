@@ -93,7 +93,7 @@ class OzetSayfasi(Sayfa):
             pady=6,
         ).pack(side=tk.LEFT)
 
-        # Üst KPI Kartları (4 + 3 Kompakt Izgara)
+        # Üstteki özet kartları (4 + 3 düzeninde)
         izgara = tk.Frame(self, bg=RENK["acik_bg"], padx=22, pady=2)
         izgara.pack(fill=tk.X, pady=(0, 6))
 

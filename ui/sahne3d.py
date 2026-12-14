@@ -13,7 +13,7 @@ from datetime import date, timedelta
 
 from ui.ortak import RENK, Buton, oda_tipi_metni, para_formatla, t, touchpad_dy
 
-# Royal Gold & Marble Resort 3D paleti
+# 3D sahne renk paleti (altın, mermer ve doğal tonlar)
 PALET = {
     "wall": "#F4F1EC",
     "exterior_wall": "#DFDBD3",
@@ -51,9 +51,9 @@ BANYO_RENK = {
 
 
 class HotelViewport3D(tk.Frame):
-    """Saf Tkinter Canvas tabanlı, poligon havuzlu, optimize 3D otel görüntüleyici.
+    """Yalnızca Tkinter Canvas ile çizilen, hazır poligon havuzu kullanan 3D otel görüntüleyici.
 
-    Üç görünüm modu ve aralarında çift yönlü sinematik zoom geçişleri destekler:
+    Üç görünüm vardır; aralarında ileri ve geri yakınlaşma animasyonuyla geçilir:
     - "exterior"   : Geniş sahil/resort manzaralı büyütülmüş otel kompleksi
     - "floor_plan" : Kuş bakışı kat planı (kapılı odalar + asansör + sol kat butonları)
     - "room_detail": Seçilen tek odanın otomatik duvar kesitli 3D iç mekân modeli
@@ -359,7 +359,7 @@ class HotelViewport3D(tk.Frame):
         self.canvas.tag_raise("hud")
 
     # ------------------------------------------------------------------
-    # Mod Geçişleri ve Çift Yönlü Zoom Geçiş Makinesi
+    # Görünümler arası geçişler (ileri/geri yakınlaşma animasyonu)
     # ------------------------------------------------------------------
     def _geri_don(self):
         if self.mode == "room_detail" and self.can_return_floor_plan:
@@ -983,7 +983,7 @@ class HotelViewport3D(tk.Frame):
             self._make_side_pavilion(7.6, 13.8, -2.5, 2.5, 2.15, "#EBE4D8", PALET["headboard"], "#CFE8F7")
         )
 
-        # 7. Arka Havuz Bar / Çardak, Şezlonglar, Şemsiyeler ve Ağaçlar
+        # 7. Havuz barı / çardak, şezlonglar, şemsiyeler ve ağaçlar
         bar = []
         for bx in (8.2, 10.6):
             for bz in (9.0, 11.4):
@@ -1249,7 +1249,7 @@ class HotelViewport3D(tk.Frame):
             )
 
     # ------------------------------------------------------------------
-    # Sahne 3: Tek Oda 3D İç Mekân Modeli (Otomatik Cutaway Duvarlı)
+    # Sahne 3: Tek odanın 3D iç mekân modeli (kameraya bakan duvarlar kesik çizilir)
     # ------------------------------------------------------------------
     def _build_room_detail_scene(self, oda):
         """Seçilen odanın iç mekân modelini kurar.
@@ -1474,7 +1474,7 @@ class HotelViewport3D(tk.Frame):
                     )
                 )
 
-        # Bölme duvarları kesit (dollhouse) tarzında kısa çizilir ki ne banyonun içi ne de
+        # Bölme duvarları maket evi gibi kesik ve kısa çizilir ki ne banyonun içi ne de
         # arkadaki yatak kapansın: kameraya bakan bölme çok alçak, arkada kalan biraz daha yüksek.
         kalinlik = 0.10
         kapi_genislik = 0.80
@@ -1758,7 +1758,7 @@ class HotelViewport3D(tk.Frame):
         self.zoom = self.goal_zoom
 
     # ------------------------------------------------------------------
-    # Optimize 3D Render Döngüsü (Near-Plane Clipping + Zoom Geçişi)
+    # 3D çizim döngüsü (kameraya çok yakın yüzeylerin kırpılması + yakınlaşma geçişi)
     # ------------------------------------------------------------------
     def _animate(self):
         """Kamera geçişlerini ilerletir; sahne değiştiyse yeniden çizer (28 ms aralıkla)."""
@@ -2036,7 +2036,7 @@ class HotelViewport3D(tk.Frame):
                         yazi_renk = "#475569"
                     emit_label(pt[0], pt[1], f"{oda.no}\n{durum_txt}", yazi_renk)
 
-        # ----- DAL C: TEK ODA 3D MODELİ (CUTAWAY WALLS) -----
+        # ----- DAL C: TEK ODA 3D MODELİ (KESİK DUVARLAR) -----
         else:
             def draw_room_body():
                 draw_face_list(self.rm_slab_faces)

@@ -69,6 +69,7 @@ class _OturumKontrolcusu:
         self.admin_girisli = False
 
     def giris_yap(self, kullanici, sifre):
+        """Yönetici bilgileri doğruysa oturumu açık sayar."""
         if self.yetki.giris_yap(kullanici, sifre):
             self.admin_girisli = True
             return True
@@ -78,6 +79,7 @@ class _OturumKontrolcusu:
         self.admin_girisli = False
 
     def panel_erisimi_kontrol(self):
+        """Oturum kapalıyken yönetici paneline erişimi engeller."""
         if not self.admin_girisli:
             raise YetkiHatasi("Yönetici paneli için yeniden giriş yapılmalıdır.")
         return True

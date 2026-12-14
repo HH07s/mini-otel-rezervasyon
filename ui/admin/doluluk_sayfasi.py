@@ -230,7 +230,7 @@ class DolulukSayfasi(Sayfa):
         for idx in range(7):
             self.takvim_izgara.grid_columnconfigure(idx, weight=1, uniform="gun")
 
-        # Alt renk açıklaması (legend)
+        # Alttaki renk açıklaması
         aciklama = tk.Frame(sol_kart, bg=RENK["beyaz"])
         aciklama.pack(fill=tk.X, pady=(12, 0))
 
@@ -342,7 +342,7 @@ class DolulukSayfasi(Sayfa):
         )
         self.secili_oran_pill.pack(side=tk.RIGHT)
 
-        # İnce Progressbar
+        # İnce doluluk çubuğu
         self.progress = ttk.Progressbar(
             sag_kart,
             style="Otel.Horizontal.TProgressbar",
@@ -621,7 +621,7 @@ class DolulukSayfasi(Sayfa):
             cocuk.destroy()
         self._gun_kareleri.clear()
 
-        # Eski satır ağırlıklarını sıfırla, aktif haftalar için uniform ağırlık ata
+        # Eski satır ağırlıklarını sıfırla, aktif haftalara eşit yükseklik ver
         for r in range(6):
             self.takvim_izgara.grid_rowconfigure(r, weight=0, uniform="")
         for r in range(len(haftalar)):

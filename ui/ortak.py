@@ -31,7 +31,7 @@ ACIK_TEMA = {
     "beyaz": "#FFFFFF",
     "acik_bg": "#F7F7F5",       # Sıcak taş / kırık beyaz sayfa zemini
     "yuzey": "#F3F4F2",         # İkincil yumuşak yüzey, pill / readonly arka planı
-    "yuzey_hover": "#E9ECE9",   # İkincil / hayalet buton hover
+    "yuzey_hover": "#E9ECE9",   # İkincil / çerçevesiz buton, fare üstündeyken
     "kenarlik": "#E5E7EB",      # İnce yumuşak kart ve ayırıcı çizgisi
     "kenarlik_koyu": "#D1D5DB", # Form girdisi ve belirgin çerçeve çizgisi
 
@@ -42,7 +42,7 @@ ACIK_TEMA = {
 
     # Marka vurgu renkleri (Gündüz: Derin Zümrüt birincil + Logo Sarısı/Bronz vurgu)
     "marka": "#1B4332",         # Ana vurgu rengi (birincil butonlar, aktif sekmeler)
-    "marka_hover": "#143326",   # Ana vurgu hover
+    "marka_hover": "#143326",   # Ana vurgu rengi, fare üstündeyken
     "marka_fg": "#FFFFFF",      # Birincil vurgu üzerindeki metin rengi
     "marka_fg_ikincil": "#E5E7EB",
     "marka_disabled_fg": "#D1D5DB",
@@ -102,7 +102,7 @@ KOYU_TEMA = {
     "beyaz": "#161F1C",         # Kart, üst bar, yan menü ve form zemini
     "acik_bg": "#0E1412",       # Ana sayfa karanlık zemini
     "yuzey": "#1E2B26",         # İkincil koyu yüzey, tablo başlığı, readonly alan
-    "yuzey_hover": "#283932",   # Hayalet buton / satır hover
+    "yuzey_hover": "#283932",   # Çerçevesiz buton / satır, fare üstündeyken
     "kenarlik": "#2A3B34",      # Kart ve ayırıcı çizgisi
     "kenarlik_koyu": "#3D544B", # Form girdisi çerçevesi
 
@@ -113,7 +113,7 @@ KOYU_TEMA = {
 
     # Marka vurgu renkleri (Gece: Logo sarısı birincil + Kapalı yeşil ikincil)
     "marka": "#D4B06A",         # Logo sarısı (birincil CTA butonları, aktif sekmeler)
-    "marka_hover": "#E2C382",   # Parlak logo sarısı hover
+    "marka_hover": "#E2C382",   # Parlak logo sarısı, fare üstündeyken
     "marka_fg": "#141D1A",      # Sarı buton üzerinde yüksek kontrastlı koyu metin
     "marka_fg_ikincil": "#2A3631",
     "marka_disabled_fg": "#6D5E3F",
@@ -175,7 +175,7 @@ def gece_modu_mu():
 
 
 def tema_uygula(gece_mi):
-    """Aktif temayı günceller ve RENK sözlüğünü yerinde (in-place) değiştirir."""
+    """Aktif temayı günceller ve RENK sözlüğünü yeniden oluşturmadan içeriğini değiştirir."""
     global _GECE_MODU
     _GECE_MODU = bool(gece_mi)
     RENK.clear()
@@ -189,7 +189,7 @@ elif sys.platform == "darwin":
     FONT_AILE = "Helvetica Neue"
     FONT_MONO = "Menlo"
 else:
-    # Linux üzerinde kurulu temiz geometrik CRM sans-serif fontu
+    # Linux'ta yaygın olarak kurulu gelen yazı tipleri
     FONT_AILE = "Ubuntu"
     FONT_MONO = "Ubuntu Mono"
 
@@ -309,7 +309,7 @@ def hover_bagla(
     normal_border=None,
     hover_border=None,
 ):
-    """Widget'a güvenli Enter/Leave hover renk geçişi bağlar."""
+    """Fare widget'ın üstüne gelince ve ayrılınca renk değiştirmesini sağlar."""
     widget._hover_cfg = {
         "normal_bg": normal_bg,
         "hover_bg": hover_bg,
@@ -434,7 +434,7 @@ Buton = EtiketButon if sys.platform == "darwin" else tk.Button
 
 
 def buton_olustur(ebeveyn, text, command, stil="birincil", padx=16, pady=8, font=None, bg=None, **kwargs):
-    """Tasarım sistemine uygun hover destekli standart buton oluşturur (macOS'ta EtiketButon)."""
+    """Sitenin renklerine uygun, fare üstündeyken renk değiştiren buton oluşturur (macOS'ta EtiketButon)."""
     stiller = {
         "birincil": {
             "bg": RENK["marka"],
@@ -601,7 +601,7 @@ def canvas_piksel_kaydir(canvas, piksel):
 
 
 def canvas_kaydir(canvas, event):
-    """Fare tekerleğinde satır satır, trackpad'de parmağı izleyerek piksel piksel kaydırır."""
+    """Fare tekerleğinde satır satır, dokunmatik yüzeyde parmağı izleyerek piksel piksel kaydırır."""
     if touchpad_olayi_mi(event):
         piksel = -touchpad_dy(event)
         if piksel:
@@ -613,7 +613,7 @@ def canvas_kaydir(canvas, event):
 
 
 def mousewheel_birimi(event):
-    """Linux, Windows ve macOS fare tekerleği / trackpad olayını (-1, 0, 1) olarak normalize eder."""
+    """Linux, Windows ve macOS'taki fare tekerleği / dokunmatik yüzey olayını -1, 0 veya 1'e çevirir."""
     if touchpad_olayi_mi(event):
         dy = touchpad_dy(event)
         return -1 if dy > 0 else (1 if dy < 0 else 0)
@@ -910,7 +910,7 @@ def form_alani(ebeveyn, etiket, satir, varsayilan="", gizli=False, bg=None):
 
 
 def kart_olustur(ebeveyn, baslik, deger="0", renk=None):
-    """Yönetici özet ve istatistik ekranları için KPI kartı oluşturur; değer Label'ını döner."""
+    """Yönetici özet ve istatistik ekranları için özet kartı oluşturur; değer etiketini döndürür."""
     renk = renk or RENK["marka"]
     kart = tk.Frame(
         ebeveyn,

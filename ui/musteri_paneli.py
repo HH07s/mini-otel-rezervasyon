@@ -223,10 +223,10 @@ def _arkaplan_deseni_ekle(ebeveyn):
 
 
 class MusteriPaneli(Sayfa):
-    """Tek otel odaklı (Grand Horizon Resort & Spa) minimalist butik ana sayfa:
-    1) Hero Slider + Yüzen Beyaz 'Oda Bul' Arama Kartı + Açılır Rezervasyon Çalışma Alanı
-    2) Orta Bölüm: 2x5 Otel Temaları & Ayrıcalıklar + Satır İçi Detay Kartı
-    3) Alt Bölüm: Sıkça Sorulan Sorular Akordeonu + Footer & AI Asistan
+    """Grand Horizon Resort & Spa'nın müşteri vitrini (programın açılış sayfası):
+    1) Üst bölüm: kayan kapak görselleri, 'Oda Bul' arama kartı ve açılır rezervasyon alanı
+    2) Orta bölüm: 2x5 Otel Temaları & Ayrıcalıklar ve misafir yorumları
+    3) Alt bölüm: tıklanınca açılan Sıkça Sorulan Sorular, alt bilgi ve yapay zekâ asistanı
     """
 
     def __init__(self, ebeveyn, app):
@@ -291,7 +291,7 @@ class MusteriPaneli(Sayfa):
         self.icerik.bind("<Configure>", self._on_icerik_configure)
         self.page_canvas.bind("<Configure>", self._on_canvas_configure)
 
-        # Bölüm A1: Hero Slider + Yüzen Arama Kartı
+        # Bölüm A1: Kayan kapak görselleri + üzerindeki arama kartı
         self.hero = HeroBanner(
             self.icerik,
             arama_karti_olustur=self._build_arama_karti,
@@ -316,11 +316,11 @@ class MusteriPaneli(Sayfa):
         self.sss_bolumu = self._build_sss_bolumu()
         self.sss_bolumu.pack(fill=tk.X)
 
-        # Bölüm D: Kurumsal Otel Künyesi & Yasal Footer
+        # Bölüm D: Otel künyesi ve yasal bilgiler (alt bilgi)
         self.footer_bolumu = self._build_footer_bolumu()
         self.footer_bolumu.pack(fill=tk.X, pady=(16, 0))
 
-        # Akıllı MouseWheel bağlaması
+        # Fare tekerleği ile kaydırma
         self.page_canvas.bind_all("<MouseWheel>", self._on_global_mousewheel)
         self.page_canvas.bind_all("<Button-4>", self._on_global_mousewheel)
         self.page_canvas.bind_all("<Button-5>", self._on_global_mousewheel)
@@ -330,7 +330,7 @@ class MusteriPaneli(Sayfa):
         except tk.TclError:
             pass
 
-        # Sağ alt yüzen Yapay Zekâ Asistanı FAB butonu
+        # Sağ altta sabit duran yapay zekâ asistanı düğmesi
         self.btn_asistan_fab = buton_olustur(
             self,
             text=t("asistan_ac"),
@@ -346,7 +346,7 @@ class MusteriPaneli(Sayfa):
         self.bind("<Configure>", self._on_musteri_configure)
 
     # ------------------------------------------------------------------
-    # Bölüm A: Yüzen Arama Kartı, Hızlı Erişim Barı & Çalışma Alanı
+    # Bölüm A: Arama kartı, hızlı erişim çubuğu ve rezervasyon çalışma alanı
     # ------------------------------------------------------------------
     def _build_arama_karti(self, ebeveyn):
         """Kapak üzerindeki oda arama kartını kurar.
@@ -426,7 +426,7 @@ class MusteriPaneli(Sayfa):
         )
         self.btn_giris_takvim.grid(row=0, column=1, padx=(4, 0))
 
-        # Sütun 1: Çıkış Tarihi + Açılır Takvim Butonu + Gece Pill
+        # Sütun 1: Çıkış tarihi + açılır takvim düğmesi + gece sayısı etiketi
         tk.Label(
             izgara,
             text=t("cikis_tarihi"),
@@ -2102,7 +2102,7 @@ class MusteriPaneli(Sayfa):
         self.after_idle(self._on_icerik_configure)
 
     # ------------------------------------------------------------------
-    # Bölüm D: Otel Künyesi & Kurumsal Bilgiler Footer + Bilgi Penceresi
+    # Bölüm D: Otel künyesi, kurumsal bilgiler (alt bilgi) ve bilgi penceresi
     # ------------------------------------------------------------------
     def _build_footer_bolumu(self):
         """Sayfanın en altındaki iletişim, adres, bağlantılar ve telif bilgisi bölümünü kurar."""

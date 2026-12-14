@@ -1,5 +1,5 @@
 # Uygulama giriş noktası (Proje Planı Bölüm 6.2).
-# Tüm arayüz ekranlarının paylaşacağı tekil (singleton) servis nesnelerini başlatır.
+# Tüm arayüz ekranlarının paylaşacağı ortak servis nesnelerini (her birinden tek bir tane) başlatır.
 
 from core.hesap import HesapServisi
 from core.istatistik import IstatistikServisi

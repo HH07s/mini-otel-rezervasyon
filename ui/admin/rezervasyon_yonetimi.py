@@ -33,7 +33,7 @@ from ui.ortak import (
 
 
 class RezervasyonYonetimiSayfasi(Sayfa):
-    """Yönetici rezervasyon CRM, fatura inceleme ve doğrudan düzenleme çalışma alanı."""
+    """Rezervasyonları listeleme, fatura inceleme ve düzenleme sayfası."""
 
     def __init__(self, ebeveyn, app):
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
@@ -46,7 +46,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
 
     def _build_ui(self):
         """Başlığı, özet çiplerini, arama/durum filtresini, tabloyu ve sağ paneli kurar."""
-        # 1. Üst başlık + kompakt KPI özet çipleri
+        # 1. Üst başlık ve özet kutuları
         ust = tk.Frame(self, bg=RENK["acik_bg"])
         ust.pack(fill=tk.X, padx=24, pady=(18, 10))
 
@@ -149,11 +149,11 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         )
         self.kayit_sayisi_lbl.pack(side=tk.RIGHT)
 
-        # 3. Bölünmüş Master-Detail Gövdesi
+        # 3. İki bölmeli gövde: solda liste, sağda seçili rezervasyon
         govde = tk.Frame(self, bg=RENK["acik_bg"])
         govde.pack(fill=tk.BOTH, expand=True, padx=24, pady=(0, 18))
 
-        # Sol Master Kart (~60% genişlik)
+        # Sol kart: rezervasyon listesi (genişliğin yaklaşık %60'ı)
         liste_kart = kart_cerceve(govde, padx=16, pady=14)
         liste_kart.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 14))
 
@@ -568,7 +568,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         return deger_lbl
 
     # ------------------------------------------------------------------
-    # Veri Yükleme, KPI ve Filtreleme
+    # Veri yükleme, özet kutuları ve filtreleme
     # ------------------------------------------------------------------
     def _kpi_guncelle(self):
         tum = list(self.app.otel.rezervasyonlar)
@@ -729,7 +729,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
         # Hızlı düzenleme alanlarını doldur
         self._duzenleme_yukleniyor = True
         try:
-            # Disabled alanlara yazı yazılabilmesi için geçici olarak normal yap
+            # Kilitli (disabled) alanlara yazabilmek için geçici olarak kilidi aç
             self.edit_giris_entry.configure(state="normal")
             self.edit_cikis_entry.configure(state="normal")
             self.edit_kisi_spin.configure(state="normal")
@@ -1018,7 +1018,7 @@ class RezervasyonYonetimiSayfasi(Sayfa):
 
         tk.Frame(kagit, bg=RENK["kenarlik"], height=1).pack(fill=tk.X, pady=(12, 12))
 
-        # Monospace fatura bilgi tablosu (Label grid tabanlı)
+        # Sabit genişlikli yazı tipiyle fatura bilgi tablosu
         bilgi_kutu = tk.Frame(
             kagit,
             bg=RENK["acik_bg"],

@@ -28,7 +28,7 @@ GALERI_BASLIKLARI = [
 
 
 class HeroBanner(tk.Frame):
-    """Üst kapak alanı: kübik ease-in-out geçişli fotoğraf arka planı ve gömülü arama kartı."""
+    """Üst kapak alanı: yumuşak geçişle değişen otel fotoğrafları ve üzerindeki arama kartı."""
 
     KARE_MS = 26       # geçiş sırasında kare aralığı (~38 fps)
     BEKLEME_MS = 200   # slayt beklerken döngünün uyanma aralığı (çizim yapılmaz)
@@ -375,7 +375,7 @@ class HeroBanner(tk.Frame):
                     self._layout_dots()
             else:
                 # Beklerken resim sabit durur, hiçbir şey çizilmez. (Eskiden burada her
-                # karede resmi kaydıran bir "Ken Burns" efekti vardı; büyük resmi saniyede
+                # karede resmi yavaşça kaydıran bir efekt vardı; büyük resmi saniyede
                 # ~38 kez yeniden çizdirdiği için müşteri sayfası boştayken bir işlemci
                 # çekirdeğini %100 meşgul ediyordu.)
                 if now - self.last_switch >= self.hold_seconds:

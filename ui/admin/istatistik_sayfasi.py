@@ -107,7 +107,7 @@ def _kisa_para(deger):
 
 
 class IstatistikSayfasi(Sayfa):
-    """Gelir, doluluk ve otelcilik performans göstergeleri için Matplotlib BI paneli."""
+    """Gelir, doluluk ve oda tipi performansını kart ve grafiklerle gösteren istatistik sayfası."""
 
     GORUNUMLER = (
         ("genel", "Genel Bakış"),
@@ -130,7 +130,7 @@ class IstatistikSayfasi(Sayfa):
     def _build_ui(self):
         """Kaydırılabilir sayfayı, başlık ve sekme düğmelerini, özet kartlarını ve içerik alanını kurar.
         """
-        # Kaydırılabilir BI sayfa konteyneri
+        # Kaydırılabilir sayfa alanı
         self.page_canvas = tk.Canvas(self, bg=RENK["acik_bg"], highlightthickness=0)
         self.vbar = ttk.Scrollbar(self, orient=tk.VERTICAL, command=self.page_canvas.yview)
         self.page_canvas.configure(yscrollcommand=self.vbar.set)
@@ -151,7 +151,7 @@ class IstatistikSayfasi(Sayfa):
         except tk.TclError:
             pass
 
-        # 1. Executive Header Bar
+        # 1. Sayfa başlığı
         ust = tk.Frame(self.icerik, bg=RENK["acik_bg"])
         ust.pack(fill=tk.X, padx=24, pady=(18, 12))
 
@@ -179,7 +179,7 @@ class IstatistikSayfasi(Sayfa):
         sag_bar = tk.Frame(ust, bg=RENK["acik_bg"])
         sag_bar.pack(side=tk.RIGHT, anchor="e")
 
-        # Segmented view toggle
+        # Sekme düğmeleri (Genel Bakış / Gelir Analizi / Doluluk & Performans)
         sekme_cerceve = tk.Frame(
             sag_bar,
             bg=RENK["beyaz"],
@@ -220,7 +220,7 @@ class IstatistikSayfasi(Sayfa):
 
         self._sekme_butonlarini_guncelle()
 
-        # 2. 5 Hospitality KPI Cards Row
+        # 2. Beş özet kartından oluşan satır
         kpi_row = tk.Frame(self.icerik, bg=RENK["acik_bg"])
         kpi_row.pack(fill=tk.X, padx=24, pady=(0, 14))
 
@@ -453,7 +453,7 @@ class IstatistikSayfasi(Sayfa):
             else 0.0
         )
 
-        # KPI 3: [today - 14 .. today + 15] (30 gün) ortalama doluluk
+        # 3. kart: bugünden 14 gün öncesi ile 15 gün sonrası arası (30 gün) ortalama doluluk
         kpi_doluluklar = [
             ist.doluluk_orani(bugun + timedelta(days=offset))
             for offset in range(-14, 16)
@@ -461,7 +461,7 @@ class IstatistikSayfasi(Sayfa):
         kpi_doluluk_ort = sum(kpi_doluluklar) / len(kpi_doluluklar)
         bugun_doluluk = ist.doluluk_orani(bugun)
 
-        # Chart C: [today - 7 .. today + 22] (30 gün) doluluk eğilimi
+        # C grafiği: bugünden 7 gün öncesi ile 22 gün sonrası arası (30 gün) doluluk eğilimi
         doluluk_serisi = []
         for offset in range(-7, 23):
             gun = bugun + timedelta(days=offset)
@@ -648,7 +648,7 @@ class IstatistikSayfasi(Sayfa):
                 anchor="e",
             ).pack(side=tk.RIGHT)
 
-    # ----- 4 Executive Matplotlib Grafiği -----
+    # ----- Dört matplotlib grafiği -----
 
     def _grafik_a_aylik_gelir(self, alan, veri, yukseklik_inc=2.95):
         """Son 12 ayın gelirini sütun grafiği olarak çizer."""
@@ -1086,7 +1086,7 @@ class IstatistikSayfasi(Sayfa):
         alt_izgara.grid_columnconfigure(0, weight=3, uniform="gelir_alt")
         alt_izgara.grid_columnconfigure(1, weight=2, uniform="gelir_alt")
 
-        # Sol tablo: Oda Tipine Göre Gelir & ADR
+        # Sol tablo: oda tipine göre gelir ve ortalama gecelik fiyat
         sol_kart = kart_cerceve(alt_izgara, padx=18, pady=16)
         sol_kart.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
         tk.Label(

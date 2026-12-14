@@ -260,7 +260,7 @@ class ChatbotPanel(tk.Frame):
                 lbl.configure(wraplength=wrap)
 
     def kaydir(self, birim, event=None):
-        """Müşteri paneli mousewheel / trackpad olayından sohbet geçmişini kaydırır."""
+        """Fare tekerleği ya da dokunmatik yüzey hareketiyle sohbet geçmişini kaydırır."""
         if not self._form_acik and self.sohbet_canvas.winfo_exists():
             if event is not None:
                 canvas_kaydir(self.sohbet_canvas, event)
@@ -341,7 +341,7 @@ class ChatbotPanel(tk.Frame):
         self.sohbet_canvas.yview_moveto(1.0)
 
     # ------------------------------------------------------------------
-    # Thread-Güvenli Kuyruk Döngüsü (Worker thread'ler asla Tkinter çağırmaz)
+    # Kuyruk döngüsü: arka plan iş parçacıkları Tkinter'a dokunmaz, sonuçları kuyruğa bırakır
     # ------------------------------------------------------------------
     def _kuyruk_dinle_baslat(self):
         if self._poll_id is None and self.winfo_exists():

@@ -23,7 +23,7 @@ from ui.ortak import (
 
 
 class MusteriListesiSayfasi(Sayfa):
-    """Rezervasyonlardan türetilen CRM müşteri kayıtları dizini."""
+    """Rezervasyonlardan türetilen müşteri listesi sayfası."""
 
     def __init__(self, ebeveyn, app):
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
@@ -31,7 +31,7 @@ class MusteriListesiSayfasi(Sayfa):
 
     def _build_ui(self):
         """Başlığı, özet çiplerini, arama/filtre çubuğunu ve müşteri tablosunu kurar."""
-        # 1. Üst Başlık ve 3 Kompakt KPI Pili
+        # 1. Üst başlık ve 3 küçük özet kutusu
         ust = tk.Frame(self, bg=RENK["acik_bg"], padx=24)
         ust.pack(fill=tk.X, pady=(18, 10))
 
