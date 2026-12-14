@@ -19,12 +19,14 @@ from ui.ortak import (
     FONT_NORMAL,
     FONT_SAYFA_BASLIK,
     RENK,
+    Buton,
     OdaGaleri,
     Sayfa,
     Tablo,
     TakvimSecici,
     aktif_dil,
     buton_olustur,
+    canvas_kaydir,
     durum_metni,
     gece_modu_mu,
     girdi_olustur,
@@ -35,6 +37,7 @@ from ui.ortak import (
     para_formatla,
     t,
     tarih_uzun_formatla,
+    touchpad_olayi_mi,
 )
 from ui.sahne3d import HotelViewport3D
 
@@ -308,6 +311,8 @@ class MusteriPaneli(Sayfa):
         self.page_canvas.bind_all("<MouseWheel>", self._on_global_mousewheel)
         self.page_canvas.bind_all("<Button-4>", self._on_global_mousewheel)
         self.page_canvas.bind_all("<Button-5>", self._on_global_mousewheel)
+        # macOS trackpad (Tk 9) MouseWheel yerine TouchpadScroll gönderir
+        self.page_canvas.bind_all("<TouchpadScroll>", self._on_global_mousewheel)
 
         # Sağ alt yüzen Yapay Zekâ Asistanı FAB butonu
         self.btn_asistan_fab = buton_olustur(
@@ -1367,7 +1372,7 @@ class MusteriPaneli(Sayfa):
 
         self._yildiz_btnleri = []
         for idx in range(1, 6):
-            yb = tk.Button(
+            yb = Buton(
                 yildiz_kutu,
                 text="★",
                 command=lambda p=idx: self._yorum_puan_sec(p),
@@ -2357,18 +2362,18 @@ class MusteriPaneli(Sayfa):
         if not birim:
             return
         if self._chatbot_acik and self.chatbot_panel is not None and self._widget_in_subtree(event.widget, self.chatbot_panel):
-            self.chatbot_panel.kaydir(birim)
+            self.chatbot_panel.kaydir(birim, event)
             return
         if self._calisma_alani_acik and self._cekmece_acik and self._widget_in_subtree(event.widget, self.viewport.canvas):
             return
         if (
             self._calisma_alani_acik
             and self.aktif_sekme == "odalar"
-            and getattr(event, "num", None) in (4, 5)
+            and (getattr(event, "num", None) in (4, 5) or touchpad_olayi_mi(event))
             and self._widget_in_subtree(event.widget, self.oda_tablo)
         ):
             return
-        self.page_canvas.yview_scroll(birim, "units")
+        canvas_kaydir(self.page_canvas, event)
 
     def smooth_scroll_to(self, hedef_widget):
         self.update_idletasks()
