@@ -1,80 +1,103 @@
-# Mini Otel Rezervasyon Sistemi
+# Mini Otel Rezervasyon Sistemi — Grand Horizon Resort & Spa
 
-Python + Tkinter ile geliştirilen, Müşteri ve Yönetici panellerine sahip, verileri JSON dosyalarında saklayan otel rezervasyon uygulaması (2026–2027 Python dersi dönem projesi).
+Python + Tkinter ile geliştirilmiş, **Müşteri** ve **Yönetici** panellerine sahip, verileri JSON dosyalarında saklayan otel rezervasyon uygulaması.
+2026–2027 Python Programlama dersi dönem projesi.
+
+![Müşteri paneli](docs/ekran_goruntuleri/02_musteri_paneli.jpg)
 
 ## Çalıştırma
 
+Python 3.10 veya üzeri ve Tkinter yeterlidir; ek paket kurmadan çalışır.
+
 ```bash
-python main.py
+python3 main.py
 ```
 
-Harici bir kütüphane gerekmez (Matplotlib yalnızca isteğe bağlı grafikler için).
+> Windows'ta `python main.py`. Linux'ta Tkinter yoksa: `sudo apt install python3-tk`.
 
-## Oda görselleri
+İsteğe bağlı paketler (grafikler, görsel ölçekleme, otel asistanı) için:
 
-Müşteri panelindeki "Tüm Odalar" sekmesinde bir oda seçilince gösterilen görseller `assets/odalar/` klasöründedir (oda tipi başına 4 adet, 400×250 PNG).
-Görseller Google Gemini (Nano Banana) ile yapay zekâ kullanılarak üretilmiştir.
-Tkinter PNG dosyalarını kendisi açabildiği için Pillow gibi ek bir kütüphane gerekmez.
+```bash
+pip install -r requirements.txt
+```
 
-Açılıştaki kapak (`assets/hero/`, 1280×460) ve "Otelimizi Keşfedin" galerisi (`assets/gallery/`, büyük 420×230 / küçük 260×158) de aynı otel konseptiyle (Ege kıyısı, beyaz taş, meşe, zümrüt yeşili detaylar) Gemini ile üretildi. Galeri görsellerinin sırası `ui/galeri.py` içindeki `GALERI_BASLIKLARI` listesiyle aynıdır.
+| Paket | Ne için | Kurulu değilse |
+|---|---|---|
+| `matplotlib` | Gelir & İstatistik ekranındaki grafikler | Aynı veriler tablo olarak gösterilir |
+| `Pillow` | Giriş ekranı arka plan görsellerinin ölçeklenmesi | `tk.PhotoImage` ile gösterilir |
+| `langchain*`, `python-dotenv` | "Otel Asistanı" sohbet paneli (Google Gemini) | Asistan devre dışı kalır |
 
-## Müşteri hesabı
+Otel asistanı için `.env.example` dosyasını `.env` olarak kopyalayıp kendi Gemini API anahtarınızı girin. Ayrıntılı kurulum: [KURULUM_VE_GEREKSINIMLER.md](KURULUM_VE_GEREKSINIMLER.md).
 
-Odalar, fiyatlar ve kat planı giriş yapmadan görülebilir; **rezervasyon yapmak ve iptal etmek için müşteri hesabı gerekir.**
+## Giriş bilgileri
 
-- Kayıt: ad, soyad, telefon (kullanıcı adı olarak kullanılır, her telefonla tek hesap) ve en az 6 karakterlik şifre.
-- Şifre açık metin olarak değil, kullanıcıya özel rastgele "tuz" eklenmiş SHA-256 özeti olarak `data/kullanicilar.json` dosyasında saklanır.
-- Aynı telefona 3 hatalı şifre denemesinden sonra 30 saniye kilit uygulanır.
-- Bir hesabın aynı anda en fazla 3 aktif rezervasyonu olabilir (`config.HESAP_BASINA_AKTIF_REZ_SINIRI`); tek kişinin bütün odaları tutması engellenir.
-- Müşteri yalnızca kendi rezervasyonlarını "Rezervasyonlarım" bölümünde görür ve iptal edebilir.
-- İlgili kod: `models/kullanici.py`, `core/hesap.py` (HesapServisi), `core/otel.py` (`hesap_ile_rezervasyon_olustur` / `hesap_ile_rezervasyon_iptal`), `ui/musteri_giris.py`. Testler: `python -m test.test_hesap`.
+- **Yönetici:** kullanıcı adı `admin`, şifre `1234`. Şifre `data/admin.json` içinde SHA-256 özeti olarak tutulur; 3 hatalı denemeden sonra giriş 30 saniye kilitlenir.
+- **Müşteri:** Uygulamadaki **Kayıt Ol** ekranından ad, soyad, telefon ve en az 6 karakterlik şifreyle hesap açılır. Odaları görmek ve uygun oda aramak için giriş gerekmez; rezervasyon yapmak, sorgulamak ve iptal etmek için gerekir.
 
-## Ekip ve görev dağılımı
+## Özellikler
 
-Arayüz (`ui/` klasörü) yapay zekâ desteğiyle hazırlanacağı için aşağıdaki dağılıma dahil değildir.
-Aşağıdaki dağılım PROJE_PLANI.md Bölüm 7'deki dağılımın yerine geçer.
+**Müşteri paneli**
+- Giriş/çıkış tarihi ve kişi sayısına göre uygun oda arama (tarih çakışması ve kapasite kontrolü)
+- Seçilen tarihe göre renklenen interaktif 3D kat planından oda seçme
+- Ücret özeti ve onay penceresi (gece × gecelik fiyat = toplam), `RZ-0001` biçiminde rezervasyon numarası
+- "Rezervasyonlarım": kendi rezervasyonlarını görme, sorgulama ve iptal etme
+- Oda listesi ve oda tipi filtresi, galeri, kampanyalar, misafir yorumları
+- Türkçe/İngilizce dil ve gündüz/gece tema
 
-| Kişi | Rol | Dosyalar | Dal |
-|---|---|---|---|
-| **Selim** | Rezervasyon motoru | `core/otel.py` içindeki algoritma ve rezervasyon metotları, `test/test_algoritma.py` | `selim-core` |
-| **Barış** | Veri katmanı + oda işlemleri | `config.py`, `main.py`, `models/*`, `core/hatalar.py`, `core/dogrulama.py`, `core/veri_deposu.py`, `core/otel.py` içindeki `__init__`, `_kaydet` ve oda metotları, `data/*.json` | `kisi2-veri` |
-| **Erdem** | Servisler + test + rapor | `core/yetki.py`, `core/istatistik.py`, uçtan uca testler, raporun birleştirilmesi, sunum | `kisi3-servis` |
+**Yönetici paneli**
+- Genel özet: toplam/dolu/boş oda, doluluk oranı, aktif rezervasyon, müşteri sayısı, toplam gelir
+- Oda yönetimi: oda ekleme, güncelleme, silme (aktif rezervasyonu olan oda silinemez)
+- Rezervasyon yönetimi: arama, detay, güncelleme, iptal
+- Müşteri listesi, aylık doluluk takvimi, gelir ve istatistik ekranı
 
-### Selim — Rezervasyon motoru
-- `tarihler_cakisiyor_mu`, `oda_musait_mi`, `uygun_odalari_bul`
-- `gece_sayisi`, `ucret_hesapla`
-- `rezervasyon_onizle`, `rezervasyon_olustur`, `_yeni_rez_no`, `rezervasyon_bul`, `rezervasyon_iptal`, `rezervasyon_guncelle`, `rezervasyon_ara`, `musterileri_getir`
-- Konsoldan algoritma testleri (PROJE_PLANI.md Bölüm 5.1'deki 6 satırlık tablo)
-- **Rapor:** tarih/oda uygunluğu algoritması; akış şemaları: uygun oda arama, rezervasyon oluşturma, tarih çakışması, iptal
+**Kurallar**
+- Tarih çakışması yarı açık aralıkla kontrol edilir: `giris1 < cikis2 and giris2 < cikis1`. Çıkış günü yeni giriş için boştur.
+- İptal edilen rezervasyonlar odayı boşaltır ve gelire dahil edilmez.
+- Her değişiklik anında JSON dosyasına yazılır; program kapatılıp açıldığında veriler korunur.
+- Hatalı girişler programı çökertmez; nedeni mesaj kutusuyla gösterilir.
 
-### Barış — Veri katmanı + oda işlemleri
-- `Oda`, `Musteri`, `Rezervasyon` sınıfları (`to_dict` / `from_dict`)
-- Özel hata sınıfları ve girdi doğrulama fonksiyonları
-- `VeriDeposu`: JSON okuma/yazma, dosya yoksa ya da bozuksa varsayılan veriyle açılma
-- `Otel` sınıfının iskeleti + `odalari_getir`, `oda_bul`, `oda_ekle`, `oda_guncelle`, `oda_sil`
-- 20 odalık örnek veri
-- **İlk gün:** `models/*`, `hatalar.py` ve boş metot imzalarıyla `otel.py` iskeleti push edilmeli (Selim bunlara bağlı)
-- **Rapor:** sınıf diyagramı, veri yapıları, JSON dosya yapısı, hata kontrolleri
+## Klasör yapısı
 
-### Erdem — Servisler + test + rapor
-- `YetkiServisi.giris_yap` (sha256 ile şifre, 3 yanlış denemede kilit)
-- `IstatistikServisi`: `dolu_odalar`, `bos_odalar`, `doluluk_orani`, `ozet`, `toplam_gelir`, `rez_sayilari` + bonuslar (`aylik_gelir`, `tipe_gore_gelir` …)
-- PROJE_PLANI.md Bölüm 10'daki 17 test senaryosunu çalıştırıp sonuçları tabloya işlemek, bulunan hataları ilgili kişiye bildirmek
-- **Rapor:** yönetici giriş akış şeması, doluluk/gelir hesaplama açıklaması, test bölümü; raporun ve sunumun birleştirilmesi
+```text
+main.py              Başlangıç noktası
+config.py            Sabitler (dosya yolları, oda tipleri, sınırlar)
+models/              Oda, Musteri, Rezervasyon, Kullanici
+core/                İş mantığı: Otel, IstatistikServisi, YetkiServisi, HesapServisi,
+                     VeriDeposu (JSON), dogrulama, hatalar
+ui/                  Tkinter arayüzü (ana ekran, müşteri paneli, giriş ekranları, ui/admin/)
+chatbot/             Otel asistanı (isteğe bağlı)
+data/                odalar.json, rezervasyonlar.json, admin.json, yorumlar.json
+assets/              Oda, kapak, galeri ve giriş görselleri
+test/                Otomatik testler
+docs/                Proje raporu, akış şemaları, ekran görüntüleri
+```
 
-### Takvim
+Katmanlar tek yönlü bağımlıdır: `ui → core → models`. `core/` Tkinter kullanmaz; arayüz yalnızca servis metotlarını çağırır ve `OtelHatasi` hatalarını yakalayıp kullanıcıya gösterir.
 
-| Tarih | Selim | Barış | Erdem |
-|---|---|---|---|
-| **8 Ara** | Metot sözleşmesi toplantısı → `tarihler_cakisiyor_mu` + testleri | `config`, `hatalar`, `models`, `otel.py` iskeleti | `yetki.py` |
-| **9 Ara** | `oda_musait_mi`, `uygun_odalari_bul`, ücret hesabı | `dogrulama`, `veri_deposu`, örnek JSON | `istatistik.py` temel metotlar |
-| **10 Ara** | Rezervasyon oluştur / iptal / güncelle / ara | Oda işlemleri (`oda_sil` için aktif rezervasyon kontrolü) | Bonus istatistikler + test senaryoları |
-| **11 Ara** | Core'u arayüze bağlama + hata düzeltme | ← | 17 senaryonun çalıştırılması |
-| **12–13 Ara** | Rapor, akış şemaları, sunum, çapraz kod anlatımı provası | ← | ← |
+## Testler
 
-### Ortak kurallar
-- Herkes kendi dalında çalışır; `main`'e birleştirmeden önce başka bir ekip üyesi kodu okur.
-- Arayüz kodu yalnızca `Otel`, `IstatistikServisi` ve `YetkiServisi` metotlarını çağırır; JSON açmaz, tarih hesabı yapmaz, hataları `except OtelHatasi` ile yakalar.
-- Kod hâkimiyeti puanı için herkes arayüzde kendi metotlarını çağıran kısmı ve tarih çakışması algoritmasını anlatabilmelidir.
+```bash
+python3 -m test.test_algoritma      # Rezervasyon motoru (100 test)
+python3 -m test.test_servisler      # Servisler, doğrulama, dosya işlemleri (99 test)
+python3 -m test.test_senaryolar     # 17 uçtan uca senaryo
+python3 -m test.test_hesap          # Müşteri hesabı (39 test)
+python3 -m unittest test.test_giris_arkaplan   # Giriş ekranı arka planı (7 test)
+```
 
-Mimari ve ayrıntılı plan için: [PROJE_PLANI.md](PROJE_PLANI.md)
+Testler geçici klasörlerde çalışır, `data/` içindeki dosyalara dokunmaz.
+
+## Belgeler
+
+- [Proje raporu](docs/PROJE_RAPORU_VE_SUNUM.md): gereksinimler, akış şemaları, algoritma, sınıf yapısı, dosya yapısı, arayüz, hata kontrolleri, testler
+- [Hata kontrolleri ve test raporu (PDF)](docs/Hata_Kontrolleri_ve_Test_Sistemi_Raporu.pdf)
+- [Proje planı](PROJE_PLANI.md) ve [ekip kuralları](EKIP_KURALLARI.md)
+
+## Ekip
+
+| Kişi | Sorumluluk |
+|---|---|
+| **Selim** | Rezervasyon motoru (`core/otel.py`: uygun oda arama, tarih çakışması, ücret, rezervasyon oluşturma/iptal/güncelleme/arama), algoritma testleri, akış şemaları |
+| **Barış** | Arayüz (`ui/`), veri katmanı (`models/`, `core/veri_deposu.py`, `core/dogrulama.py`, `core/hatalar.py`), oda işlemleri, görseller |
+| **Erdem** | Yönetici girişi (`core/yetki.py`), istatistikler (`core/istatistik.py`), test senaryoları, test raporu |
+
+Oda, kapak ve galeri görselleri Google Gemini ile yapay zekâ kullanılarak üretilmiştir.
