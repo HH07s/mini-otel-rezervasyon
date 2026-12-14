@@ -19,3 +19,7 @@ Thumbs.db
 .env
 data/potansiyel_musteriler.json
 data/kullanicilar.json
+
+# Ekip içi notlar (repoda tutulmaz)
+EKIP_KURALLARI.md
+KURULUM_VE_GEREKSINIMLER.md

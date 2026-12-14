@@ -1,11 +1,6 @@
-# Mini Otel Rezervasyon Sistemi — Proje Raporu İskeleti ve Sunum Rehberi
+# Mini Otel Rezervasyon Sistemi — Proje Raporu ve Sunum Rehberi
 
-> **Belge Amacı:** Bu doküman, `PROJE_PLANI.md` Bölüm 11'de tanımlanan **11 zorunlu rapor başlığını**, Erdem tarafından eksiksiz olarak yazılan rapor ve test bölümlerini, Selim ve Barış'ın kendi bölümlerini dakikalar içinde ekleyebileceği net yer tutucuları (**Bölüm A**) ve sunum + canlı demo rehberini (**Bölüm B**) tek dosyada birleştirir.
->
-> **Ekip Dağılımı Referansı (`README.md`):**
-> - **Selim (`selim-core`):** Rezervasyon motoru (`core/otel.py` algoritma & rezervasyon metotları), `test/test_algoritma.py`
-> - **Barış (`kisi2-veri`):** Veri katmanı + oda işlemleri (`config.py`, `main.py`, `models/*`, `core/hatalar.py`, `core/dogrulama.py`, `core/veri_deposu.py`, `core/otel.py` oda metotları, `data/*.json`)
-> - **Erdem (`kisi3-servis`):** Servisler + test + rapor birleştirme (`core/yetki.py`, `core/istatistik.py`, `test/test_servisler.py`, rapor & sunum)
+> **Belge Amacı:** Bu doküman, proje raporunun 11 bölümünü (**Bölüm A**) ve sunum ile canlı demo rehberini (**Bölüm B**) tek dosyada toplar. Sunum dosyası: `docs/Sunum.pptx`.
 
 ---
 
@@ -92,14 +87,14 @@ Aşağıdaki tablo, proje yönergesindeki Müşteri ve Yönetici gereksinimlerin
 
 ---
 
-## 4. Akış Şemaları *(Selim + Erdem)*
+## 4. Akış Şemaları
 
 > [!NOTE]
-> 4.1–4.5 akış şemaları **Selim**, 4.6 Yönetici Giriş Kontrolü akış şeması **Erdem** tarafından hazırlanmıştır. Şemalar Mermaid ile yazılmıştır; GitHub'da doğrudan çizilir, Word/PDF raporu için `docs/akis_semalari/` klasöründeki görseller kullanılır.
+> Şemalar Mermaid ile yazılmıştır; GitHub'da doğrudan çizilir, Word/PDF raporu için `docs/akis_semalari/` klasöründeki görseller kullanılır.
 
-### 4.1 Genel Program Akışı *(Selim)*
+### 4.1 Genel Program Akışı
 
-Program `main.py` ile başlar. Önce `VeriDeposu` JSON dosyalarını okur (dosya yoksa ya da bozuksa program çökmez, boş listeyle başlar), ardından `Otel`, `IstatistikServisi`, `YetkiServisi` ve `HesapServisi` nesneleri **bir kez** oluşturulup bütün ekranlara aynı nesneler verilir. Böylece bir ekranda yapılan değişiklik (ör. yeni rezervasyon) diğer ekranlarda da hemen görünür. Program açıldığında kullanıcıyı **Ana Giriş Ekranı** karşılar; buradan Müşteri Paneline veya Yönetici Girişine geçilir. Müşteri panelinden üstteki logoya tıklanarak, yönetici panelinden ise "Çıkış Yap" ile ana ekrana dönülür. Ekranlar arası geçiş yeni pencere açmadan, `App.goster(sayfa_adi)` ile ilgili `Frame`'in öne getirilmesiyle yapılır. Yönetici paneline giriş yapılmadan gidilmek istenirse `goster` isteği otomatik olarak Yönetici Giriş ekranına yönlendirir.
+Program `main.py` ile başlar. Önce `VeriDeposu` JSON dosyalarını okur (dosya yoksa ya da bozuksa program çökmez, boş listeyle başlar), ardından `Otel`, `IstatistikServisi`, `YetkiServisi` ve `HesapServisi` nesneleri **bir kez** oluşturulup bütün ekranlara aynı nesneler verilir. Böylece bir ekranda yapılan değişiklik (ör. yeni rezervasyon) diğer ekranlarda da hemen görünür. Program açıldığında kullanıcıyı ana giriş ekranı olarak otelin **Müşteri Vitrini** (müşteri paneli) karşılar; ayrı bir seçim ekranı yoktur. Üst menüdeki "Giriş Yap / Kayıt Ol" ile müşteri hesabına, "Yönetici Girişi" ile yönetici giriş ekranına geçilir. Herhangi bir sayfadan üstteki logoya tıklanarak, yönetici panelinden ise "Çıkış Yap" ile vitrine dönülür. Ekranlar arası geçiş yeni pencere açmadan, `App.goster(sayfa_adi)` ile ilgili `Frame`'in öne getirilmesiyle yapılır. Yönetici paneline giriş yapılmadan gidilmek istenirse `goster` isteği otomatik olarak Yönetici Giriş ekranına yönlendirir.
 
 ```mermaid
 flowchart TD
@@ -108,11 +103,8 @@ flowchart TD
     B1 -- "Hayır" --> B2["Boş liste ile devam et<br/>(program çökmez)"]
     B1 -- "Evet" --> C
     B2 --> C["Otel, IstatistikServisi, YetkiServisi,<br/>HesapServisi nesneleri bir kez oluşturulur"]
-    C --> D["App penceresi kurulur,<br/>Ana Giriş Ekranı gösterilir"]
-    D --> D1{"Ana ekranda seçim"}
-    D1 -- "Müşteri Rezervasyon Portalı" --> D2["Müşteri Paneli"]
-    D1 -- "Yönetici Paneli Girişi" --> J
-    D2 --> E{"Kullanıcı ne yapmak istiyor?"}
+    C --> D["App penceresi kurulur,<br/>Müşteri Vitrini (ana giriş ekranı) gösterilir"]
+    D --> E{"Kullanıcı ne yapmak istiyor?"}
 
     E -- "Oda ara / görüntüle" --> F["Uygun Oda Arama (Şema 4.2)"]
     E -- "Rezervasyon yap" --> G{"Müşteri hesabıyla<br/>giriş yapılmış mı?"}
@@ -120,7 +112,7 @@ flowchart TD
     G1 --> G
     G -- "Evet" --> H["Rezervasyon Oluşturma (Şema 4.4)"]
     E -- "Rezervasyonlarım: sorgula / iptal" --> I["Rezervasyon İptali (Şema 4.5)"]
-    E -- "Yönetici girişi" --> J{"admin_girisli?"}
+    E -- "Üst menü: Yönetici Girişi" --> J{"admin_girisli?"}
     J -- "Hayır" --> K["Yönetici Giriş ekranı (Şema 4.6)"]
     K --> K1{"Kullanıcı adı ve<br/>şifre doğru mu?"}
     K1 -- "Hayır" --> K2["Hata mesajı gösterilir"] --> K
@@ -129,16 +121,15 @@ flowchart TD
     L --> M["Yönetici Paneli: Özet, Oda Yönetimi,<br/>Rezervasyon Yönetimi, Müşteriler,<br/>Doluluk, Gelir ve İstatistik"]
     M --> N["Çıkış Yap: admin_girisli = False"]
     N --> D
-    E -- "Logoya tıkla<br/>(ana sayfaya dön)" --> D
+    E -- "Logoya tıkla<br/>(vitrinin başına dön)" --> D
 
     F --> E
     H --> E
     I --> E
-    D1 -- "Pencereyi kapat" --> Z
     E -- "Pencereyi kapat" --> Z(["Bitiş: Veriler her işlemde<br/>zaten JSON'a kaydedilmiştir"])
 ```
 
-### 4.2 Uygun Oda Arama Akış Şeması *(Selim)*
+### 4.2 Uygun Oda Arama Akış Şeması
 
 Müşteri giriş tarihi, çıkış tarihi ve kişi sayısını girer. Arayüz önce metni tarihe çevirir (`dogrulama.tarih_coz`), sonra `Otel.uygun_odalari_bul(giris, cikis, kisi)` çağrılır. Fonksiyon önce girdileri kontrol eder; ardından her odaya iki soru sorar: *"kapasitesi yetiyor mu?"* ve *"bu tarihlerde boş mu?"*. Kapasite kontrolü ucuz olduğu için önce yapılır; kapasitesi yetmeyen odanın rezervasyonlarına hiç bakılmaz. İki soruyu da geçen odalar fiyata göre ucuzdan pahalıya sıralanıp döndürülür.
 
@@ -167,7 +158,7 @@ flowchart TD
     XE["messagebox.showerror ile<br/>hata nedeni gösterilir"] --> Z(["Bitiş"])
 ```
 
-### 4.3 Tarih Çakışması Kontrolü Akış Şeması *(Selim)*
+### 4.3 Tarih Çakışması Kontrolü Akış Şeması
 
 Bir odanın belirli tarihlerde boş olup olmadığını `Otel.oda_musait_mi(oda_no, giris, cikis, haric_rez_no=None)` belirler. Fonksiyon bütün rezervasyonları tek tek dolaşır; iptal edilmiş olanları, başka odaya ait olanları ve (güncelleme sırasında) güncellenen rezervasyonun kendisini atlar. Kalan her rezervasyon için `tarihler_cakisiyor_mu` çağrılır; **bir tane bile** çakışma bulunursa döngü beklemeden `False` döndürür. Hiç çakışma yoksa oda müsaittir.
 
@@ -194,7 +185,7 @@ flowchart TD
 | 15–17 Kasım | 10 < 17 ✔ | 15 < 15 ✘ | Çakışmaz → oda müsait (çıkış günü yeni giriş yapılabilir) |
 | 05–10 Kasım | 10 < 10 ✘ | 5 < 15 ✔ | Çakışmaz → oda müsait |
 
-### 4.4 Rezervasyon Oluşturma Akış Şeması *(Selim)*
+### 4.4 Rezervasyon Oluşturma Akış Şeması
 
 Müşteri kat planından boş bir odaya tıklar ve "Rezervasyonu Tamamla" der. Rezervasyon müşteri hesabına bağlı olduğundan ad, soyad ve telefon hesap bilgilerinden alınır. Önce `rezervasyon_onizle` ile **kayıt yapmadan** bütün kontroller çalıştırılır ve müşteriye oda, tarihler, gece sayısı, gecelik fiyat ve toplam tutar gösterilir. Müşteri onaylarsa `hesap_ile_rezervasyon_olustur` hesap başına aktif rezervasyon sınırını (3) kontrol eder ve `rezervasyon_olustur`'u çağırır. Arama ekranında oda uygun görünmüş olsa bile kontroller burada **bir kez daha** yapılır; çünkü arama ile onay arasında başka biri aynı odayı almış olabilir.
 
@@ -230,7 +221,7 @@ flowchart TD
     XE["messagebox.showerror ile<br/>hata nedeni gösterilir"] --> Z(["Bitiş"])
 ```
 
-### 4.5 Rezervasyon İptal Akış Şeması *(Selim)*
+### 4.5 Rezervasyon İptal Akış Şeması
 
 Müşteri "Rezervasyonlarım" listesinden bir rezervasyon seçer. İptal butonu yalnızca rezervasyon aktifse ve çıkış tarihi henüz geçmemişse etkin olur. Müşteri onay verince `hesap_ile_rezervasyon_iptal` rezervasyonun gerçekten bu müşteriye ait olduğunu kontrol eder, ardından `rezervasyon_iptal` çağrılır. Kayıt **silinmez**; yalnızca durumu `İptal` yapılır. Böylece geçmiş korunur, `oda_musait_mi` iptal edilen kaydı atladığı için oda o tarihler için tekrar müsait olur ve gelir hesabı bu kaydı dışarıda bırakır. Yönetici panelindeki iptal de aynı `rezervasyon_iptal` fonksiyonunu kullanır (sahiplik kontrolü olmadan).
 
@@ -259,7 +250,7 @@ flowchart TD
 
 ---
 
-### 4.6 Yönetici Giriş Kontrolü Akış Şeması *(Erdem — Tamamlandı)*
+### 4.6 Yönetici Giriş Kontrolü Akış Şeması
 
 Yönetici paneline yetkisiz erişimi ve kaba kuvvet (brute-force) şifre denemelerini engellemek için `core/yetki.py` içerisindeki `YetkiServisi` sınıfı iki aşamalı bir güvenlik akışı uygular:
 1. **Kilit Kontrolü (`time.time()` ve `math.ceil`):** Ardışık `MAKS_HATALI_GIRIS = 3` hatalı deneme sonrasında sistem hesabı `KILIT_SURESI_SN = 30` saniye boyunca kilitler. Kilit süresi bitmeden doğru şifre girilse dahi `YetkiHatasi` fırlatılarak giriş reddedilir. Süre dolduğunda sayaç ve kilit zamanı otomatik sıfırlanır.
@@ -348,7 +339,7 @@ flowchart TD
 Proje, sorumlulukların ayrılması (Separation of Concerns) prensibine göre üç katmanlı olarak tasarlanmıştır:
 - **`models/` (`Oda`, `Musteri`, `Rezervasyon`, `Kullanici`):** Veriyi temsil eden varlık sınıflarıdır. Sözlük dönüşümleri (`to_dict`, `from_dict`) ve temel nesne metotları (`aktif_mi`, `iptal_et`, `tarihte_konakliyor_mu`) burada yer alır.
 - **`core/` (`Otel`, `IstatistikServisi`, `YetkiServisi`, `HesapServisi`, `VeriDeposu`, `dogrulama`, `hatalar`):** Tüm iş mantığı, doğrulamalar, dosya okuma/yazma ve istatistik hesapları buradadır. Hiçbir `core/` modülü `tkinter` import etmez.
-- **`ui/` (`App`, `AnaEkran`, `MusteriPaneli`, `AdminGiris`, `AdminPaneli` ve alt sayfalar):** Yalnızca arayüz bileşenlerini yönetir; `Otel`, `IstatistikServisi` ve `YetkiServisi` metotlarını çağırır ve `OtelHatasi` istisnalarını yakalayarak `messagebox` ile gösterir.
+- **`ui/` (`App`, `MusteriPaneli`, `MusteriGiris`, `AdminGiris`, `AdminPaneli` ve alt sayfalar):** Yalnızca arayüz bileşenlerini yönetir; `Otel`, `IstatistikServisi` ve `YetkiServisi` metotlarını çağırır ve `OtelHatasi` istisnalarını yakalayarak `messagebox` ile gösterir.
 
 ### 5.2 Klasör ve Dosya Organizasyonu
 ```text
@@ -376,7 +367,7 @@ mini-otel-rezervasyon/
 ├── ui/
 │   ├── app.py                   # App(tk.Tk): pencere, üst menü, sayfa geçişleri
 │   ├── ortak.py                 # Renkler, fontlar, Sayfa, Tablo, EtiketButon, TakvimSecici
-│   ├── ana_ekran.py             # Ana giriş ekranı
+│   ├── ana_ekran.py             # Eski seçim ekranı (artık açılmıyor, bkz. 8.1)
 │   ├── musteri_paneli.py        # Müşteri paneli
 │   ├── musteri_giris.py         # Müşteri giriş / kayıt
 │   ├── admin_giris.py           # Yönetici girişi
@@ -405,7 +396,7 @@ Oda ◄──── Rezervasyon ────► Musteri
 YetkiServisi ──► VeriDeposu ──► data/admin.json
 HesapServisi ──► VeriDeposu ──► data/kullanicilar.json   (Kullanici ──► Musteri)
 
-App(tk.Tk) ──► Sayfa(tk.Frame) ◄── AnaEkran, MusteriPaneli, AdminGiris, AdminPaneli, ...
+App(tk.Tk) ──► Sayfa(tk.Frame) ◄── MusteriPaneli, MusteriGiris, AdminGiris, AdminPaneli, ...
 ```
 
 ### 5.4 Sınıflar, Özellikler ve Metotlar
@@ -438,9 +429,9 @@ App(tk.Tk) ──► Sayfa(tk.Frame) ◄── AnaEkran, MusteriPaneli, AdminGir
 
 ---
 
-## 6. Tarih ve Oda Uygunluğu, Doluluk ve Gelir Algoritmaları *(Selim + Erdem)*
+## 6. Tarih ve Oda Uygunluğu, Doluluk ve Gelir Algoritmaları
 
-### 6.1 Tarih Çakışması ve Oda Uygunluğu Algoritması *(Selim)*
+### 6.1 Tarih Çakışması ve Oda Uygunluğu Algoritması
 `core/otel.py` içindeki rezervasyon motoru, her rezervasyonu **`[giris, cikis)` yarı açık aralığı** olarak modeller; giriş günü konaklamaya dahildir, çıkış günü ise oda boşaldığı için hariç tutulur.
 
 İki rezervasyon aralığının çakışma koşulu (`Otel.tarihler_cakisiyor_mu`):
@@ -517,7 +508,7 @@ Numara `len(rezervasyonlar) + 1` ile değil, mevcut numaraların **en büyüğü
 
 ---
 
-### 6.2 Doluluk ve Gelir Hesaplamasının Açıklaması *(Erdem — Tamamlandı)*
+### 6.2 Doluluk ve Gelir Hesaplamasının Açıklaması
 
 Yönetici özet, doluluk ve istatistik ekranlarında gösterilen **hiçbir değer kod içerisine sabit (hardcoded) yazılmamıştır**. `core/istatistik.py` içerisindeki `IstatistikServisi` sınıfı, kendisine verilen `Otel` nesnesinin bellekteki güncel `odalar` ve `rezervasyonlar` listelerini her çağrıda baştan tarayarak tüm metrikleri dinamik olarak hesaplar.
 
@@ -650,24 +641,24 @@ Farklı bilgisayarlardan veya farklı çalışma dizinlerinden başlatıldığı
 
 Arayüzün tamamı **Tkinter** ile hazırlanmıştır. Uygulama tek bir pencereden (`App`, `tk.Tk`) oluşur; ekranlar `Sayfa` (`tk.Frame`) sınıfından türeyen sayfalardır ve aynı pencere içinde üst üste durur. `App.goster(sayfa_adi)` istenen sayfayı `tkraise()` ile öne getirir; böylece kontrolsüz yeni pencere açılmaz. `Toplevel` yalnızca takvimden tarih seçme penceresi (`TakvimSecici`) ve küçük açılır pencereler için kullanılır.
 
-Kullanılan başlıca Tkinter bileşenleri: `Frame`, `Label`, `Entry`, `Button` (macOS'ta renkleri göstermek için `Label` tabanlı `EtiketButon`), `ttk.Combobox` (oda tipi ve durum filtreleri), `Spinbox` (kişi sayısı), `ttk.Treeview` + `Scrollbar` (bütün tablolar, ortak `Tablo` sınıfı), `ttk.Progressbar` (doluluk çubuğu), `Canvas` (3D kat planı, kapak görseli, galeri) ve `messagebox` (başarı, uyarı, hata ve onay mesajları).
+Kullanılan başlıca Tkinter bileşenleri: `Frame`, `Label`, `Entry`, `Button` (macOS'ta renkleri göstermek için `Label` tabanlı `EtiketButon`), `ttk.Combobox` (oda tipi ve durum filtreleri), `Spinbox` (kişi sayısı), `ttk.Treeview` + `Scrollbar` (bütün tablolar, ortak `Tablo` sınıfı), `ttk.Progressbar` (doluluk çubuğu), `Canvas` (3D kat planı, kapak görseli, galeri) ve `messagebox` (başarı, uyarı, hata ve onay mesajları). Bu bileşenlerin neden seçildiği ve kullanıcıya ne sağladığı 8.5'te, uyulan tasarım ilkeleri 8.6'da açıklanmıştır.
 
 Ekranlar arası akış (Şema 4.1):
 
 ```text
-Ana Giriş Ekranı ─┬─► Müşteri Paneli ──► (Rezervasyon için) Müşteri Giriş / Kayıt
-                  │        ▲  logo
-                  │        └───────── her sayfadan ana ekrana dönüş
-                  └─► Yönetici Girişi ──(doğru şifre)──► Yönetici Paneli ──(Çıkış Yap)──► Ana Giriş Ekranı
+Müşteri Vitrini (ana giriş ekranı) ─┬─► Giriş Yap / Kayıt Ol ──► Müşteri Giriş / Kayıt
+        ▲  logo (her sayfadan)          │
+        │                               └─► Yönetici Girişi ──(doğru şifre)──► Yönetici Paneli
+        └──────────────────────────────────────────────────────────────────── (Çıkış Yap)
 ```
 
 > Ekran görüntüleri gerçek kişi bilgisi içermeyen örnek verilerle alınmıştır.
 
-### 8.1 Ana Giriş Ekranı (`ui/ana_ekran.py` — `AnaEkran`)
+### 8.1 Ana Giriş Ekranı: Müşteri Vitrini ve Üst Menü (`ui/app.py`)
 
 ![Ana Giriş Ekranı](ekran_goruntuleri/01_ana_giris_ekrani.jpg)
 
-*Şekil 8.1 — Ana Giriş Ekranı.* Program açıldığında kullanıcıyı bu ekran karşılar. "Müşteri Rezervasyon Portalı" butonu Müşteri Paneline, "Yönetici Paneli Girişi" butonu Yönetici Giriş ekranına götürür. Müşteri ve yönetici yolları burada ayrılır; müşteri panelinden yönetici paneline şifresiz geçilemez.
+*Şekil 8.1 — Ana giriş ekranı.* Program açıldığında kullanıcıyı otelin müşteri vitrini karşılar (`ui/app.py` içindeki `ANA_SAYFA = "musteri"`). Kullanıcı vakit kaybetmeden oda arayabilsin diye ayrı bir seçim ekranı kullanılmaz; müşteri ve yönetici yolları üst menüde ayrılır. "Giriş Yap" ve "Kayıt Ol" müşteri hesabı ekranına, "Yönetici Girişi" yönetici giriş ekranına götürür. Logoya tıklamak her sayfadan vitrinin başına döndürür; yönetici "Çıkış Yap" dediğinde de bu ekrana dönülür. Müşteri tarafından yönetici paneline şifresiz geçilemez. (Projenin ilk sürümündeki iki düğmeli seçim ekranı `ui/ana_ekran.py` dosyasında durmaktadır ancak artık açılmamaktadır.)
 
 ### 8.2 Müşteri Paneli (`ui/musteri_paneli.py` — `MusteriPaneli`)
 
@@ -732,6 +723,162 @@ Yönetici paneli müşteri panelinden görsel olarak ayrılmış bir dashboard'd
 ![Gelir ve istatistik](ekran_goruntuleri/14_yonetici_istatistik.jpg)
 
 *Şekil 8.14 — Gelir & İstatistik (`istatistik_sayfasi.py`).* Toplam aktif gelir, toplam / aktif / iptal rezervasyon sayıları, ortalama gecelik fiyat, onay/iptal oranı, en çok tercih edilen oda tipi, aylık gelir, oda tipine göre gelir ve 30 günlük doluluk eğilimi gösterilir. İptal edilen rezervasyonlar gelire dahil edilmez. `matplotlib` kuruluysa bu veriler grafik olarak çizilir; kurulu değilse program çökmez, aynı veriler tablo hâlinde gösterilir (bu ekran görüntüsü matplotlib kurulu olmayan bir bilgisayarda alınmıştır).
+
+### 8.5 Tkinter Bileşenleri: Neden Seçildi, Ne İşe Yarar, Kullanıcıya Ne Sağlar
+
+Bu bölümde arayüzün tüm kodu değil, yalnızca bir bileşenin **neden seçildiğini** anlamak için gereken kısımlar gösterilir. Ortak bileşenler `ui/ortak.py` dosyasında bir kez tanımlanmış, bütün ekranlar bunları kullanır. Böylece aynı işi yapan bir eleman her ekranda aynı görünür ve aynı şekilde davranır.
+
+**Özet tablo**
+
+| Bileşen | Nerede kullanıldı | Neden bu bileşen? | Kullanıcıya ne sağlar? |
+|---|---|---|---|
+| `tk.Frame` | Sayfalar, kartlar, form satırları | Ekranı bölgelere ayırmak ve kart görünümü vermek için | Bilgiler gruplanmış, dağınık değil |
+| `tk.Label` | Başlıklar, açıklamalar, durum ve hata yazıları | Salt okunur metin için en basit eleman | Ne yapacağını ve ne olduğunu ekranda okur |
+| `tk.Entry` | Tarih, telefon, şifre, oda no, fiyat | Serbest metin girişi; `show="*"` ile şifre gizlenebilir | Bilgiyi doğrudan yazar, şifresi ekranda görünmez |
+| `tk.Spinbox` | Kişi sayısı | Sınırlı tam sayı seçimi (`from_=1`, `to=en büyük kapasite`) | Geçersiz sayı yazmak yerine oklarla seçer |
+| `ttk.Combobox` (`readonly`) | Oda tipi, rezervasyon durumu, oda seçimi | Seçenekler sabit; yanlış yazımı engellemek için | Listeden seçer, yazım hatası yapamaz |
+| `ttk.Treeview` + `Scrollbar` | Odalar, rezervasyonlar, müşteriler, hareketler | Çok satırlı ve sütunlu veri için hazır tablo | Kayıtları satır satır görür, tıklayıp seçer |
+| `ttk.Progressbar` | Doluluk sayfası | Bir oranı (%0–100) görsel göstermek için | Otelin ne kadar dolu olduğunu tek bakışta görür |
+| `tk.Canvas` | 3D kat planı, kapak görseli, galeri, uzun sayfalar | Serbest çizim ve fare olaylarını yakalamak için | Odaları planda görüp tıklayarak seçer |
+| `tk.Button` / `EtiketButon` | Bütün işlemler | Komut çalıştırmak için; macOS'ta renk sorunu nedeniyle `Label` tabanlı sürüm | Tıklanabilir olduğu belli, rengi işin önemini söyler |
+| `tk.Toplevel` | Takvimden tarih seçimi, bilgi pencereleri | Ana ekranın üstünde küçük, geçici pencere için | Tarihi elle yazmadan takvimden seçer |
+| `messagebox` | Hata, uyarı, başarı ve onay mesajları | Kullanıcının dikkatini almak ve onay istemek için | Geri alınamaz işlemlerden önce sorulur |
+| `tk.Text`, `tk.Checkbutton` | Yorum yazma, otel asistanı ayarı | Çok satırlı metin ve aç/kapa seçeneği | Uzun yorum yazabilir, ayarı tek tıkla değiştirir |
+| `StringVar` | Form alanları, filtreler | Bir değeri arayüz elemanına bağlamak için | Değer değişince ekran kendiliğinden güncellenir |
+
+#### 8.5.1 Oda arama kartı: `Entry`, takvim düğmesi, `Spinbox` ve buton
+
+![Oda arama kartı](ekran_goruntuleri/bilesenler/01_arama_karti.jpg)
+
+*Şekil 8.15 — Müşteri vitrinindeki oda arama kartı.*
+
+Müşterinin ilk gördüğü ve en sık kullandığı alan burasıdır; bu yüzden ekranın ortasına, kapak görselinin üstüne yerleştirilmiştir.
+
+- **Tarih alanları (`Entry`) ve takvim düğmesi:** Tarih elle yazılabilir. Yanındaki takvim simgesi `TakvimSecici` (`Toplevel`) penceresini açar. Takvimde bugünden önceki günler ve giriş tarihinden önceki çıkış günleri seçilemez (`min_tarih`). Böylece hatalı tarih girme ihtimali baştan azalır.
+- **Gece sayısı (`Label`):** "2 Gece" yazısı tarihler değiştikçe kendiliğinden güncellenir. Kullanıcı kaç gece için fiyat göreceğini aramadan önce bilir.
+- **Kişi sayısı (`Spinbox`):** Alt sınır 1, üst sınır oteldeki en büyük oda kapasitesidir. 0, negatif ya da hiçbir odaya sığmayan bir sayı oklarla seçilemez.
+
+```python
+self.kisi_spin = tk.Spinbox(izgara, from_=1, to=self._en_buyuk_kapasite(),
+                            textvariable=self.kisi_var, ...)
+```
+
+- **"Oda Bul" butonu:** Kartın en belirgin rengindeki tek butondur, kullanıcıya bir sonraki adımı gösterir. Alanlardan birindeyken `Enter` tuşuna basmak da aramayı başlatır (`bind("<Return>", ...)`).
+
+#### 8.5.2 Tablolar: `ttk.Treeview` (ortak `Tablo` sınıfı) ve `Combobox` filtresi
+
+![Filtre ve oda tablosu](ekran_goruntuleri/bilesenler/02_filtre_ve_tablo.jpg)
+
+*Şekil 8.16 — Yönetici paneli oda tablosu; üstte arama kutusu ve oda tipi filtresi.*
+
+Odalar, rezervasyonlar ve müşteriler satır-sütun yapısında veridir; bunun için Tkinter'ın hazır tablo elemanı `ttk.Treeview` kullanılmıştır. Projedeki 13 tablonun hepsi tek bir `Tablo` sınıfından oluşturulur:
+
+```python
+self.tree = ttk.Treeview(self, columns=sutun_idleri, show="headings", selectmode="browse")
+self.tree.tag_configure("tek", background=RENK["beyaz"])
+self.tree.tag_configure("cift", background=RENK["tablo_cift"])
+kaydirma = ttk.Scrollbar(self, orient=tk.VERTICAL, command=self.tree.yview)
+```
+
+- **Zebra satırlar (`tek` / `cift` etiketleri):** Satırlar bir beyaz, bir açık renkli olur. Uzun listede göz satırı kaybetmez.
+- **Renkli durum:** Dolu odalar kırmızı, müsait odalar yeşil, iptal edilen rezervasyonlar gri yazılır. Kullanıcı sütunu okumadan durumu renkten anlar.
+- **Tek satır seçimi (`selectmode="browse"`):** Aynı anda yalnızca bir kayıt seçilebilir. Seçilen satır `<<TreeviewSelect>>` olayıyla sağdaki formu doldurur; yönetici bilgileri tekrar yazmaz.
+- **Kaydırma çubuğu:** Kayıt sayısı artınca tablo pencereden taşmaz, kaydırılır.
+- **Filtre (`ttk.Combobox`, `state="readonly"`):** Oda tipleri sabit olduğu için serbest yazım kapatılmıştır. Kullanıcı yalnızca listedeki değerleri seçebilir; "Cift kisilik" gibi hatalı yazımlar baştan engellenir. Seçim yapılınca tablo hemen süzülür (`<<ComboboxSelected>>`), ayrıca bir butona basmak gerekmez.
+
+#### 8.5.3 Form ve butonlar: işin önemine göre renk
+
+![Oda formu ve butonlar](ekran_goruntuleri/bilesenler/03_form_ve_butonlar.jpg)
+
+*Şekil 8.17 — Oda ekleme / güncelleme formu.*
+
+- **Etiket + `Entry` çiftleri (`form_alani`):** Her alanın adı solda, giriş kutusu sağdadır ve `grid` ile hizalanır. Seçili alanın çerçevesi marka rengine döner (`highlightcolor`), kullanıcı nereye yazdığını görür.
+- **Oda tipi `Combobox`:** Arama filtresindeki gibi yalnızca geçerli oda tipleri seçilebilir.
+- **Buton stilleri (`buton_olustur`):** Bütün butonlar tek fonksiyondan, birkaç hazır stilden biriyle oluşturulur:
+  - *Birincil (koyu yeşil):* Asıl işlem ("Kaydet / Güncelle", "Oda Bul", "Giriş Yap").
+  - *Tehlike (açık kırmızı):* Geri alınamaz işlem ("Seçili Odayı Sil", "Çıkış Yap"). Bu işlemler ayrıca `messagebox.askyesno` ile onay ister.
+  - *Hayalet (çerçevesiz):* Önemsiz yardımcı işlem ("Formu Temizle", "Sıfırla").
+- **Fare imleci ve hover:** Butonların üzerine gelince imleç el şekline döner (`cursor="hand2"`) ve rengi koyulaşır (`hover_bagla`). Kullanıcı neyin tıklanabilir olduğunu anlar.
+- **macOS uyumu (`EtiketButon`):** macOS'ta `tk.Button` arka plan rengini yok sayıp gri sistem butonu çizer. Bu yüzden macOS'ta `tk.Label`'dan türetilmiş, tıklama olaylarını kendisi işleyen `EtiketButon` kullanılır. Windows ve Linux'ta normal `tk.Button` kullanılır; iki sistemde de butonlar aynı renkte görünür.
+
+```python
+Buton = EtiketButon if sys.platform == "darwin" else tk.Button
+```
+
+#### 8.5.4 Özet kartları (KPI) ve yan menü: `Frame` + `Label`
+
+![Özet kartları](ekran_goruntuleri/bilesenler/04_kpi_kartlari.jpg)
+
+*Şekil 8.18 — Yönetici paneli Genel Özet kartları.*
+
+Her kart bir `Frame`, içinde küçük bir başlık `Label`'ı ve büyük bir değer `Label`'ı vardır (`kart_olustur`). Kartın üstündeki ince renkli şerit, değerin anlamını renkle destekler: dolu oda kırmızı, boş oda yeşil, doluluk oranı bronz. Yönetici, tabloları açmadan otelin o günkü durumunu birkaç saniyede okur.
+
+![Yan menü](ekran_goruntuleri/bilesenler/05_yan_menu.jpg)
+
+*Şekil 8.19 — Yönetici paneli yan menüsü.*
+
+Yan menü de `Frame` ve `Label`'lardan oluşur. Açık sayfa, açık zemin ve soldaki koyu çizgiyle belirtilir; kullanıcı hangi sayfada olduğunu her zaman görür. Sağdaki küçük sayılar (oda sayısı 20, aktif rezervasyon 8) sayfayı açmadan bilgi verir.
+
+#### 8.5.5 Doluluk takvimi ve `ttk.Progressbar`
+
+![Doluluk takvimi](ekran_goruntuleri/bilesenler/06_doluluk_takvimi.jpg)
+
+*Şekil 8.20 — Aylık doluluk takvimi.*
+
+Takvim, 7 sütunlu bir `Frame` ızgarasıdır (`grid`). Her gün hücresinde dolu oda sayısı ve oran yazar; hücre rengi doluluğa göre değişir (alttaki açıklama: boş, %1–49, %50–84, %85+). Bugün kalın çerçeveyle işaretlidir. Bir güne tıklamak sağdaki ayrıntıları o güne göre yeniler.
+
+![Doluluk çubuğu](ekran_goruntuleri/bilesenler/07_ilerleme_cubugu.jpg)
+
+*Şekil 8.21 — Seçili günün doluluk çubuğu ve konaklayan müşteriler.*
+
+Doluluk oranını yalnızca "%15.0" olarak yazmak yerine `ttk.Progressbar` ile çubuk olarak da gösterilir (`mode="determinate"`, `maximum=100`). Rakam kesin değeri, çubuk ise oranın büyüklüğünü bir bakışta anlatır. Çubuğun rengi `ttk.Style` ile marka rengine ayarlanmıştır (`Otel.Horizontal.TProgressbar`).
+
+#### 8.5.6 3D kat planı: `tk.Canvas`
+
+![3D kat planı](ekran_goruntuleri/bilesenler/08_kat_plani_canvas.jpg)
+
+*Şekil 8.22 — Seçilen tarihlere göre renklenen 3D kat planı (`ui/sahne3d.py`).*
+
+Bir odanın otelde nerede olduğunu liste göstermez. Bu yüzden oda seçimi için `tk.Canvas` üzerine çizilen bir kat planı kullanılmıştır. Ek bir 3D kütüphanesi kullanılmaz: odaların köşe noktaları Python'da hesaplanıp `Canvas` çokgenleri olarak çizilir.
+
+- **Renk kodu:** Seçilen tarihlerde müsait odalar yeşil, dolu odalar kırmızı, kişi sayısına yetmeyen odalar gri. Kullanıcı hangi odayı seçebileceğini tablo okumadan görür.
+- **Fare olayları:** Odaya tıklamak onu seçer (`<ButtonPress-1>`), sürüklemek planı döndürür (`<B1-Motion>`), tekerlek yakınlaştırır (`<MouseWheel>`), üzerine gelmek odayı vurgular (`<Motion>`).
+- **Kat düğmeleri:** Soldaki düğmelerle katlar arasında geçilir; her kat bir oda tipine karşılık gelir.
+- Canvas yalnızca gösterir ve seçer. Müsaitlik bilgisi `Otel.oda_musait_mi` metodundan gelir, çizim kodu rezervasyon kuralı hesaplamaz.
+
+#### 8.5.7 Giriş formu, gizli şifre ve hata mesajları
+
+![Yönetici giriş formu](ekran_goruntuleri/bilesenler/09_giris_formu_hata.jpg)
+
+*Şekil 8.23 — Hatalı şifre sonrası yönetici giriş formu.*
+
+- **Şifre alanı (`Entry(show="*")`):** Yazılan şifre ekranda yıldız olarak görünür.
+- **Klavye akışı:** Kullanıcı adında `Enter` imleci şifreye geçirir, şifrede `Enter` girişi dener. Fare kullanmadan giriş yapılabilir. Ekran açılınca imleç doğrudan kullanıcı adı alanındadır (`focus_set`).
+- **Satır içi hata (`Label`):** Hatalı şifrede açılır pencere çıkmaz; formun içinde kırmızı yazı belirir. Kullanıcı mesajı okurken düzeltmesi gereken alan gözünün önündedir. Üç hatalı denemeden sonra 30 saniyelik kilit mesajı da aynı yazı alanında gösterilir.
+- **`messagebox` ne zaman kullanılır?** Kullanıcının mutlaka görmesi ya da karar vermesi gereken durumlarda:
+  - `showerror`: Hatalı tarih, kapasite aşımı gibi işlem yapılamayan durumlar (`OtelHatasi` mesajı aynen gösterilir).
+  - `askyesno`: Rezervasyon onayı (oda, tarihler, gece sayısı, gecelik fiyat ve toplam tutar gösterilir), rezervasyon iptali ve oda silme gibi geri alınamaz işlemler.
+  - `showinfo`: İşlem başarıyla bitince (örneğin rezervasyon numarası `RZ-0007`).
+
+### 8.6 Arayüz Tasarım İlkeleri
+
+Arayüz hazırlanırken aşağıdaki ilkelere uyulmuştur. Her ilkenin karşısında, onu sağlayan bileşen ya da kod gösterilmiştir.
+
+| İlke | Ne demek? | Projede nasıl uygulandı? |
+|---|---|---|
+| **Tutarlılık** | Aynı işi yapan eleman her yerde aynı görünür ve aynı davranır | Butonlar `buton_olustur`, tablolar `Tablo`, kartlar `kart_olustur`, giriş kutuları `girdi_olustur` ile tek yerden üretilir. Renkler `RENK`, yazı tipleri `FONT_*` sabitlerinden gelir |
+| **Görsel hiyerarşi** | En önemli bilgi en belirgin olandır | Sayfa başlığı 17 pt kalın, kart değerleri 20 pt, açıklamalar 9 pt gri. Bir ekranda tek bir koyu yeşil (birincil) buton bulunur |
+| **Renkle anlam** | Renk süs değil, bilgidir | Yeşil müsait/olumlu, kırmızı dolu/tehlikeli, gri iptal/pasif, bronz vurgu. Aynı renkler tabloda, kat planında ve kartlarda aynı anlamdadır |
+| **Hataları önleme** | Yanlış girişi yapılmadan engellemek | `readonly` Combobox, sınırlı Spinbox, geçmiş günleri kapatan takvim, sorunlu durumlarda pasif butonlar |
+| **Geri bildirim** | Kullanıcı her işlemin sonucunu görür | Hover renk değişimi, satır içi hata yazıları, `messagebox` mesajları, otomatik güncellenen gece sayısı |
+| **Geri alınamaz işlemde onay** | Kaza ile veri kaybını önlemek | Rezervasyon, iptal ve oda silme `askyesno` ile onaylanır; silme butonu kırmızı tehlike stilindedir |
+| **Tanıdıklık** | Kullanıcı yeni bir şey öğrenmek zorunda kalmaz | Üstte menü, solda yan menü, tıklanabilir yerde el imleci; otel rezervasyon sitelerine benzeyen arama kartı |
+| **Sadelik ve boşluk** | Ekran kalabalık olmaz | Bilgiler beyaz kartlarda gruplanır, kartlar arasında boşluk bırakılır. İlgisiz bilgiler ayrı sayfalara taşınmıştır |
+| **Klavye ile kullanım** | Fareye bağımlı olmamak | Formlarda `Enter` ile sonraki alana geçme veya işlemi başlatma, açılışta imlecin ilk alanda olması |
+| **Tek pencere** | Kullanıcı açık pencerelerin arasında kaybolmaz | Sayfalar aynı pencerede `tkraise()` ile değişir; `Toplevel` yalnızca takvim gibi kısa süreli işler için açılır |
+| **Platformlar arası görünüm** | Windows, macOS ve Linux'ta aynı görünüm | `ttk.Style` `clam` teması, işletim sistemine göre yazı tipi seçimi (Segoe UI / Helvetica Neue / Ubuntu), macOS için `EtiketButon` |
+| **Erişilebilirlik ve gece modu** | Farklı ortamlarda okunabilirlik | Koyu zemin üzerinde açık yazı ile gece modu (`tema_uygula`); metin ile zemin arasında yüksek kontrast |
+| **İş mantığından ayrılık** | Arayüz yalnızca gösterir | Arayüz hesap yapmaz ve JSON dosyası açmaz; tüm kurallar `core/` katmanındadır (Bölüm 5.1). Bu sayede arayüz değişse de kurallar değişmez |
 
 ---
 
@@ -805,7 +952,7 @@ Ayrıca dosya katmanında `FileNotFoundError` ve `JSONDecodeError` yakalanır (B
 
 ---
 
-## 10. Testler *(Erdem — Tamamlandı)*
+## 10. Testler
 
 ### 10.1 Otomatik Konsol Testleri ve Komutları
 Çekirdek algoritma ve servis katmanı, arayüz (`ui/`) bağımlılığı olmadan konsoldan izole bellek ve geçici klasörler (`tempfile.TemporaryDirectory`) kullanılarak test edilmiştir:
@@ -815,7 +962,7 @@ Ayrıca dosya katmanında `FileNotFoundError` ve `JSONDecodeError` yakalanır (B
 | `python3 -m test.test_algoritma` | Tarih çakışması (6 senaryo), gece/ücret hesabı, `oda_musait_mi`, `uygun_odalari_bul`, `_yeni_rez_no`, `rezervasyon_olustur/onizle/iptal/guncelle/ara`, `musterileri_getir`, Türkçe `İ/I` ve kenar durumlar | **100 / 100 test geçti** |
 | `python3 -m test.test_servisler` | `YetkiServisi` (SHA-256, 3 deneme 30 sn kilit, kilitliyken doğru şifre reddi, süre sonu sıfırlama, `admin.json` eksik/bozuk), `IstatistikServisi` (20 odada 15 dolu = %75.0, 0 odada `ZeroDivisionError` koruması, iptaller hariç gelir, silinmiş oda koruması), `dogrulama`, `VeriDeposu` entegrasyonu | **99 / 99 test geçti** |
 | `python3 -m test.test_senaryolar` | `PROJE_PLANI.md` Bölüm 10'daki 17 uçtan uca senaryonun gerçek çekirdek ve dosya katmanı üzerinden doğrulanması | **17 / 17 senaryo geçti** |
-| `python3 -m test.test_hesap` | Müşteri hesabı: kayıt, giriş, tuzlu şifre, telefon biçimi, hesap başına rezervasyon sınırı, başkasının rezervasyonunu iptal edememe | **39 / 39 test geçti** |
+| `python3 -m test.test_hesap` | Müşteri hesabı: kayıt, giriş, tuzlu şifre, telefon biçimi, hesap başına rezervasyon sınırı, başkasının rezervasyonunu iptal edememe | **46 / 46 test geçti** |
 | `python3 -m unittest test.test_giris_arkaplan` | Giriş ekranlarının iki fazlı arka plan animasyonu, görsellerin bulunması, eksik görselde ve Pillow kurulu değilken çökmeden çalışma (Tkinter) | **7 / 7 test geçti** |
 
 **Toplam Doğrulanan Otomatik Test:** **262 / 262 geçti (`100 + 99 + 17 + 39 + 7`, `0` hata, `0` atlanan test)**. *(Çekirdek testleri arayüzden bağımsız çalışır; aynı senaryoların arayüzdeki karşılıkları Bölüm 8 ve 9'daki ekran görüntülerinde gösterilmiştir.)*
@@ -843,9 +990,6 @@ Aşağıdaki tablo yönergede ve `PROJE_PLANI.md` Bölüm 10'da yer alan 17 krit
 | **15** | İptal edilen rezervasyon geliri | Gelire dahil değil (toplam `4500 TL`) | `toplam=4500`, `tipe_gore={'Tek Kişilik': 4500}`, `aylik={'2026-12': 4500}` | **GEÇTİ** |
 | **16** | `odalar.json` ve `admin.json` sil / boz | Çökmez, 20 varsayılan oda ve varsayılan admin ile açılır | 20 varsayılan oda yüklendi, `admin/1234` ile giriş yapıldı | **GEÇTİ** |
 | **17** | Admin çıkış sonrası yetki ayrımı | Çıkışta oturum kapanır, tekrar şifre ister | Çıkış sonrası erişim `YetkiHatasi` verdi; tekrar doğru şifreyle açıldı *(UI'da `app.admin_girisli` ile doğrulanacak)* | **GEÇTİ** |
-
-> [!TIP]
-> **Hata Yönlendirme Kuralı:** Arayüz entegrasyonu sırasında yukarıdaki senaryolardan herhangi biri başarısız olursa; rezervasyon/arama hataları **Selim**'e, oda/veri/doğrulama hataları **Barış**'a, yetki/istatistik hataları **Erdem**'e bildirilir.
 
 ---
 
@@ -881,17 +1025,23 @@ Aşağıdaki tablo yönergede ve `PROJE_PLANI.md` Bölüm 10'da yer alan 17 krit
 
 > **Hedef:** 10 dakikalık sunumda hem projenin OOP/katmanlı mimarisini net anlatmak hem de **Kod Hâkimiyeti (10 Puan)** bölümünde her ekip üyesinin sistemi eksiksiz savunabilmesini sağlamak.
 
-## B.1 Slayt Akışı (7 Slaytlık Sunum İskeleti)
+## B.1 Slayt Akışı (`docs/Sunum.pptx`, 13 slayt)
 
-| Slayt | Başlık | İçerik ve Anlatılacak Anahtar Noktalar | Sorumlu |
-|---|---|---|---|
-| **1** | **Kapak & Proje Amacı** | Mini Otel Rezervasyon Sistemi; ekip üyeleri (Selim, Barış, Erdem); çözülen problem (manuel takip ve çift rezervasyon hatalarını önleme). | Ortak |
-| **2** | **Kullanılan Teknolojiler** | Python 3 standart kütüphane gücü (`tkinter/ttk`, `json`, `datetime`, `hashlib`, `time`, `math`, `os`). Harici kurulum gerektirmeden her bilgisayarda `python main.py` ile çalışabilme; `config.py` mutlak yol (`__file__`). | Barış |
-| **3** | **Katmanlı Mimari & Altın Kural** | `PROJE_PLANI.md` Bölüm 1 diyagramı (`ui → core → models`). **Altın Kural** vurgusu ve bu sayede arayüz olmadan **213 konsol testinin** (`97 + 99 + 17`) çalıştırılabilmesi. | Erdem / Barış |
-| **4** | **Çekirdek Algoritmalar** | 1) `[giris, cikis)` yarı açık aralık çakışma formülü (`g1 < c2 and g2 < c1`) — Selim.<br>2) `OtelHatasi` istisna hiyerarşisi ve JSON hata toleransı — Barış.<br>3) SHA-256 + 30 sn kilit (`YetkiServisi`) ve sıfıra bölme korumalı dinamik doluluk/gelir (`IstatistikServisi`) — Erdem. | Selim, Barış, Erdem |
-| **5** | **Müşteri Paneli Ekranları** | Odalar listesi (tip filtresi), Oda Ara & Rezervasyon (önizleme + `RZ-XXXX` üretimi), Sorgula & İptal sekmeleri ekran görüntüleri. | Selim / Ortak |
-| **6** | **Yönetici Paneli Ekranları** | Özet kartları, Oda CRUD (aktif rez. silme engeli), Rezervasyon Güncelleme (`haric_rez_no`), Müşteri Listesi, Doluluk çubuğu (`Progressbar`) ve Gelir/İstatistik sayfası. | Erdem |
-| **7** | **Canlı Demo & Soru-Cevap** | Uygulama üzerinden uçtan uca canlı senaryo gösterimi + kod hâkimiyeti soruları (özellikle tarih çakışması ve istisna akışı). | Tüm Ekip |
+| Slayt | Başlık | Anlatılacak Anahtar Noktalar |
+|---|---|---|
+| **1** | Kapak | Proje adı, ekip, ders ve sunum tarihi |
+| **2** | Projenin Amacı | Manuel takipte çift rezervasyon ve hatalı ücret riski; müşteri ve yönetici rolleri |
+| **3** | Kullanılan Teknolojiler | Python standart kütüphanesi (`tkinter/ttk`, `json`, `datetime`, `hashlib`); ek kurulum olmadan `python main.py` ile çalışma; isteğe bağlı paketler |
+| **4** | Katmanlı Mimari | `ui → core → models` bağımlılık yönü ve "Altın Kural" (core `tkinter` kullanmaz, UI hesap yapmaz) |
+| **5** | Genel Program Akışı | Program müşteri vitriniyle açılır; giriş/kayıt ve yönetici girişi üst menüden; çıkışta vitrine dönüş |
+| **6** | Tarih Çakışması | `giris1 < cikis2 and giris2 < cikis1`; çıkış günü oda boşalır; iptal edilenler odayı tutmaz; `haric_rez_no` |
+| **7** | Rezervasyon Oluşturma | 3D kat planından oda seçimi, otomatik gece/ücret hesabı, onay penceresi, `RZ-XXXX` numarası |
+| **8** | Müşteri Ekranları | Vitrin, giriş/kayıt, tüm odalar, Rezervasyonlarım (sorgulama ve iptal) |
+| **9** | Yönetici Paneli | Özet, oda yönetimi, rezervasyon yönetimi, müşteriler, doluluk, gelir ve istatistik |
+| **10** | Hata Kontrolleri ve Veri Saklama | `OtelHatasi` hiyerarşisi, girdi doğrulama, JSON kalıcılığı, bozuk dosya dayanıklılığı |
+| **11** | Testler | 100 + 99 + 17 + 46 konsol testi ve 7 arayüz testi, hepsi geçiyor |
+| **12** | Proje Ekibi | Ekip üyeleri |
+| **13** | Canlı Demo & Soru-Cevap | B.3'teki demo senaryosu ve kod hâkimiyeti soruları |
 
 ---
 
@@ -900,8 +1050,8 @@ Aşağıdaki tablo yönergede ve `PROJE_PLANI.md` Bölüm 10'da yer alan 17 krit
 ```text
 ┌─────────────────────────────────────────────────────────────┐
 │                     UI KATMANI (tkinter)                     │
-│  App ─► AnaEkran ─► MusteriPaneli                             │
-│                 └─► AdminGiris ─► AdminPaneli (6 sayfa)        │
+│  App ─► MusteriPaneli (açılış) ─► MusteriGiris               │
+│                               └─► AdminGiris ─► AdminPaneli    │
 │  Görev: kullanıcıdan veri al, servisi çağır, sonucu göster,  │
 │         hatayı messagebox ile göster. HİÇ hesap yapmaz.       │
 └───────────────────────────┬─────────────────────────────────┘
@@ -926,7 +1076,7 @@ Aşağıdaki tablo yönergede ve `PROJE_PLANI.md` Bölüm 10'da yer alan 17 krit
 ### Sunumun "Altın Kural"ı *(Mutlaka Sesli Söyleyin)*
 > 1. **UI dosyaları asla `json` açmaz, asla tarih çakışması veya ücret hesaplamaz.**
 > 2. **Core dosyaları asla `tkinter` / `messagebox` import etmez.** Hata olduğunda `core/hatalar.py` içindeki özel bir **`OtelHatasi` fırlatır**, UI bunu tek bir `except OtelHatasi` ile yakalayıp kullanıcıya gösterir.
-> 3. **Sonuç:** Tüm iş mantığı arayüzden bağımsız olarak konsoldan test edilebilir (`213/213` otomatik test geçti: `97` algoritma + `99` servis + `17` senaryo).
+> 3. **Sonuç:** Tüm iş mantığı arayüzden bağımsız olarak konsoldan test edilebilir (`262/262` otomatik test geçti: `100` algoritma + `99` servis + `17` senaryo + `46` müşteri hesabı).
 
 ---
 
