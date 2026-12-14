@@ -1,3 +1,9 @@
+"""Müşteri vitrinindeki görsel bileşenler.
+
+HeroBanner: sayfanın en üstündeki, otel fotoğrafları arasında kayarak geçen kapak alanı.
+GaleriCarousel: ortada büyük, yanlarda küçük kartlarla dönen otel galerisi.
+"""
+
 import glob
 import os
 import time
@@ -28,6 +34,7 @@ class HeroBanner(tk.Frame):
     BEKLEME_MS = 200   # slayt beklerken döngünün uyanma aralığı (çizim yapılmaz)
 
     def __init__(self, ebeveyn, arama_karti_olustur=None, on_scroll_rez=None, on_scroll_galeri=None):
+        """Kapak alanının ayarlarını saklar, assets/hero görsellerini yükler ve arayüzü kurar."""
         super().__init__(ebeveyn, height=460, bg=RENK["koyu_bg"])
         self.pack_propagate(False)
         self.arama_karti_olustur = arama_karti_olustur
@@ -65,6 +72,8 @@ class HeroBanner(tk.Frame):
                 pass
 
     def _build_ui(self):
+        """Arka plan görsellerini, kapak yazılarını, arama kartını ve sayfa noktalarını yerleştirir.
+        """
         self.canvas = tk.Canvas(
             self,
             width=self.width,
@@ -207,6 +216,7 @@ class HeroBanner(tk.Frame):
             self.on_scroll_galeri()
 
     def _layout_dots(self):
+        """Alt kısımdaki görsel noktalarını yatayda ortalayarak dizer."""
         n = len(self.dot_ids)
         if n == 0:
             return
@@ -222,6 +232,11 @@ class HeroBanner(tk.Frame):
             )
 
     def _katman_sec(self):
+        """Görselin pencereyi doldurması için gereken büyütme oranını (pay, payda) seçer.
+
+        tk.PhotoImage yalnızca tam sayı oranlarla büyütüp küçültebildiği için 1, 1.5, 2 ve 3 kat
+        seçeneklerinden ilk yeterli olan kullanılır.
+        """
         if not self.images:
             return (1, 1)
         orig = self.images[0]
@@ -237,6 +252,7 @@ class HeroBanner(tk.Frame):
         return (3, 1)
 
     def _gorsel_getir(self, idx):
+        """İstenen görselin ölçeklenmiş halini döndürür; aynı görsel tekrar ölçeklenmez."""
         if not self.images:
             return None
         katman = self._aktif_katman
@@ -255,6 +271,7 @@ class HeroBanner(tk.Frame):
         return sonuc
 
     def _on_resize(self, event):
+        """Pencere boyutu değişince görselleri ve yazıları yeni boyuta göre konumlar."""
         self.width = max(400, event.width)
         self.height = max(320, event.height)
         self.canvas.coords(self.bg_fallback, 0, 0, self.width, self.height)
@@ -279,18 +296,21 @@ class HeroBanner(tk.Frame):
             self.canvas.coords(self.img_curr_id, self.width * 0.5, self.height * 0.5)
 
     def go_relative(self, delta):
+        """Bir sonraki ya da önceki görsele geçer."""
         if len(self.images) <= 1 or self.transitioning:
             return
         hedef = (self.index + delta) % len(self.images)
         self._start_transition(hedef, 1 if delta >= 0 else -1)
 
     def go_to(self, hedef):
+        """Noktaya tıklanınca o görsele geçer."""
         if len(self.images) <= 1 or self.transitioning or hedef == self.index:
             return
         direction = 1 if hedef > self.index else -1
         self._start_transition(hedef, direction)
 
     def _start_transition(self, hedef, direction):
+        """Yeni görseli hazırlar ve kayarak geçiş animasyonunu başlatır."""
         self.next_index = hedef
         self.direction = direction
         self.transitioning = True
@@ -311,12 +331,14 @@ class HeroBanner(tk.Frame):
             self.durdur()
 
     def baslat(self):
+        """Otomatik görsel geçişini başlatır."""
         if not self._running:
             self._running = True
             self.last_switch = time.perf_counter()
             self._animate()
 
     def durdur(self):
+        """Otomatik geçişi durdurur (sayfa gizlenince işlemci boşa kullanılmasın)."""
         self._running = False
         if self._anim_id is not None:
             try:
@@ -326,6 +348,7 @@ class HeroBanner(tk.Frame):
             self._anim_id = None
 
     def _animate(self):
+        """Geçiş sırasında kareleri çizer; beklerken sıradaki geçiş zamanını kontrol eder."""
         if not self._running:
             return
 
@@ -367,6 +390,7 @@ class GaleriCarousel(tk.Frame):
     """3'lü Coverflow vitrin: sol ve sağdaki fotoğraflar küçük, ortadaki fotoğraf büyük ve yumuşak kaydırmalı."""
 
     def __init__(self, ebeveyn):
+        """Galeri görsellerini yükler, arayüzü kurar ve ilk kartları çizer."""
         super().__init__(ebeveyn, bg=RENK["acik_bg"], pady=22)
         self.width = 980
         self.height = 290
@@ -387,6 +411,7 @@ class GaleriCarousel(tk.Frame):
         self.bind("<Destroy>", self._on_destroy)
 
     def _load_images(self):
+        """assets/gallery klasöründeki büyük ve küçük galeri görsellerini yükler."""
         gal_dir = os.path.join(config.PROJE_KLASORU, "assets", "gallery")
         for p in sorted(glob.glob(os.path.join(gal_dir, "big_*.png"))):
             try:
@@ -400,6 +425,7 @@ class GaleriCarousel(tk.Frame):
                 pass
 
     def _build_ui(self):
+        """Galeri başlığını ve kartların çizildiği tuvali kurar."""
         baslik = tk.Frame(self, bg=RENK["acik_bg"])
         baslik.pack(fill=tk.X, pady=(0, 8))
 
@@ -478,6 +504,7 @@ class GaleriCarousel(tk.Frame):
         self._render_slots(0.0)
 
     def step(self, delta):
+        """Galeriyi bir kart ileri ya da geri kaydırır."""
         n = len(self.big_images)
         if n <= 1 or self.sliding:
             return
@@ -486,6 +513,7 @@ class GaleriCarousel(tk.Frame):
         self.slide_frame = 0
 
     def _render_slots(self, shift_px):
+        """Ortadaki büyük kartı, yanlardaki küçük kartları ve okları çizer."""
         n = len(self.big_images)
         cx = self.width * 0.5
         cy = 132
@@ -535,12 +563,14 @@ class GaleriCarousel(tk.Frame):
             self.durdur()
 
     def baslat(self):
+        """Galerinin otomatik dönüşünü başlatır."""
         if not self._running:
             self._running = True
             self.last_switch = time.perf_counter()
             self._animate()
 
     def durdur(self):
+        """Galerinin otomatik dönüşünü durdurur."""
         self._running = False
         if self._anim_id is not None:
             try:
@@ -550,6 +580,7 @@ class GaleriCarousel(tk.Frame):
             self._anim_id = None
 
     def _animate(self):
+        """Kaydırma animasyonunu ilerletir ve belirli aralıklarla sonraki karta geçer."""
         if not self._running:
             return
 

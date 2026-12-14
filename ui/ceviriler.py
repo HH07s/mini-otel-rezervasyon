@@ -1,3 +1,9 @@
+"""Arayüz metinlerinin Türkçe/İngilizce çevirileri.
+
+t("anahtar") aktif dile göre metni döndürür. Veri dosyalarında Türkçe tutulan oda tipi
+ve durum bilgileri ekranda gösterilirken oda_tipi_metni() ve durum_metni() ile çevrilir.
+"""
+
 import config
 
 USD_KURU = 35.0
@@ -397,12 +403,14 @@ def t(anahtar, **kwargs):
 
 
 def oda_tipi_metni(tip):
+    """Oda tipini aktif dilde döndürür (dosyada her zaman Türkçe saklanır)."""
     if _AKTIF_DIL == "en":
         return ODA_TIPI_EN.get(tip, tip)
     return tip
 
 
 def durum_metni(durum):
+    """Rezervasyon durumunu (Aktif/İptal) aktif dilde döndürür."""
     if _AKTIF_DIL == "en":
         return DURUM_EN.get(durum, durum)
     return durum

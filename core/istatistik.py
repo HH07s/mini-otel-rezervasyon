@@ -1,3 +1,8 @@
+"""Yönetici paneli için doluluk, gelir ve müşteri istatistiklerini hesaplayan servis.
+
+Veriyi değiştirmez; yalnızca Otel nesnesindeki oda ve rezervasyonları okuyarak sonuç üretir.
+"""
+
 from datetime import date, datetime
 
 from core.hatalar import BulunamadiHatasi, DogrulamaHatasi
@@ -11,6 +16,7 @@ class IstatistikServisi:
     """
 
     def __init__(self, otel):
+        """İstatistiklerin hesaplanacağı Otel nesnesini saklar."""
         self.otel = otel
 
     # ----- Tarih doğrulama yardımcısı -----

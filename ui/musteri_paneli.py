@@ -1,3 +1,11 @@
+"""Müşteri vitrini (MusteriPaneli): programın açılış sayfası.
+
+Yukarıdan aşağıya: kayan kapak görselleri ve oda arama kartı, hızlı erişim çubuğu,
+rezervasyon çalışma alanı (3D kat planı, Rezervasyonlarım, Tüm Odalar sekmeleri),
+otel temaları, misafir yorumları, sıkça sorulan sorular ve alt bilgi bölümü.
+Sağ alttaki düğme yapay zekâ asistanını açar.
+"""
+
 import os
 import tkinter as tk
 from datetime import date, timedelta
@@ -105,6 +113,7 @@ OTEL_TEMALARI = [
 ]
 
 def _sss_sorulari():
+    """Sıkça sorulan soruları ve cevaplarını aktif dile göre döndürür."""
     if aktif_dil() == "en":
         return SSS_EN
     return [
@@ -153,6 +162,7 @@ class _DesenTuvali(tk.Canvas):
     """Müşteri paneli için arka plan rengine yakın, göz yormayan tekrarlı geometrik desen tuvali."""
 
     def __init__(self, ebeveyn, adim=64, **kwargs):
+        """Tuvali hazırlar; boyutu değiştikçe deseni yeniden çizer."""
         super().__init__(
             ebeveyn,
             bg=RENK["acik_bg"],
@@ -172,6 +182,7 @@ class _DesenTuvali(tk.Canvas):
         self.desen_ciz(w, h)
 
     def desen_ciz(self, w, h):
+        """Tuvalin tamamına çapraz çizgi ve noktalardan oluşan deseni çizer."""
         self.delete("desen")
         adim = self._adim
         cizgi_renk = RENK["desen_cizgi"]
@@ -219,6 +230,7 @@ class MusteriPaneli(Sayfa):
     """
 
     def __init__(self, ebeveyn, app):
+        """Seçim ve animasyon durum değişkenlerini hazırlar, sayfayı kurar."""
         super().__init__(ebeveyn, app, bg=RENK["acik_bg"])
 
         self.secili_oda = None
@@ -264,6 +276,7 @@ class MusteriPaneli(Sayfa):
     # Ana Sayfa Kurulumu
     # ------------------------------------------------------------------
     def _build_ui(self):
+        """Kaydırılabilir sayfayı ve üstten alta tüm bölümleri sırayla kurar."""
         self.page_canvas = tk.Canvas(self, bg=RENK["acik_bg"], highlightthickness=0)
         self.vbar = ttk.Scrollbar(self, orient=tk.VERTICAL, command=self.page_canvas.yview)
         self.page_canvas.configure(yscrollcommand=self.vbar.set)
@@ -336,6 +349,11 @@ class MusteriPaneli(Sayfa):
     # Bölüm A: Yüzen Arama Kartı, Hızlı Erişim Barı & Çalışma Alanı
     # ------------------------------------------------------------------
     def _build_arama_karti(self, ebeveyn):
+        """Kapak üzerindeki oda arama kartını kurar.
+
+        Giriş/çıkış tarihi (açılır takvimli), gece sayısı, kişi sayısı ve 'Oda Bul' düğmesi
+        bu kartta bulunur.
+        """
         self.arama_karti = tk.Frame(
             ebeveyn,
             bg=RENK["beyaz"],
@@ -499,6 +517,7 @@ class MusteriPaneli(Sayfa):
         return self.arama_karti
 
     def _build_hizli_erisim_bari(self):
+        """Rezervasyon Yap, Rezervasyonlarım ve Tüm Odalar kısayollarının olduğu çubuğu kurar."""
         dis_bar = tk.Frame(self.icerik, bg=RENK["beyaz"])
         dis_bar.pack(fill=tk.X)
 
@@ -548,6 +567,7 @@ class MusteriPaneli(Sayfa):
         self._sekme_butonlarini_guncelle()
 
     def _build_calisma_alani(self):
+        """Arama yapılınca açılan, sekmeli rezervasyon çalışma alanını kurar (başta gizli)."""
         bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"])
         _arkaplan_deseni_ekle(bolum)
 
@@ -566,6 +586,11 @@ class MusteriPaneli(Sayfa):
         return bolum
 
     def _build_rez_sekmesi(self, ebeveyn):
+        """Rezervasyon Yap sekmesini kurar.
+
+        Üstte arama özeti, ortada 3D kat planı, yanda seçili oda/ücret kartı ve misafir
+        bilgileriyle onay kartı bulunur.
+        """
         frame = tk.Frame(ebeveyn, bg=RENK["beyaz"])
 
         # Üst özet şeridi
@@ -749,6 +774,11 @@ class MusteriPaneli(Sayfa):
         return frame
 
     def _build_sorgu_sekmesi(self, ebeveyn):
+        """Rezervasyonlarım sekmesini kurar.
+
+        Giriş yapılmamışsa giriş/kayıt çağrısı, giriş yapılmışsa rezervasyon numarasıyla
+        sorgulama kutusu, hesabın rezervasyon tablosu, detay kartı ve iptal düğmesi gösterilir.
+        """
         frame = tk.Frame(ebeveyn, bg=RENK["beyaz"])
 
         # a) Giriş yapılmamışken gösterilen beyaz kart
@@ -859,6 +889,7 @@ class MusteriPaneli(Sayfa):
         return frame
 
     def _build_odalar_sekmesi(self, ebeveyn):
+        """Tüm Odalar sekmesini kurar: tip filtresi, oda tablosu ve oda görselleri."""
         frame = tk.Frame(ebeveyn, bg=RENK["beyaz"])
 
         ust = tk.Frame(frame, bg=RENK["beyaz"])
@@ -941,6 +972,7 @@ class MusteriPaneli(Sayfa):
     # Bölüm B: Otel Temaları & Ayrıcalıklar (2x5 Grid + Detay Kartı)
     # ------------------------------------------------------------------
     def _build_temalar_bolumu(self):
+        """Otel Temaları & Ayrıcalıklar bölümünü (2x5 ikon ve detay kartı) kurar."""
         bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"])
         _arkaplan_deseni_ekle(bolum)
 
@@ -1073,6 +1105,7 @@ class MusteriPaneli(Sayfa):
         return bolum
 
     def _tema_yerlesim_guncelle(self, event):
+        """Pencere genişliğine göre tema ikonlarını ve başlıkları yeniden konumlar."""
         w = max(600, event.width)
         self.tema_canvas.coords(self._tema_baslik_id, w * 0.5, 40)
         self.tema_canvas.coords(self._tema_alt_baslik_id, w * 0.5, 70)
@@ -1165,6 +1198,7 @@ class MusteriPaneli(Sayfa):
             canvas.create_line(30, 20, 38, 20, fill=b, width=1.8)
 
     def _tema_gorunumunu_guncelle(self, slug, aktif_mi):
+        """Tema ikonunu seçili/fare üstünde ya da normal görünüme getirir."""
         bilgi = self._tema_kartlari.get(slug)
         if not bilgi:
             return
@@ -1190,6 +1224,7 @@ class MusteriPaneli(Sayfa):
         self._tema_gorunumunu_guncelle(slug, giris or self._secili_tema_slug == slug)
 
     def _tema_secildi(self, slug):
+        """Tıklanan temanın açıklamasını ve ilgili düğmeyi detay kartında gösterir."""
         if self._secili_tema_slug == slug and self.tema_detay_kart.winfo_manager():
             self._tema_detay_gizle()
             return
@@ -1242,6 +1277,8 @@ class MusteriPaneli(Sayfa):
     # Bölüm B2: Misafir Deneyimleri & Yorumları (Sola Kayan Blog Karuseli)
     # ------------------------------------------------------------------
     def _build_yorumlar_bolumu(self):
+        """Misafir yorumları bölümünü kurar: kayan yorum kartları, sayfa noktaları ve yorum formu.
+        """
         bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"])
         _arkaplan_deseni_ekle(bolum)
 
@@ -1477,6 +1514,7 @@ class MusteriPaneli(Sayfa):
         return bolum
 
     def _yorumlari_yeniden_ciz(self):
+        """Yorum kartlarını güncel yorumlarla yeniden oluşturur."""
         for cocuk in self.yorum_strip.winfo_children():
             if isinstance(cocuk, _DesenTuvali):
                 continue
@@ -1723,6 +1761,8 @@ class MusteriPaneli(Sayfa):
             self.yorum_konaklama_var.set(secenekler[0])
 
     def _yorum_formu_ac_kapat(self, zorla=None):
+        """Yorum yazma formunu açar ya da kapatır (yalnızca konaklamasını tamamlamış hesaplar için).
+        """
         hedef = (not self._yorum_formu_acik) if zorla is None else bool(zorla)
         if hedef and not self._uygun_yorum_rezleri:
             hedef = False
@@ -1743,6 +1783,7 @@ class MusteriPaneli(Sayfa):
         self.yorum_puan_lbl.config(text=f"{self._secili_puan} / 5")
 
     def _yorum_yayinla(self):
+        """Formdaki puanı ve yorumu seçilen konaklama için kaydeder ve listeyi yeniler."""
         kullanici = self.app.hesap.aktif_kullanici
         secilen_etiket = self.yorum_konaklama_var.get()
         rez_no = self._yorum_rez_haritasi.get(secilen_etiket)
@@ -1772,6 +1813,7 @@ class MusteriPaneli(Sayfa):
         return None
 
     def _yorum_kart_hover_bagla(self, kart):
+        """Fare yorum kartının üstündeyken otomatik kaydırmayı duraklatır."""
         def _gir(_e):
             self._yorum_hover_duraklat = True
             try:
@@ -1805,6 +1847,7 @@ class MusteriPaneli(Sayfa):
         kart.bind("<Leave>", _cik, add="+")
 
     def _fare_yorum_uzerinde_mi(self):
+        """Fare imleci yorumlar bölümünün üstündeyse True döndürür."""
         try:
             if not hasattr(self, "yorumlar_bolumu") or not self.yorumlar_bolumu.winfo_exists():
                 return False
@@ -1818,6 +1861,7 @@ class MusteriPaneli(Sayfa):
             return False
 
     def _yorum_boyutlarini_guncelle(self, max_vp_w):
+        """Kart genişliğini, bir sayfadaki 3 kart görünecek şekilde pencereye göre ayarlar."""
         if max_vp_w <= 1:
             return
         card_w = min(378, max(270, (max_vp_w - 2 * self._yorum_gap) // 3))
@@ -1845,6 +1889,7 @@ class MusteriPaneli(Sayfa):
                 pass
 
     def _yorum_noktalari_guncelle(self):
+        """Yorum sayfalarını gösteren noktaları çizer ve aktif olanı vurgular."""
         if not hasattr(self, "yorum_nokta_canvas"):
             return
         w = self.yorum_nokta_canvas.winfo_width()
@@ -1867,6 +1912,7 @@ class MusteriPaneli(Sayfa):
         self._yorum_git(hedef)
 
     def _yorum_git(self, hedef_idx):
+        """Yorum şeridini istenen sayfaya kayarak getirir."""
         maks = max(0, self._yorum_sayfa_sayisi - 1)
         hedef_idx = max(0, min(maks, int(hedef_idx)))
         if self._yorum_anim_id is not None:
@@ -1919,6 +1965,7 @@ class MusteriPaneli(Sayfa):
                 setattr(self, attr, None)
 
     def _yorum_oto_tik(self):
+        """Belirli aralıklarla bir sonraki yorum sayfasına geçer."""
         self._yorum_oto_id = None
         try:
             if not self.winfo_exists():
@@ -1937,6 +1984,7 @@ class MusteriPaneli(Sayfa):
     # Bölüm C: Sıkça Sorulan Sorular (SSS Akordeonu)
     # ------------------------------------------------------------------
     def _build_sss_bolumu(self):
+        """Sıkça Sorulan Sorular bölümünü tıklanınca açılan sorular halinde kurar."""
         bolum = tk.Frame(self.icerik, bg=RENK["acik_bg"])
         _arkaplan_deseni_ekle(bolum)
 
@@ -2042,6 +2090,7 @@ class MusteriPaneli(Sayfa):
         oge["ok_lbl"].config(bg=bg)
 
     def _sss_ac_kapat(self, idx):
+        """Tıklanan sorunun cevabını açar ya da kapatır."""
         oge = self._sss_ogeleri[idx]
         oge["acik"] = not oge["acik"]
         if oge["acik"]:
@@ -2056,6 +2105,7 @@ class MusteriPaneli(Sayfa):
     # Bölüm D: Otel Künyesi & Kurumsal Bilgiler Footer + Bilgi Penceresi
     # ------------------------------------------------------------------
     def _build_footer_bolumu(self):
+        """Sayfanın en altındaki iletişim, adres, bağlantılar ve telif bilgisi bölümünü kurar."""
         footer = tk.Frame(self.icerik, bg=RENK["beyaz"])
         tk.Frame(footer, bg=RENK["kenarlik"], height=1).pack(fill=tk.X)
 
@@ -2284,6 +2334,7 @@ class MusteriPaneli(Sayfa):
             self.app.goster("musteri_giris")
 
     def _bilgi_penceresi_ac(self, baslik, metin):
+        """Alt bilgideki bağlantılar için başlık ve metinden oluşan ayrı bir pencere açar."""
         ust = self.winfo_toplevel()
         win = tk.Toplevel(ust)
         win.title(baslik)
@@ -2362,6 +2413,7 @@ class MusteriPaneli(Sayfa):
             pass
 
     def _on_canvas_configure(self, event):
+        """Pencere genişliği değişince içeriği ve uzun yazıların satır genişliğini uyarlar."""
         genislik = max(600, event.width)
         self.page_canvas.itemconfigure(self.icerik_win, width=genislik)
         for lbl, pay in self._sarilan_etiketler:
@@ -2383,6 +2435,7 @@ class MusteriPaneli(Sayfa):
         return False
 
     def _on_global_mousewheel(self, event):
+        """Fare tekerleği ya da dokunmatik yüzeyle sayfayı kaydırır (yalnızca bu sayfa açıkken)."""
         if getattr(self.app, "aktif_sayfa_adi", None) != "musteri":
             return
         birim = mousewheel_birimi(event)
@@ -2403,6 +2456,7 @@ class MusteriPaneli(Sayfa):
         canvas_kaydir(self.page_canvas, event)
 
     def smooth_scroll_to(self, hedef_widget):
+        """Sayfayı verilen bölüme yumuşak bir animasyonla kaydırır; None verilirse en üste çıkar."""
         self.update_idletasks()
         bbox = self.page_canvas.bbox("all")
         if not bbox:
@@ -2463,6 +2517,7 @@ class MusteriPaneli(Sayfa):
         self.after_idle(self._on_icerik_configure)
 
     def _calisma_alanini_kapat(self):
+        """Rezervasyon çalışma alanını gizler ve 3D sahneyi durdurur."""
         self._calisma_alani_acik = False
         self._cekmece_acik = False
         self.viewport.durdur()
@@ -2481,6 +2536,7 @@ class MusteriPaneli(Sayfa):
         self.smooth_scroll_to(self.rez_bolumu)
 
     def _sekme_degistir(self, sekme):
+        """Çalışma alanında istenen sekmeyi gösterir ve hızlı erişim çubuğunu günceller."""
         self.aktif_sekme = sekme
         for k, f in self.sekme_frameleri.items():
             if k == sekme:
@@ -2503,6 +2559,7 @@ class MusteriPaneli(Sayfa):
     # Dış Sayfalardan / Üst Menüden Çağrılan Yönlendirmeler
     # ------------------------------------------------------------------
     def arama_odakla(self):
+        """Sayfayı en üste kaydırır ve giriş tarihi alanına odaklanır."""
         self.smooth_scroll_to(None)
         try:
             self.giris_entry.focus_set()
@@ -2531,6 +2588,7 @@ class MusteriPaneli(Sayfa):
         self.smooth_scroll_to(self.temalar_bolumu)
 
     def kaydir_rezervasyon(self):
+        """Rezervasyon sekmesini açar; henüz arama yapılmadıysa önce arama yapılır."""
         if self.aktif_giris is None:
             self.oda_bul_tiklandi()
             return
@@ -2538,11 +2596,13 @@ class MusteriPaneli(Sayfa):
         self.smooth_scroll_to(self.rez_bolumu)
 
     def kaydir_sorgula(self):
+        """Rezervasyonlarım sekmesini açıp o bölüme kaydırır."""
         self._calisma_alanini_ac("sorgu")
         self.oturum_degisti()
         self.smooth_scroll_to(self.rez_bolumu)
 
     def kaydir_odalar(self, oda_tipi=None):
+        """Tüm Odalar sekmesini açar; oda tipi verilirse tabloyu o tipe göre filtreler."""
         if oda_tipi:
             if oda_tipi in self._tip_kod_to_etiket:
                 self.tip_var.set(self._tip_kod_to_etiket[oda_tipi])
@@ -2564,6 +2624,7 @@ class MusteriPaneli(Sayfa):
             self._acik_takvim = None
 
     def _takvim_ac(self, alan):
+        """Giriş ya da çıkış alanının altında açılır takvimi gösterir."""
         self._takvim_kapat()
         bugun = date.today()
         if alan == "giris":
@@ -2598,6 +2659,7 @@ class MusteriPaneli(Sayfa):
         )
 
     def _giris_takvim_secildi(self, gun):
+        """Seçilen giriş tarihini yazar; çıkış tarihi geçersiz kaldıysa bir gün sonrasına çeker."""
         self._acik_takvim = None
         self.giris_var.set(gun.strftime(config.EKRAN_TARIH_FORMATI))
         try:
@@ -2614,6 +2676,7 @@ class MusteriPaneli(Sayfa):
         self._gun_sayisini_guncelle()
 
     def _gun_sayisini_guncelle(self):
+        """Giriş ve çıkış tarihlerine göre gece sayısı etiketini günceller."""
         try:
             giris = dogrulama.tarih_coz(self.giris_var.get())
             cikis = dogrulama.tarih_coz(self.cikis_var.get())
@@ -2738,6 +2801,11 @@ class MusteriPaneli(Sayfa):
             self.after_idle(self._on_icerik_configure)
 
     def _rezervasyon_tamamla(self):
+        """Seçilen oda için rezervasyonu oluşturur.
+
+        Önce önizleme gösterilip onay alınır; onaylanırsa kayıt yapılır, rezervasyon numarası
+        gösterilir ve kat planı yenilenir. Hatalar kullanıcıya mesaj kutusuyla bildirilir.
+        """
         if self.secili_oda is None:
             messagebox.showwarning(
                 "Oda Seçilmedi",
@@ -2810,6 +2878,7 @@ class MusteriPaneli(Sayfa):
     # Müşteri Hesabı, Rezervasyonlarım ve Tüm Odalar Yardımcıları
     # ------------------------------------------------------------------
     def oturum_degisti(self):
+        """Giriş/çıkış sonrasında misafir bilgilerini ve Rezervasyonlarım sekmesini günceller."""
         kullanici = self.app.hesap.aktif_kullanici
         degerler = (kullanici.ad, kullanici.soyad, kullanici.telefon) if kullanici else ("", "", "")
         for entry, deger in zip((self.ad_entry, self.soyad_entry, self.tel_entry), degerler):
@@ -2843,6 +2912,7 @@ class MusteriPaneli(Sayfa):
         self._yorum_yazma_durumunu_guncelle()
 
     def _rezervasyonlarimi_doldur(self):
+        """Giriş yapmış müşterinin rezervasyonlarını tabloya yazar."""
         kullanici = self.app.hesap.aktif_kullanici
         if kullanici is None:
             return
@@ -2870,6 +2940,7 @@ class MusteriPaneli(Sayfa):
         self._rez_secildi()
 
     def _rez_secildi(self):
+        """Tablodan seçilen rezervasyonun detayını gösterir ve iptal düğmesini ayarlar."""
         rez_no = self.rez_tablo.secili_id()
         if rez_no is None:
             self.sorgulanan_rez = None
@@ -2923,6 +2994,7 @@ class MusteriPaneli(Sayfa):
         self._rez_secildi()
 
     def _rez_iptal_et(self):
+        """Onay aldıktan sonra seçili rezervasyonu iptal eder ve tabloyu yeniler."""
         if self.sorgulanan_rez is None:
             return
         if not messagebox.askyesno(
@@ -2944,6 +3016,7 @@ class MusteriPaneli(Sayfa):
             self.viewport.refresh_current_view()
 
     def _oda_tablosunu_doldur(self):
+        """Seçilen oda tipine göre Tüm Odalar tablosunu doldurur."""
         secilen = self.tip_var.get()
         tip_kodu = self._tip_etiket_to_kod.get(secilen, None if secilen == "Tümü" else secilen)
         odalar = self.app.otel.odalari_getir(tip_kodu)
@@ -2966,6 +3039,7 @@ class MusteriPaneli(Sayfa):
         self._tablodan_oda_secildi()
 
     def _tablodan_oda_secildi(self):
+        """Tabloda seçilen odanın görsellerini ve bilgilerini gösterir."""
         secili_no = self.oda_tablo.secili_id()
         if secili_no is None:
             return
@@ -3005,6 +3079,7 @@ class MusteriPaneli(Sayfa):
             self.chatbot_panel.place_configure(width=panel_w, height=panel_h)
 
     def asistani_ac(self):
+        """Yapay zekâ asistanı panelini (ilk seferde oluşturarak) sağ altta açar."""
         if self.chatbot_panel is None:
             self.chatbot_panel = ChatbotPanel(
                 self,
@@ -3039,6 +3114,7 @@ class MusteriPaneli(Sayfa):
         self.chatbot_panel.odaklan()
 
     def asistani_kapat(self):
+        """Asistan panelini gizler."""
         self._chatbot_acik = False
         try:
             if (
@@ -3064,6 +3140,7 @@ class MusteriPaneli(Sayfa):
             pass
 
     def asistani_ac_kapat(self):
+        """Asistan paneli açıksa kapatır, kapalıysa açar."""
         if self._chatbot_acik:
             self.asistani_kapat()
         else:
@@ -3081,6 +3158,7 @@ class MusteriPaneli(Sayfa):
         return max((oda.kapasite for oda in self.app.otel.odalari_getir()), default=1)
 
     def yenile(self):
+        """Sayfa her açıldığında animasyonları başlatır ve açık sekmeyi günceller."""
         self.kisi_spin.config(to=self._en_buyuk_kapasite())
         self.hero.baslat()
         self._yorum_oto_baslat()
@@ -3092,6 +3170,7 @@ class MusteriPaneli(Sayfa):
         self.oturum_degisti()
 
     def gizlendi(self):
+        """Sayfa gizlenince takvimi kapatır ve tüm animasyonları durdurur."""
         self._takvim_kapat()
         for anim_id_attr in ("_scroll_anim_id", "_arama_vurgu_id"):
             anim_id = getattr(self, anim_id_attr, None)

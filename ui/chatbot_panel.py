@@ -1,3 +1,9 @@
+"""Müşteri vitrinindeki yapay zekâ asistanı paneli ve iletişim formu.
+
+Sorular arka planda (ayrı iş parçacığında) yanıtlanır; sonuçlar kuyruk üzerinden ana
+iş parçacığına aktarılır, çünkü Tkinter yalnızca ana iş parçacığından güncellenebilir.
+"""
+
 import queue
 import threading
 import tkinter as tk
@@ -29,6 +35,7 @@ class ChatbotPanel(tk.Frame):
     """
 
     def __init__(self, ebeveyn, otel=None, on_kapat=None):
+        """Paneli, mesaj kuyruğunu ve durum değişkenlerini hazırlar."""
         super().__init__(
             ebeveyn,
             bg=RENK["beyaz"],
@@ -55,6 +62,7 @@ class ChatbotPanel(tk.Frame):
         )
 
     def _build_ui(self):
+        """Başlık çubuğunu, mesaj alanını, soru giriş satırını ve iletişim formunu kurar."""
         # Üst başlık çubuğu
         ust = tk.Frame(self, bg=RENK["marka"], padx=14, pady=10)
         ust.pack(fill=tk.X)
@@ -186,6 +194,7 @@ class ChatbotPanel(tk.Frame):
         self._build_iletisim_formu(self.form_frame)
 
     def _build_iletisim_formu(self, ebeveyn):
+        """Geri dönüş için ad, soyad, telefon, not ve onay kutusundan oluşan formu kurar."""
         tk.Label(
             ebeveyn,
             text="Geri Dönüş İçin İletişim Bilgileri",
@@ -228,6 +237,7 @@ class ChatbotPanel(tk.Frame):
         self.btn_kaydet.pack(fill=tk.X)
 
     def _alan_ekle(self, ebeveyn, etiket):
+        """Forma etiketli bir giriş kutusu ekler ve kutuyu döndürür."""
         tk.Label(
             ebeveyn,
             text=etiket,
@@ -274,6 +284,7 @@ class ChatbotPanel(tk.Frame):
             self._poll_id = None
 
     def _form_ac_kapat(self):
+        """Sohbet görünümü ile iletişim formu arasında geçiş yapar."""
         self._form_acik = not self._form_acik
         if self._form_acik:
             self.sohbet_frame.pack_forget()
@@ -285,6 +296,7 @@ class ChatbotPanel(tk.Frame):
             self.btn_form.config(text="İletişim Bırak")
 
     def _mesaj_ekle(self, gonderen, metin, kullanici_mi=False):
+        """Sohbete kullanıcı ya da asistan mesajını baloncuk olarak ekler."""
         kutu_bg = RENK["marka_acik"] if kullanici_mi else RENK["beyaz"]
         baslik_renk = RENK["marka"] if kullanici_mi else RENK["bronz_hover"]
         kenar = RENK["marka_kenar"] if kullanici_mi else RENK["kenarlik"]
@@ -336,6 +348,8 @@ class ChatbotPanel(tk.Frame):
             self._poll_id = self.after(50, self._kuyruk_kontrol)
 
     def _kuyruk_kontrol(self):
+        """Arka plandan gelen yanıtları kuyruktan alıp ekrana yazar; düzenli olarak tekrar çalışır.
+        """
         self._poll_id = None
         if not self.winfo_exists():
             return
@@ -357,6 +371,7 @@ class ChatbotPanel(tk.Frame):
             self._poll_id = self.after(50, self._kuyruk_kontrol)
 
     def _gonder(self):
+        """Soruyu ekrana ekler ve yanıtı arka planda hazırlatır."""
         if self._bekliyor:
             return
         soru = self.girdi.get().strip()
@@ -385,6 +400,7 @@ class ChatbotPanel(tk.Frame):
         self._bekliyor = False
 
     def _musteri_bilgisi_gonder(self):
+        """Formu kontrol eder ve iletişim kaydını arka planda gönderir."""
         if self._kayit_suruyor:
             return
         if not self.onay_var.get():
@@ -410,6 +426,7 @@ class ChatbotPanel(tk.Frame):
         threading.Thread(target=calistir, daemon=True).start()
 
     def _kayit_basarili(self, sonuc):
+        """Kayıt tamamlanınca formu temizler ve kullanıcıya bilgi verir."""
         self._kayit_suruyor = False
         if not self.winfo_exists():
             return

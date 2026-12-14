@@ -1,3 +1,5 @@
+"""Kampanyalar sayfası: otelin indirim ve konaklama paketlerini kartlar halinde gösterir."""
+
 import os
 import tkinter as tk
 from tkinter import ttk
@@ -122,6 +124,7 @@ class KampanyalarSayfasi(Sayfa):
         self._build_ui()
 
     def _build_ui(self):
+        """Kaydırılabilir sayfayı, başlığı, kampanya kartlarını ve alt bilgiyi kurar."""
         self.page_canvas = tk.Canvas(self, bg=RENK["acik_bg"], highlightthickness=0)
         self.vbar = ttk.Scrollbar(self, orient=tk.VERTICAL, command=self.page_canvas.yview)
         self.page_canvas.configure(yscrollcommand=self.vbar.set)
@@ -209,6 +212,7 @@ class KampanyalarSayfasi(Sayfa):
         return None
 
     def _kart_olustur(self, ebeveyn, baslik, rozet, tema, aciklama, yollar):
+        """Tek bir kampanya kartı oluşturur: görsel, etiket, başlık, açıklama ve düğme."""
         kart = tk.Frame(
             ebeveyn,
             bg=RENK["beyaz"],
@@ -347,6 +351,7 @@ class KampanyalarSayfasi(Sayfa):
             yigin.extend(eleman.winfo_children())
 
     def _izgarayi_yerlestir(self, sutun_sayisi):
+        """Kartları pencere genişliğine göre 1, 2 veya 3 sütuna yerleştirir."""
         if self._aktif_sutun == sutun_sayisi:
             return
         self._aktif_sutun = sutun_sayisi
@@ -375,6 +380,7 @@ class KampanyalarSayfasi(Sayfa):
             pass
 
     def _on_canvas_configure(self, event):
+        """Pencere genişliği değişince içeriği ve sütun sayısını uyarlar."""
         try:
             self.page_canvas.itemconfigure(self.icerik_win, width=event.width)
         except tk.TclError:
@@ -393,6 +399,7 @@ class KampanyalarSayfasi(Sayfa):
                 pass
 
     def _on_mousewheel(self, event):
+        """Fare tekerleğiyle sayfayı kaydırır (yalnızca bu sayfa açıkken)."""
         if getattr(self.app, "aktif_sayfa_adi", None) != "kampanyalar":
             return
         birim = mousewheel_birimi(event)
@@ -408,6 +415,7 @@ class KampanyalarSayfasi(Sayfa):
         self.app.musteri_arama_ac()
 
     def yenile(self):
+        """Sayfa açıldığında en üste kaydırır."""
         try:
             if self.page_canvas.winfo_exists():
                 self.page_canvas.yview_moveto(0)

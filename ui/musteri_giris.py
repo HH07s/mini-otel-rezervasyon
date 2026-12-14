@@ -1,3 +1,5 @@
+"""Müşteri giriş ve kayıt ekranı: yan yana iki kart (Giriş Yap / Kayıt Ol)."""
+
 import os
 import tkinter as tk
 from tkinter import messagebox
@@ -31,6 +33,7 @@ class MusteriGiris(Sayfa):
     """
 
     def __init__(self, ebeveyn, app):
+        """Arka plan animasyonunu ve giriş/kayıt kartlarını kurar."""
         super().__init__(ebeveyn, app, bg=_MUSTERI_KAGIT_ZEMIN)
 
         self._arkaplan = GirisArkaPlan(
@@ -109,6 +112,7 @@ class MusteriGiris(Sayfa):
         return kart
 
     def _alan(self, kart, etiket, gizli=False, width=30):
+        """Kart içine etiketli bir giriş kutusu ekler ve kutuyu döndürür."""
         tk.Label(
             kart,
             text=etiket,
@@ -122,6 +126,7 @@ class MusteriGiris(Sayfa):
         return entry
 
     def _giris_kartini_kur(self, ebeveyn):
+        """Telefon ve şifre alanlarından oluşan giriş kartını kurar."""
         kart = self._kart(ebeveyn, t("giris_yap"), t("hesap_giris_uyari"))
         self.giris_tel = self._alan(kart, t("telefon"))
         self.giris_sifre = self._alan(kart, t("admin_sifre"), gizli=True)
@@ -150,6 +155,7 @@ class MusteriGiris(Sayfa):
         return kart
 
     def _kayit_kartini_kur(self, ebeveyn):
+        """Ad, soyad, telefon ve şifre alanlarından oluşan kayıt kartını kurar."""
         kart = self._kart(ebeveyn, t("kayit_ol"), t("musteri_hesap_alt"))
         satir = tk.Frame(kart, bg=RENK["beyaz"])
         satir.pack(fill=tk.X)
@@ -190,11 +196,13 @@ class MusteriGiris(Sayfa):
     # Odak ve Kart Vurgusu
     # ------------------------------------------------------------------
     def giris_odakla(self):
+        """Giriş kartını vurgular ve telefon alanına odaklanır."""
         self.giris_kart.configure(highlightbackground=RENK["marka"], highlightthickness=2)
         self.kayit_kart.configure(highlightbackground=RENK["kenarlik"], highlightthickness=1)
         self.giris_tel.focus_set()
 
     def kayit_odakla(self):
+        """Kayıt kartını vurgular ve ad alanına odaklanır."""
         self.kayit_kart.configure(highlightbackground=RENK["marka"], highlightthickness=2)
         self.giris_kart.configure(highlightbackground=RENK["kenarlik"], highlightthickness=1)
         self.kayit_ad.focus_set()
@@ -203,6 +211,7 @@ class MusteriGiris(Sayfa):
     # İşlemler
     # ------------------------------------------------------------------
     def giris_yap(self):
+        """HesapServisi ile giriş yapar; başarılıysa müşteri vitrinine döner."""
         try:
             kullanici = self.app.hesap.giris_yap(self.giris_tel.get(), self.giris_sifre.get())
         except OtelHatasi as e:
@@ -212,6 +221,7 @@ class MusteriGiris(Sayfa):
         self._basarili(f"Hoş geldiniz, {kullanici.ad}!")
 
     def kayit_ol(self):
+        """Yeni hesap açar ve kullanıcıyı otomatik olarak giriş yapmış sayar."""
         try:
             kullanici = self.app.hesap.kayit_ol(
                 self.kayit_ad.get(),
@@ -232,6 +242,7 @@ class MusteriGiris(Sayfa):
         self.app.goster("musteri")
 
     def temizle(self):
+        """Tüm form alanlarını ve hata mesajlarını temizler."""
         for entry in (
             self.giris_tel,
             self.giris_sifre,
@@ -246,6 +257,7 @@ class MusteriGiris(Sayfa):
         self.kayit_durum.config(text="")
 
     def yenile(self):
+        """Sayfa her açıldığında mesajları temizler ve animasyonu yeniden başlatır."""
         self.giris_durum.config(text="")
         self.kayit_durum.config(text="")
         self.giris_odakla()

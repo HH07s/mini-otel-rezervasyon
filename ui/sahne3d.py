@@ -1,3 +1,11 @@
+"""Rezervasyon ekranındaki etkileşimli 3D otel görünümü (HotelViewport3D).
+
+Ek kütüphane kullanılmadan, yalnızca Tkinter Canvas üzerinde çizilir: 3D noktalar kamera
+açısına göre 2D ekrana izdüşürülür ve yüzeyler uzaktan yakına sıralanarak boyanır.
+Üç görünüm vardır: otelin dış görünümü, kuş bakışı kat planı (müsait odalar seçilebilir)
+ve tek odanın iç mekânı.
+"""
+
 import math
 import time
 import tkinter as tk
@@ -52,6 +60,7 @@ class HotelViewport3D(tk.Frame):
     """
 
     def __init__(self, ebeveyn, otel, on_room_selected=None, on_mode_change=None, allow_exterior=True):
+        """Kamera, ışık, sahne ve etkileşim durumlarını hazırlar; tuvali ve sahneleri kurar."""
         super().__init__(ebeveyn, bg="#0F172A")
         self.otel = otel
         self.on_room_selected = on_room_selected
@@ -172,6 +181,7 @@ class HotelViewport3D(tk.Frame):
     # Sade Arayüz ve Sol Kat Butonları
     # ------------------------------------------------------------------
     def _build_layout(self):
+        """Sol kat seçim çubuğunu, 3D tuvali ve alt bilgi şeridini yerleştirir."""
         self.body = tk.Frame(self, bg="#0F172A")
         self.body.pack(fill=tk.BOTH, expand=True)
 
@@ -233,6 +243,7 @@ class HotelViewport3D(tk.Frame):
         return katlar if katlar else [1]
 
     def _kat_tip_ozeti(self, kat):
+        """Kattaki oda tiplerini kısa bir metin olarak döndürür (kat düğmelerinde gösterilir)."""
         tipler = [oda.tip for oda in self.otel.odalar if max(1, oda.no // 100) == kat]
         if not tipler:
             return ""
@@ -246,6 +257,7 @@ class HotelViewport3D(tk.Frame):
         return kisaltma.get(en_sik, en_sik)
 
     def _rebuild_floor_controls(self):
+        """Oteldeki katlara göre sol taraftaki kat düğmelerini yeniden oluşturur."""
         for w in self.floor_btn_box.winfo_children():
             w.destroy()
         self.floor_buttons.clear()
@@ -283,6 +295,7 @@ class HotelViewport3D(tk.Frame):
                 btn.config(bg="#334155", fg="#E2E8F0")
 
     def set_floor(self, kat):
+        """Kat planında gösterilecek katı değiştirir."""
         katlar = self._mevcut_katlar()
         if kat not in katlar:
             kat = katlar[0]
@@ -293,6 +306,11 @@ class HotelViewport3D(tk.Frame):
             self._render()
 
     def _init_canvas_pools(self):
+        """Çizimde kullanılacak hazır poligon ve yazı nesnelerini oluşturur.
+
+        Her karede yeni nesne oluşturmak yerine bu havuzdaki nesnelerin koordinatları
+        güncellenir; böylece çizim çok daha hızlı olur.
+        """
         self.horizon_rect = self.canvas.create_rectangle(
             0, self.height * 0.5, self.width, self.height,
             fill="#5B95B5", outline="", tags="bg_horizon"
@@ -325,6 +343,7 @@ class HotelViewport3D(tk.Frame):
         self.canvas.tag_raise("hud")
 
     def _grow_label_pool(self, target_size):
+        """Yazı havuzu yetmezse yeni gizli yazı nesneleri ekler."""
         while len(self.label_pool) < target_size:
             lid = self.canvas.create_text(
                 0,
@@ -351,6 +370,7 @@ class HotelViewport3D(tk.Frame):
             self.show_exterior(animate=True)
 
     def _sync_mode_ui(self):
+        """Aktif görünüme göre kat çubuğunu ve bilgi metinlerini gösterir ya da gizler."""
         if self.mode == "floor_plan":
             if not self.floor_bar.winfo_manager():
                 self.floor_bar.pack(side=tk.LEFT, fill=tk.Y, before=self.canvas)
@@ -383,6 +403,7 @@ class HotelViewport3D(tk.Frame):
             self.on_mode_change(self.mode)
 
     def _apply_exterior_Immediate(self, from_kat=None):
+        """Animasyonsuz olarak otelin dış görünümüne geçer."""
         self._transition = None
         self.mode = "exterior"
         self.hovered_room_no = None
@@ -408,6 +429,7 @@ class HotelViewport3D(tk.Frame):
         self._render()
 
     def _apply_floor_plan_immediate(self, giris, cikis, kisi, kat=None, from_exterior=False, from_room=False):
+        """Animasyonsuz olarak verilen tarih ve kişi sayısı için kat planına geçer."""
         self._transition = None
         self.search_giris = giris
         self.search_cikis = cikis
@@ -450,6 +472,7 @@ class HotelViewport3D(tk.Frame):
         self._render()
 
     def _apply_room_detail_immediate(self, oda, kat_planina_don=True, from_floor_plan=False):
+        """Animasyonsuz olarak seçilen odanın iç görünümüne geçer."""
         self._transition = None
         self.detail_room = oda
         self.selected_room = oda
@@ -476,6 +499,7 @@ class HotelViewport3D(tk.Frame):
         self._render()
 
     def show_exterior(self, animate=False):
+        """Otelin dış görünümüne (istenirse yakınlaşma animasyonuyla) geçer."""
         if not self.allow_exterior:
             return
         if animate and self.mode == "floor_plan":
@@ -496,6 +520,10 @@ class HotelViewport3D(tk.Frame):
         self._apply_exterior_Immediate()
 
     def show_floor_plan(self, giris, cikis, kisi, kat=None, animate=True):
+        """Arama tarihleri ve kişi sayısına göre kat planını gösterir.
+
+        Odalar müsait/dolu/kapasite yetersiz durumlarına göre renklendirilir.
+        """
         katlar = self._mevcut_katlar()
         hedef_kat = kat if (kat is not None and kat in katlar) else (
             self.active_floor if self.active_floor in katlar else katlar[0]
@@ -535,6 +563,7 @@ class HotelViewport3D(tk.Frame):
         self._apply_floor_plan_immediate(giris, cikis, kisi, kat=hedef_kat)
 
     def show_room_detail(self, oda, kat_planina_don=True, animate=True):
+        """Kat planında seçilen odaya yakınlaşarak odanın iç görünümünü açar."""
         oda_pos = (0.0, 0.0)
         for r in self.fp_rooms:
             if r["oda"].no == oda.no:
@@ -607,6 +636,7 @@ class HotelViewport3D(tk.Frame):
     # ------------------------------------------------------------------
     @staticmethod
     def _shade_hex(hex_color, rf, gf=None, bf=None):
+        """Rengi verilen oranlarla koyulaştırır ya da açar (0-255 aralığında tutar)."""
         if gf is None:
             gf = rf
         if bf is None:
@@ -618,6 +648,7 @@ class HotelViewport3D(tk.Frame):
         return f"#{r:02x}{g:02x}{b:02x}"
 
     def _make_face(self, pts, day_color, outline=""):
+        """Yüzeyin güneş ışığına göre açısını hesaplar ve gölgelendirilmiş rengiyle döndürür."""
         p0, p1, p2 = pts[0], pts[1], pts[2]
         ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
         vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
@@ -650,6 +681,7 @@ class HotelViewport3D(tk.Frame):
         skip=(),
         face_colors=None,
     ):
+        """Kutu biçimli bir cismin (duvar, yatak, bina) altı yüzeyini oluşturur."""
         x1, y1, z1 = x0 + dx, y0 + dy, z0 + dz
         face_colors = face_colors or {}
         specs = [
@@ -682,6 +714,7 @@ class HotelViewport3D(tk.Frame):
         top_cap=True,
         top_color=None,
     ):
+        """Silindir biçimli bir cismin (ağaç gövdesi, şemsiye direği) yüzeylerini oluşturur."""
         faces = []
         ring0, ring1 = [], []
         for k in range(sides):
@@ -702,6 +735,7 @@ class HotelViewport3D(tk.Frame):
         return faces
 
     def _make_tree(self, ax, az, scale=1.0):
+        """Gövde ve yapraklardan oluşan bir ağaç modeli oluşturur."""
         agac = []
         agac.extend(
             self._make_cylinder(
@@ -726,6 +760,11 @@ class HotelViewport3D(tk.Frame):
     # Sahne 1: Geniş Sahil / Resort Manzaralı Dış Otel Kompleksi
     # ------------------------------------------------------------------
     def _build_exterior_scene(self):
+        """Otelin dış sahnesini kurar.
+
+        Çimen alan, sahil ve deniz, giriş yolu, havuz terası, ana bina katları, yan binalar,
+        şezlong, şemsiye ve ağaçlar bu sahnede yer alır.
+        """
         self.ext_ground_polys.clear()
         self.ext_floors.clear()
         self.ext_roof_faces.clear()
@@ -987,6 +1026,7 @@ class HotelViewport3D(tk.Frame):
             self.ext_props.append((ax, az, self._make_tree(ax, az, sc)))
 
     def _make_side_pavilion(self, x0, x1, z0, z1, h, duvar_renk, cati_renk, cam_renk):
+        """Ana binanın yanındaki tek katlı bir yan binayı (restoran, spa) oluşturur."""
         w, d = x1 - x0, z1 - z0
         body = self._make_box_faces(x0, 0.0, z0, w, h, d, duvar_renk, "#64748B", skip={"-Y", "+Y"})
         roof = self._make_box_faces(
@@ -1028,6 +1068,7 @@ class HotelViewport3D(tk.Frame):
     # Sahne 2: Kuş Bakışı 3D Kat Planı (Kapılı Odalar + Asansör Holü)
     # ------------------------------------------------------------------
     def _build_floor_plan_scene(self):
+        """Aktif katın kat planını kurar: odalar, kapılar, koridor ve asansör holü."""
         self.fp_base_faces.clear()
         self.fp_floor_polys.clear()
         self.fp_elevator_faces.clear()
@@ -1211,6 +1252,10 @@ class HotelViewport3D(tk.Frame):
     # Sahne 3: Tek Oda 3D İç Mekân Modeli (Otomatik Cutaway Duvarlı)
     # ------------------------------------------------------------------
     def _build_room_detail_scene(self, oda):
+        """Seçilen odanın iç mekân modelini kurar.
+
+        Oda tipine göre ölçüler değişir; yatak, masa, banyo ve (varsa) balkon eklenir.
+        """
         self.rm_slab_faces.clear()
         self.rm_floor_polys.clear()
         self.rm_wall_groups.clear()
@@ -1384,6 +1429,7 @@ class HotelViewport3D(tk.Frame):
         self.rm_furniture.append((0.0, masa_z + 1.01, sandalye))
 
     def _add_bed(self, x0, x1, z_bas, uzunluk, yastik_say, p, gold=False):
+        """Odaya başlık, şilte ve yastıklardan oluşan bir yatak ekler."""
         bw = x1 - x0
         z_ayak = z_bas - uzunluk
         yatak = []
@@ -1539,6 +1585,7 @@ class HotelViewport3D(tk.Frame):
     # Olaylar ve 2D Poligon Seçimi
     # ------------------------------------------------------------------
     def _bind_events(self):
+        """Fare (tıklama, sürükleme, tekerlek) ve dokunmatik yüzey olaylarını bağlar."""
         self.canvas.bind("<ButtonPress-1>", self._on_mouse_down)
         self.canvas.bind("<B1-Motion>", self._on_mouse_drag)
         self.canvas.bind("<ButtonRelease-1>", self._on_mouse_up)
@@ -1559,12 +1606,14 @@ class HotelViewport3D(tk.Frame):
             self.durdur()
 
     def baslat(self):
+        """Çizim döngüsünü başlatır."""
         if not self._running:
             self._running = True
             self._son_imza = None  # ilk karede mutlaka çiz
             self._animate()
 
     def durdur(self):
+        """Çizim döngüsünü durdurur (sahne görünmezken işlemci boşa kullanılmasın)."""
         self._running = False
         if self._anim_id is not None:
             try:
@@ -1575,6 +1624,7 @@ class HotelViewport3D(tk.Frame):
 
     @staticmethod
     def _point_in_poly(px, py, flat_pts):
+        """Ekrandaki bir noktanın çokgenin içinde olup olmadığını döndürür (oda seçimi için)."""
         n = len(flat_pts) // 2
         if n < 3:
             return False
@@ -1599,6 +1649,7 @@ class HotelViewport3D(tk.Frame):
         return None
 
     def _update_hover(self):
+        """Fare kat planında hangi odanın üstündeyse onu vurgular."""
         if self.mode != "floor_plan" or self._transition or self.dragging or self.mouse_x < 0:
             self.hovered_room_no = None
             self.canvas.config(cursor="")
@@ -1669,6 +1720,7 @@ class HotelViewport3D(tk.Frame):
             self.last_mouse_x = event.x
 
     def _on_mouse_up(self, event):
+        """Sürükleme değil tıklamaysa altındaki müsait odayı seçer."""
         was_click = (
             self.press_x is not None
             and math.hypot(event.x - self.press_x, event.y - self.press_y) < 6.0
@@ -1709,6 +1761,7 @@ class HotelViewport3D(tk.Frame):
     # Optimize 3D Render Döngüsü (Near-Plane Clipping + Zoom Geçişi)
     # ------------------------------------------------------------------
     def _animate(self):
+        """Kamera geçişlerini ilerletir; sahne değiştiyse yeniden çizer (28 ms aralıkla)."""
         if not self._running:
             return
 
@@ -1768,6 +1821,12 @@ class HotelViewport3D(tk.Frame):
         )
 
     def _render(self):
+        """Aktif görünümü bir kare olarak çizer.
+
+        Her yüzeyin köşeleri kamera konumuna göre 2D ekrana izdüşürülür. Yüzeyler kameraya
+        uzaklıklarına göre sıralanıp uzaktan yakına boyanır (ressam algoritması), böylece
+        yakındaki cisimler uzaktakilerin önünde görünür.
+        """
         cy = math.cos(self.yaw)
         sy = math.sin(self.yaw)
         cp = math.cos(self.pitch)
@@ -1817,6 +1876,8 @@ class HotelViewport3D(tk.Frame):
             lbl_idx += 1
 
         def project_pts(pts3d):
+            """Yüzeyin köşelerini 2D ekran koordinatlarına çevirir; kameranın arkasında kalan kısmı kırpar.
+            """
             z_min = 0.65
             cam_pts = []
             hepsi_disarida = True
@@ -1863,6 +1924,7 @@ class HotelViewport3D(tk.Frame):
             return out
 
         def project_point(x, y, z):
+            """Tek bir 3D noktayı 2D ekran koordinatına çevirir."""
             dx = x - tx
             dy = y - ty
             dz = z - tz
@@ -1892,6 +1954,7 @@ class HotelViewport3D(tk.Frame):
                     emit_poly(s_pts, d_fill, d_out)
 
         def draw_main_hotel():
+            """Ana binayı kameranın konumuna göre doğru sırayla çizer."""
             if cam_z >= -self.ext_hd:
                 draw_face_list(self.ext_canopy_faces)
             for kat in self.ext_floors:

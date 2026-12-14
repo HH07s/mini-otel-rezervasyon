@@ -1,3 +1,9 @@
+"""Tüm sayfaların ortak kullandığı tasarım sistemi ve yardımcı bileşenler.
+
+Renk paleti (gündüz/gece), yazı tipleri, buton/girdi/kart oluşturucuları, Tablo,
+TakvimSecici, para ve tarih biçimlendirme ile oda görseli yükleme burada bulunur.
+"""
+
 import calendar
 import os
 import sys
@@ -316,6 +322,7 @@ def hover_bagla(
         return
 
     def _uygula(giris):
+        """Fare üstündeyken ve ayrılınca widget'ın renklerini değiştirir."""
         try:
             if not widget.winfo_exists():
                 return
@@ -349,6 +356,7 @@ class EtiketButon(tk.Label):
     """
 
     def __init__(self, ebeveyn=None, cnf=None, **kw):
+        """Label'ı butona çevirir: tıklama, basılı görünüm ve klavye olaylarını bağlar."""
         kw = {**(cnf or {}), **kw}
         self._komut = kw.pop("command", None)
         super().__init__(ebeveyn, **kw)
@@ -360,6 +368,7 @@ class EtiketButon(tk.Label):
         self.bind("<Leave>", self._ayril, add="+")
 
     def configure(self, cnf=None, **kw):
+        """tk.Button gibi command ve state ayarlarını da kabul eden configure."""
         if isinstance(cnf, dict):           # btn.config({...}) ve btn["command"] = ...
             kw = {**cnf, **kw}
             cnf = None
@@ -372,6 +381,7 @@ class EtiketButon(tk.Label):
     config = configure
 
     def cget(self, key):
+        """command istenirse saklanan fonksiyonu, diğerlerinde Label değerini döndürür."""
         if key == "command":
             return self._komut
         return super().cget(key)
@@ -385,6 +395,7 @@ class EtiketButon(tk.Label):
         return str(super().cget("state")) != "disabled"
 
     def invoke(self):
+        """Buton etkinse bağlı komutu çalıştırır (tk.Button.invoke ile aynı davranış)."""
         if self._aktif_mi() and self._komut is not None:
             return self._komut()
         return None
@@ -802,6 +813,7 @@ class Tablo(tk.Frame):
     """Dikey kaydırma çubuklu, string iid tabanlı güvenli Treeview tablosu."""
 
     def __init__(self, ebeveyn, sutunlar, genislikler=None, yukseklik=10):
+        """Kenarlıklı çerçeve içinde kaydırma çubuklu bir Treeview oluşturur."""
         super().__init__(
             ebeveyn,
             bg=RENK["beyaz"],
@@ -863,6 +875,7 @@ class Tablo(tk.Frame):
         return str(secim[0]) if secim else None
 
     def secili_degerler(self):
+        """Seçili satırın değerlerini döndürür; seçim yoksa None."""
         secim = self.tree.selection()
         if not secim:
             return None
@@ -935,6 +948,7 @@ class TakvimSecici(tk.Toplevel):
     """Tema ve dil destekli açılır tarih seçici takvim penceresi."""
 
     def __init__(self, ebeveyn, anchor_widget, on_sec, secili_tarih=None, min_tarih=None):
+        """Açılır takvim penceresini kurar ve verilen tarih alanının altına yerleştirir."""
         super().__init__(ebeveyn)
         self.on_sec = on_sec
         self.secili_tarih = secili_tarih
@@ -1025,6 +1039,7 @@ class TakvimSecici(tk.Toplevel):
             pass
 
     def _konumlan(self, anchor_widget):
+        """Takvimi bağlı olduğu alanın altına, ekrandan taşmayacak şekilde yerleştirir."""
         try:
             ax = anchor_widget.winfo_rootx()
             ay = anchor_widget.winfo_rooty() + anchor_widget.winfo_height() + 4
@@ -1041,6 +1056,7 @@ class TakvimSecici(tk.Toplevel):
             pass
 
     def _odak_cikti(self, _event=None):
+        """Takvim dışında bir yere tıklanınca takvimi kapatır."""
         if self._kapaniyor:
             return
 
@@ -1059,6 +1075,7 @@ class TakvimSecici(tk.Toplevel):
         self.after(60, _kontrol)
 
     def kapat(self):
+        """Takvim penceresini güvenli şekilde kapatır (iki kez kapatmayı önler)."""
         if self._kapaniyor:
             return
         self._kapaniyor = True
@@ -1069,6 +1086,7 @@ class TakvimSecici(tk.Toplevel):
             pass
 
     def _ay_degistir(self, delta):
+        """Gösterilen ayı ileri ya da geri alır, gerekirse yılı da değiştirir."""
         yeni_ay = self.ay + delta
         if yeni_ay < 1:
             self.ay = 12
@@ -1081,6 +1099,10 @@ class TakvimSecici(tk.Toplevel):
         self._takvimi_ciz()
 
     def _takvimi_ciz(self):
+        """Seçili ayın günlerini ızgaraya çizer.
+
+        Bugünden önceki (veya en küçük tarihten önceki) günler seçilemez gösterilir.
+        """
         for cocuk in self.gun_izgara.winfo_children():
             cocuk.destroy()
 

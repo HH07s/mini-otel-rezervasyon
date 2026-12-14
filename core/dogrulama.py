@@ -1,3 +1,9 @@
+"""Kullanıcı girdilerini doğrulayan yardımcı fonksiyonlar.
+
+Tarih, kişi sayısı, ad/soyad ve telefon gibi değerler burada kontrol edilir; geçersiz
+bir girdide DogrulamaHatasi fırlatılır. Bu modül arayüzden bağımsızdır.
+"""
+
 import math
 from datetime import date, datetime
 

@@ -21,6 +21,7 @@ class HesapServisi:
     KILIT_SURESI_SN = 30
 
     def __init__(self, depo):
+        """Kayıtlı hesapları yükler; başlangıçta giriş yapmış kullanıcı yoktur."""
         self.depo = depo
         self.kullanicilar = depo.kullanicilari_yukle()
         self.aktif_kullanici = None
@@ -39,6 +40,7 @@ class HesapServisi:
         return hashlib.sha256((tuz + sifre).encode("utf-8")).hexdigest()
 
     def _kaydet(self):
+        """Hesap listesini dosyaya yazar."""
         self.depo.kullanicilari_kaydet(self.kullanicilar)
 
     def kullanici_bul(self, telefon):
@@ -58,6 +60,8 @@ class HesapServisi:
 
     @staticmethod
     def _sifre_dogrula(sifre, sifre_tekrar):
+        """Şifrenin boş olmadığını, yeterince uzun olduğunu ve tekrarıyla aynı olduğunu kontrol eder.
+        """
         if not isinstance(sifre, str) or not sifre:
             raise DogrulamaHatasi("Şifre boş bırakılamaz.")
         if len(sifre) < config.SIFRE_EN_AZ_UZUNLUK:
@@ -89,6 +93,7 @@ class HesapServisi:
         return kullanici
 
     def _kalan_kilit(self, telefon, simdi):
+        """Telefon kilitliyse kalan saniyeyi, değilse 0 döndürür; süresi biten kilidi kaldırır."""
         sayi, bitis = self._hatali_girisler.get(telefon, (0, 0.0))
         if simdi < bitis:
             return max(1, math.ceil(bitis - simdi))
@@ -128,7 +133,9 @@ class HesapServisi:
         return kullanici
 
     def cikis_yap(self):
+        """Aktif kullanıcının oturumunu kapatır."""
         self.aktif_kullanici = None
 
     def giris_yapildi_mi(self):
+        """Bir müşteri giriş yapmışsa True döndürür."""
         return self.aktif_kullanici is not None

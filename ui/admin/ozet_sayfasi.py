@@ -1,3 +1,5 @@
+"""Yönetici paneli Özet sayfası: seçilen tarihin doluluk/gelir kartları ve günlük hareketler."""
+
 from datetime import date
 import tkinter as tk
 from tkinter import messagebox
@@ -31,6 +33,8 @@ class OzetSayfasi(Sayfa):
         self._build_ui()
 
     def _build_ui(self):
+        """Tarih seçiciyi, özet kartlarını, günün giriş/çıkış listesini ve son rezervasyonları kurar.
+        """
         ust = tk.Frame(self, bg=RENK["acik_bg"], padx=28)
         ust.pack(fill=tk.X, pady=(18, 10))
 
@@ -207,6 +211,7 @@ class OzetSayfasi(Sayfa):
         self.yenile()
 
     def _hareketleri_doldur(self, secili_tarih):
+        """Seçilen tarihte giriş ve çıkış yapacak rezervasyonları listeler."""
         girisler = []
         cikislar = []
         for rez in self.app.otel.rezervasyonlar:
@@ -235,6 +240,7 @@ class OzetSayfasi(Sayfa):
         self.hareket_sayac_lbl.config(text=f"{len(satirlar)} hareket")
 
     def _son_rezervasyonlari_doldur(self):
+        """En son oluşturulan 8 rezervasyonu tabloya yazar."""
         son_kayitlar = list(reversed(self.app.otel.rezervasyonlar))[:8]
         satirlar = []
         etiketler = {}
@@ -259,6 +265,7 @@ class OzetSayfasi(Sayfa):
         self.son_rez_sayac_lbl.config(text=f"Son {len(satirlar)} kayıt")
 
     def yenile(self):
+        """Tarih alanını doğrular ve tüm kartları o tarihe göre günceller."""
         try:
             tarih = dogrulama.tarih_coz(self.tarih_entry.get())
             ozet = self.app.istatistik.ozet(tarih)

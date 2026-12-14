@@ -1,3 +1,11 @@
+"""Otelin iş kurallarını yöneten çekirdek sınıf (Otel).
+
+Oda ekleme/güncelleme/silme, müsaitlik ve tarih çakışması kontrolü, ücret hesabı,
+rezervasyon oluşturma/iptal/güncelleme, arama ve misafir yorumları burada yapılır.
+Kural bozulduğunda core/hatalar.py'deki hatalar fırlatılır; arayüz bunları yakalayıp
+kullanıcıya gösterir.
+"""
+
 import math
 from datetime import date, datetime
 
@@ -11,13 +19,19 @@ from models.rezervasyon import Rezervasyon
 
 
 class Otel:
+    """Oda ve rezervasyon listelerini tutan, tüm otel işlemlerini yapan ana sınıf.
+
+    Her değişiklikten sonra veriler VeriDeposu aracılığıyla JSON dosyalarına kaydedilir.
+    """
     def __init__(self, depo):
+        """Odaları, rezervasyonları ve yorumları veri deposundan yükler."""
         self.depo = depo
         self.odalar = depo.odalari_yukle()
         self.rezervasyonlar = depo.rezervasyonlari_yukle()
         self.yorumlar = depo.yorumlari_yukle() if hasattr(depo, "yorumlari_yukle") else []
 
     def _kaydet(self):
+        """Oda ve rezervasyon listelerini JSON dosyalarına yazar."""
         self.depo.odalari_kaydet(self.odalar)
         self.depo.rezervasyonlari_kaydet(self.rezervasyonlar)
 
@@ -25,6 +39,7 @@ class Otel:
 
     @staticmethod
     def _oda_no_coz(no):
+        """Oda numarasını (metin veya sayı) tam sayıya çevirir; geçersizse hata fırlatır."""
         if isinstance(no, (bool, float)) or no is None:
             raise DogrulamaHatasi("Oda numarası geçerli bir tam sayı olmalıdır.")
         metin = str(no).strip() if isinstance(no, str) else no
@@ -37,6 +52,10 @@ class Otel:
 
     @staticmethod
     def _oda_alanlarini_dogrula(tip, kapasite, fiyat):
+        """Oda tipi, kapasite ve fiyatı doğrular.
+
+        Temizlenmiş (tip, kapasite, fiyat) üçlüsünü döndürür; geçersiz değerde DogrulamaHatasi fırlatır.
+        """
         if not isinstance(tip, str) or tip.strip() not in config.ODA_TIPLERI:
             gecerli = ", ".join(config.ODA_TIPLERI)
             raise DogrulamaHatasi(f"Geçersiz oda tipi: '{tip}'. Geçerli tipler: {gecerli}.")
@@ -71,6 +90,7 @@ class Otel:
     # ----- Oda işlemleri -----
 
     def oda_bul(self, no):
+        """Numarası verilen odayı döndürür; yoksa BulunamadiHatasi fırlatır."""
         oda_no = Otel._oda_no_coz(no)
         for oda in self.odalar:
             if oda.no == oda_no:
@@ -78,6 +98,7 @@ class Otel:
         raise BulunamadiHatasi(f"{oda_no} numaralı oda bulunamadı.")
 
     def odalari_getir(self, tip=None):
+        """Tüm odaları ya da yalnızca verilen tipteki odaları liste olarak döndürür."""
         if tip is None:
             return list(self.odalar)
         aranan_tip = str(tip).strip()
@@ -86,6 +107,7 @@ class Otel:
         return [oda for oda in self.odalar if oda.tip == aranan_tip]
 
     def oda_ekle(self, no, tip, kapasite, fiyat):
+        """Yeni oda ekler; aynı numaralı oda varsa veya bilgiler geçersizse hata fırlatır."""
         oda_no = Otel._oda_no_coz(no)
         if oda_no <= 0:
             raise DogrulamaHatasi("Oda numarası 0'dan büyük bir tam sayı olmalıdır.")
@@ -100,6 +122,10 @@ class Otel:
         return yeni_oda
 
     def oda_guncelle(self, no, tip, kapasite, fiyat):
+        """Odanın tipini, kapasitesini ve fiyatını günceller.
+
+        Kapasite, odadaki aktif rezervasyonların kişi sayısının altına indirilemez.
+        """
         oda = self.oda_bul(no)
         temiz_tip, kap, fiy = Otel._oda_alanlarini_dogrula(tip, kapasite, fiyat)
 
@@ -120,6 +146,7 @@ class Otel:
         return oda
 
     def oda_sil(self, no):
+        """Odayı siler; odada bitmemiş aktif rezervasyon varsa OdaSilinemezHatasi fırlatır."""
         oda = self.oda_bul(no)
         bugun = date.today()
         for rez in self.rezervasyonlar:
@@ -138,16 +165,23 @@ class Otel:
 
     @staticmethod
     def tarihler_cakisiyor_mu(giris1, cikis1, giris2, cikis2):
+        """İki tarih aralığının çakışıp çakışmadığını döndürür.
+
+        Aralıklar yarı açıktır [giriş, çıkış): bir rezervasyonun çıkış günü, diğerinin giriş
+        günü olabilir.
+        """
         # [giris, cikis) aralıkları: çıkış günü oda boşalır.
         # Biri diğeri bitmeden başlıyorsa çakışma vardır.
         return giris1 < cikis2 and giris2 < cikis1
 
     @staticmethod
     def gece_sayisi(giris, cikis):
+        """Giriş ve çıkış tarihi arasındaki gece sayısını döndürür."""
         return (cikis - giris).days
 
     @staticmethod
     def ucret_hesapla(oda, giris, cikis):
+        """(gece sayısı, toplam ücret) döndürür: toplam = gece × gecelik fiyat."""
         gece = Otel.gece_sayisi(giris, cikis)
         toplam = gece * oda.fiyat
         return gece, toplam
@@ -155,6 +189,11 @@ class Otel:
     # ----- Müsaitlik -----
 
     def oda_musait_mi(self, oda_no, giris, cikis, haric_rez_no=None):
+        """Oda verilen tarihlerde boşsa True döndürür.
+
+        İptal edilmiş rezervasyonlar odayı tutmaz. haric_rez_no, güncellenen rezervasyonun
+        kendi eski tarihleriyle çakışmasını önlemek için kullanılır.
+        """
         for rez in self.rezervasyonlar:
             if not rez.aktif_mi():          # iptal edilenler odayı tutmaz
                 continue
@@ -167,6 +206,7 @@ class Otel:
         return True
 
     def uygun_odalari_bul(self, giris, cikis, kisi):
+        """Kapasitesi yeten ve tarihleri boş olan odaları fiyata göre sıralı döndürür."""
         # Ters tarih ya da 0 kişi verilirse bütün odalar "uygun" görünmesin.
         Otel._girdi_kontrol(giris, cikis, kisi)
         uygunlar = []
@@ -183,6 +223,7 @@ class Otel:
 
     @staticmethod
     def _girdi_kontrol(giris, cikis, kisi, gecmise_izin=False):
+        """Tarih sırası, geçmiş tarih ve kişi sayısı kurallarını kontrol eder."""
         if cikis <= giris:
             raise DogrulamaHatasi("Çıkış tarihi giriş tarihinden sonra olmalıdır.")
         if not gecmise_izin and giris < date.today():
@@ -192,6 +233,11 @@ class Otel:
 
     def _rezervasyon_kontrol(self, oda_no, giris, cikis, kisi,
                              haric_rez_no=None, gecmise_izin=False):
+        """Bir rezervasyonun yapılabilir olduğunu kontrol eder ve odayı döndürür.
+
+        Arama, önizleme, oluşturma ve güncelleme aynı kuralları bu metot üzerinden kullanır:
+        geçerli girdi, odanın varlığı, kapasite ve tarih çakışması.
+        """
         Otel._girdi_kontrol(giris, cikis, kisi, gecmise_izin)
 
         oda = self.oda_bul(oda_no)          # oda yoksa BulunamadiHatasi fırlatır
@@ -207,6 +253,7 @@ class Otel:
     # ----- Rezervasyon işlemleri -----
 
     def _yeni_rez_no(self):
+        """Var olan en büyük numaranın bir fazlasıyla yeni rezervasyon numarası üretir (RZ-0001)."""
         # len()+1 değil, en büyük numara + 1: kayıt sayısı ile numara
         # her zaman aynı olmayabilir.
         en_buyuk = 0
@@ -220,6 +267,7 @@ class Otel:
         return f"{config.REZ_NO_ONEKI}{en_buyuk + 1:04d}"
 
     def rezervasyon_bul(self, rez_no):
+        """Rezervasyon numarasıyla kaydı bulur; büyük/küçük harf ve boşluk önemsenmez."""
         aranan = str(rez_no).strip().upper()
         for rez in self.rezervasyonlar:
             if rez.no == aranan:
@@ -227,6 +275,7 @@ class Otel:
         raise BulunamadiHatasi(f"{aranan} numaralı rezervasyon bulunamadı.")
 
     def rezervasyon_onizle(self, oda_no, giris, cikis, kisi):
+        """Onay ekranı için oda, gece sayısı ve toplam ücret özetini döndürür; kayıt yapmaz."""
         # Onay ekranı için özet. Kayıt YAPMAZ.
         oda = self._rezervasyon_kontrol(oda_no, giris, cikis, kisi)
         gece, toplam = Otel.ucret_hesapla(oda, giris, cikis)
@@ -242,6 +291,10 @@ class Otel:
         }
 
     def rezervasyon_olustur(self, musteri, oda_no, giris, cikis, kisi):
+        """Müşteri bilgilerini ve uygunluğu kontrol edip yeni rezervasyon oluşturur.
+
+        Ücret otomatik hesaplanır, kayıt listeye eklenir ve dosyaya yazılır.
+        """
         if not (musteri.ad.strip() and musteri.soyad.strip() and musteri.telefon.strip()):
             raise DogrulamaHatasi("Ad, soyad ve telefon boş bırakılamaz.")
         # Biçim kontrolü: ad/soyad rakam içeremez, telefon 10-11 haneli rakam olmalı.
@@ -263,6 +316,7 @@ class Otel:
         return rez
 
     def rezervasyon_iptal(self, rez_no):
+        """Aktif rezervasyonun durumunu 'İptal' yapar ve kaydeder."""
         rez = self.rezervasyon_bul(rez_no)
         if not rez.aktif_mi():
             raise DogrulamaHatasi(f"{rez.no} numaralı rezervasyon zaten iptal edilmiş.")
@@ -271,6 +325,10 @@ class Otel:
         return rez
 
     def rezervasyon_guncelle(self, rez_no, oda_no, giris, cikis, kisi):
+        """Aktif rezervasyonun odasını, tarihlerini veya kişi sayısını değiştirir.
+
+        Uygunluk yeniden kontrol edilir, gece sayısı ve toplam ücret yeniden hesaplanır.
+        """
         rez = self.rezervasyon_bul(rez_no)
         if not rez.aktif_mi():
             raise DogrulamaHatasi("İptal edilmiş rezervasyon güncellenemez.")
@@ -349,11 +407,13 @@ class Otel:
 
     @staticmethod
     def _kucult(metin):
+        """Türkçe İ/I harflerini doğru dönüştürerek metni küçük harfe çevirir."""
         # Python'un lower()'ı Türkçe İ/I harflerini yanlış küçültür
         # ("İlker".lower() -> "i̇lker"), bu yüzden önce elle çeviriyoruz.
         return str(metin).replace("İ", "i").replace("I", "ı").lower()
 
     def rezervasyon_ara(self, anahtar):
+        """Rezervasyon no, müşteri adı/soyadı, telefon veya oda numarasıyla arama yapar."""
         anahtar = Otel._kucult(anahtar).strip()
         if not anahtar:
             return list(self.rezervasyonlar)
@@ -372,6 +432,7 @@ class Otel:
         return sonuclar
 
     def musterileri_getir(self):
+        """Rezervasyonlardaki müşteri bilgilerini liste olarak döndürür."""
         # Ayrı bir müşteri dosyası yok; liste rezervasyonlardan türetilir.
         musteriler = []
         for rez in self.rezervasyonlar:

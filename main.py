@@ -10,6 +10,7 @@ from ui.app import App
 
 
 def main():
+    """Servisleri oluşturur, ana pencereyi açar ve Tkinter olay döngüsünü başlatır."""
     # 1. Veri deposu ve temel servisler program açılışında bir kez oluşturulur.
     # Tüm ekranlar aynı otel, istatistik ve yetki örnekleri üzerinden çalışır.
     depo = VeriDeposu()
